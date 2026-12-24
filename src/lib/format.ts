@@ -1,0 +1,124 @@
+export const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '') || 'https://stockpitches.com';
+
+export const SITE_NAME = 'StockPitches.com';
+
+export function slugify(input: string): string {
+  return input
+    .toLowerCase()
+    .replace(/&/g, 'and')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+export function formatCurrency(
+  value: number,
+  currency: string = 'USD',
+  decimals = 2
+): string {
+  const symbols: Record<string, string> = {
+    USD: '$',
+    GBP: '£',
+    GBX: 'p',
+    EUR: '€',
+    CAD: 'C$',
+    JPY: '¥',
+    SEK: 'kr',
+    PLN: 'zł',
+    AUD: 'A$',
+  };
+  const sym = symbols[currency] ?? `${currency} `;
+  if (currency === 'GBX') {
+    return `${value.toFixed(0)}p`;
+  }
+  if (currency === 'SEK' || currency === 'PLN') {
+    return `${value.toLocaleString('en-US', {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+    })} ${sym}`;
+  }
+  if (currency === 'JPY') {
+    return `¥${Math.round(value).toLocaleString('en-US')}`;
+  }
+  return `${sym}${value.toLocaleString('en-US', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  })}`;
+}
+
+export function formatMarketCap(marketCapUsdM: number): string {
+  if (marketCapUsdM >= 1_000_000) {
+    return `$${(marketCapUsdM / 1_000_000).toFixed(2)}T`;
+  }
+  if (marketCapUsdM >= 1_000) {
+    return `$${(marketCapUsdM / 1_000).toFixed(1)}B`;
+  }
+  return `$${Math.round(marketCapUsdM)}M`;
+}
+
+export function formatSignedPct(value: number | null | undefined, digits = 1): string {
+  if (value === null || value === undefined || Number.isNaN(value)) return '—';
+  const sign = value > 0 ? '+' : '';
+  return `${sign}${value.toFixed(digits)}%`;
+}
+
+export function formatDateShort(iso: string): string {
+  try {
+    return new Intl.DateTimeFormat('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    }).format(new Date(iso));
+  } catch {
+    return iso;
+  }
+}
+
+export function formatRelativeDays(iso: string): string {
+  const diffMs = Date.now() - new Date(iso).getTime();
+  const days = Math.max(0, Math.floor(diffMs / 86_400_000));
+  if (days === 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  if (days < 7) return `${days}d ago`;
+  if (days < 30) return `${Math.floor(days / 7)}w ago`;
+  if (days < 365) return `${Math.floor(days / 30)}mo ago`;
+  return `${(days / 365).toFixed(1)}y ago`;
+}
+
+export const THEME_DESCRIPTIONS: Record<string, { label: string; description: string }> = {
+  compounders: {
+    label: 'Quality Compounders',
+    description:
+      'High-ROIC businesses with durable competitive moats, recurring cash flows, and long reinvestment runways.',
+  },
+  'deep-value': {
+    label: 'Deep Value',
+    description:
+      'Stocks trading at steep discounts to intrinsic asset value, normalized earnings power, or sum-of-the-parts.',
+  },
+  'serial-acquirers': {
+    label: 'Serial Acquirers',
+    description:
+      'Decentralized M&A compounders redeploying free cash flow into niche, high-return vertical businesses.',
+  },
+  'special-situations': {
+    label: 'Special Situations',
+    description:
+      'Spin-offs, activist 13D campaigns, demutualizations, restructurings, and catalyst-driven mispricings.',
+  },
+  'global-fintech': {
+    label: 'Global Fintech & Payments',
+    description:
+      'Cross-border payment rails, digital banking platforms, and financial marketplaces taking share from legacy banks.',
+  },
+  'short-ideas': {
+    label: 'Short Ideas & Debate',
+    description:
+      'Contested theses, valuation disconnects, accounting red flags, and high-conviction short-seller research.',
+  },
+  microcaps: {
+    label: 'Small & Mid-Cap Gems',
+    description:
+      'Under-followed niche leaders outside major index weights where fundamental research creates an information edge.',
+  },
+};

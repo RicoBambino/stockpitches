@@ -1,0 +1,3358 @@
+{
+  "companies": [
+    {
+      "id": "co-ibkr",
+      "ticker": "IBKR",
+      "slug": "ibkr",
+      "name": "Interactive Brokers",
+      "exchange": "Nasdaq",
+      "country": "United States",
+      "countrySlug": "united-states",
+      "countryCode": "US",
+      "sector": "Financials",
+      "sectorSlug": "financials",
+      "industry": "Electronic Brokerage",
+      "cik": "0001381197",
+      "currency": "USD",
+      "currentPrice": 82.87,
+      "priceChange1dPct": 25.6,
+      "marketCapUsdM": 81400,
+      "peRatio": 23.1,
+      "evEbitda": 14.9,
+      "fcfYieldPct": 4.8,
+      "revenueGrowthYoyPct": 21.3,
+      "operatingMarginPct": 71.8,
+      "roicPct": 26.4,
+      "netDebtEbitda": -2.4,
+      "upsideTargetPct": 28.5,
+      "description": "Software-engineered global electronic broker offering institutional execution, lowest-cost margin rates, and 150+ market venues with industry-leading 70%+ pretax margins.",
+      "convictionScore": 85.1,
+      "consensusScore": 92,
+      "authorAlphaScore": 84,
+      "qualityScore": 86,
+      "valuationScore": 74,
+      "verdict": "Strong Conviction",
+      "themes": [
+        "compounders",
+        "global-fintech"
+      ],
+      "aiSummary": "Software automation gives IBKR a 71%+ pre-tax margin that legacy brokers cannot replicate. New international account growth (+28% YoY) is compounding client equity past $580B with minimal incremental headcount.",
+      "aiBullCase": [
+        "Deeply automated engineering culture yields 71.8% operating margins and rock-bottom margin loan pricing.",
+        "International retail and RIA adoption is compounding client accounts at 25-30% annually.",
+        "Founder Thomas Peterffy’s 74% ownership aligns long-term capital preservation and disciplined risk controls."
+      ],
+      "aiBearCase": [
+        "Net interest income (~55% of revenue) is sensitive to Federal Reserve rate cuts.",
+        "Share structure complexity (public float vs. IBG Holdings LLC) historically limited passive index inclusion."
+      ],
+      "aiCatalysts": [
+        "Potential S&P 500 inclusion driving significant passive fund inflows",
+        "Continued surge in overnight 24-hour trading and forecast contracts volume"
+      ],
+      "aiRisks": [
+        "Sharp Fed rate cutting cycle compressing net interest spread",
+        "Prolonged equity bear market reducing retail margin borrowing balances"
+      ],
+      "secHighlights": [
+        {
+          "filingType": "SEC 10-Q",
+          "filedAt": "2026-11-05",
+          "headline": "Official SEC 10-Q filed 2026-11-05: 10-Q.",
+          "url": "https://www.sec.gov/Archives/edgar/data/1381197/000138119726000163/ibkr-20260930.htm"
+        },
+        {
+          "filingType": "10-Q (Q3 2026)",
+          "filedAt": "2026-11-04",
+          "headline": "Client accounts grew 28% YoY to 3.34M; pretax profit margin reached 72.1%.",
+          "metric": "71.8% Op Margin",
+          "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001381197"
+        }
+      ],
+      "sparkline": [
+        71.19,
+        67.07,
+        79.5,
+        86.97,
+        87.04,
+        87.99,
+        97.29,
+        85.42,
+        76.9,
+        79.05,
+        82.13,
+        82.87
+      ],
+      "pitchCount": 2,
+      "longCount": 2,
+      "shortCount": 0,
+      "avgAlphaPct": 1.8,
+      "latestPitchAt": "2026-12-17T12:00:00Z",
+      "updatedAt": "2026-12-24T23:39:39.225Z"
+    },
+    {
+      "id": "co-evo",
+      "ticker": "EVO",
+      "slug": "evo",
+      "name": "Evolution AB",
+      "exchange": "Nasdaq Stockholm",
+      "country": "Sweden",
+      "countrySlug": "sweden",
+      "countryCode": "SE",
+      "sector": "Consumer Discretionary",
+      "sectorSlug": "consumer-discretionary",
+      "industry": "B2B Live Casino Infrastructure",
+      "currency": "SEK",
+      "currentPrice": 909.6,
+      "priceChange1dPct": 46.43,
+      "marketCapUsdM": 19600,
+      "peRatio": 14.8,
+      "evEbitda": 10.6,
+      "fcfYieldPct": 6.9,
+      "revenueGrowthYoyPct": 15.2,
+      "operatingMarginPct": 62.4,
+      "roicPct": 38.5,
+      "netDebtEbitda": -0.7,
+      "upsideTargetPct": 48,
+      "description": "Dominant B2B provider of live-dealer casino studios and game-show IP powering regulated and global iGaming operators at 60%+ operating margins.",
+      "convictionScore": 84.3,
+      "consensusScore": 93,
+      "authorAlphaScore": 57,
+      "qualityScore": 89,
+      "valuationScore": 100,
+      "verdict": "Strong Conviction",
+      "themes": [
+        "deep-value",
+        "compounders"
+      ],
+      "aiSummary": "Deep-value quality dislocation: trading under 11x EV/EBITDA despite >60% EBIT margins, net cash, and aggressive share buybacks. Pitches argue Asian cyber-hijacking headwinds and Georgia studio strikes are temporary noise masking dominant global market share.",
+      "aiBullCase": [
+        "Trading at ~10.6x EV/EBITDA and ~7% FCF yield while returning 100% of excess cash via dividends and buybacks.",
+        "Live casino network effects and studio scale make Evolution the must-have supplier for licensed operators in North America and LatAm.",
+        "Brazil regulated iGaming launch and US state-by-state legalization provide multi-year regulated growth."
+      ],
+      "aiBearCase": [
+        "High revenue mix from unregulated/grey Asian markets draws regulatory scrutiny and ESG exclusions.",
+        "Cyber-attack stream hijacking in Asia temporarily slowed sequential revenue growth."
+      ],
+      "aiCatalysts": [
+        "Completion of €400M+ share buyback program shrinking share count by >3% annually",
+        "Re-acceleration of Asian revenue following video-stream encryption rollout"
+      ],
+      "aiRisks": [
+        "UK Gambling Commission or European regulatory sanctions on B2B suppliers",
+        "Margin compression from studio wage inflation"
+      ],
+      "secHighlights": [
+        {
+          "filingType": "Q3 2026 Interim",
+          "filedAt": "2026-10-24",
+          "headline": "EBITDA margin held at 68.5%; net cash €710M with accelerated share repurchases.",
+          "metric": "6.9% FCF Yield",
+          "url": "https://www.evolution.com/investors/"
+        }
+      ],
+      "sparkline": [
+        548.4,
+        585.2,
+        642.4,
+        696.8,
+        665.2,
+        728.2,
+        832.6,
+        781.6,
+        824.2,
+        898.8,
+        909.6,
+        909.6
+      ],
+      "pitchCount": 2,
+      "longCount": 2,
+      "shortCount": 0,
+      "avgAlphaPct": 16.3,
+      "latestPitchAt": "2026-12-20T09:15:00Z",
+      "updatedAt": "2026-12-24T23:39:39.158Z"
+    },
+    {
+      "id": "co-bn",
+      "ticker": "BN",
+      "slug": "bn",
+      "name": "Brookfield Corporation",
+      "exchange": "NYSE",
+      "country": "Canada",
+      "countrySlug": "canada",
+      "countryCode": "CA",
+      "sector": "Financials",
+      "sectorSlug": "financials",
+      "industry": "Alternative Asset Management",
+      "cik": "0001001085",
+      "currency": "USD",
+      "currentPrice": 42.7,
+      "priceChange1dPct": -8.39,
+      "marketCapUsdM": 98500,
+      "peRatio": 16.2,
+      "evEbitda": 12.8,
+      "fcfYieldPct": 6.1,
+      "revenueGrowthYoyPct": 15.8,
+      "operatingMarginPct": 33.1,
+      "roicPct": 16.4,
+      "netDebtEbitda": 1.9,
+      "upsideTargetPct": 38,
+      "description": "Global alternative investment powerhouse owning 73% of Brookfield Asset Management (BAM), $1T+ AUM across AI infrastructure, renewables, credit, and fast-growing Wealth Solutions.",
+      "convictionScore": 81.9,
+      "consensusScore": 80,
+      "authorAlphaScore": 100,
+      "qualityScore": 62,
+      "valuationScore": 86,
+      "verdict": "Strong Conviction",
+      "themes": [
+        "deep-value",
+        "special-situations"
+      ],
+      "aiSummary": "Sum-of-the-parts discount play: BN trades at a ~25-30% discount to the observable market value of its BAM stake plus Wealth Solutions insurance float and $20B+ of carried interest set to crystallize as M&A markets reopen.",
+      "aiBullCase": [
+        "Direct beneficiary of the multi-trillion AI data-center power and renewable infrastructure buildout.",
+        "Wealth Solutions annuity business scaling toward $200B+ in low-cost permanent insurance float.",
+        "Management aggressively repurchasing shares below internal plan value (~$88/share)."
+      ],
+      "aiBearCase": [
+        "Complex corporate structure with multiple publicly traded affiliates deters generalist investors.",
+        "Legacy commercial office real estate exposure creates periodic headline skepticism."
+      ],
+      "aiCatalysts": [
+        "Acceleration of realized carried interest distributions in 2027-2028",
+        "Continued share buybacks funded by asset monetizations"
+      ],
+      "aiRisks": [
+        "Higher-for-longer long-term interest rates pressuring real estate cap rates",
+        "Slower institutional private-equity fundraising"
+      ],
+      "secHighlights": [
+        {
+          "filingType": "6-K (Q3 2026)",
+          "filedAt": "2026-11-14",
+          "headline": "Distributable earnings before realizations up 19% YoY; $1.2B in share buybacks YTD.",
+          "metric": "16.2x DE",
+          "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001001085"
+        }
+      ],
+      "sparkline": [
+        43.84,
+        40.47,
+        45.12,
+        45.59,
+        42.59,
+        42.53,
+        41.22,
+        36.46,
+        39.28,
+        41.76,
+        41.97,
+        42.7
+      ],
+      "pitchCount": 1,
+      "longCount": 1,
+      "shortCount": 0,
+      "avgAlphaPct": 1,
+      "latestPitchAt": "2026-12-06T10:15:00Z",
+      "updatedAt": "2026-12-24T23:39:39.240Z"
+    },
+    {
+      "id": "co-7974",
+      "ticker": "7974",
+      "slug": "7974",
+      "name": "Nintendo Co., Ltd.",
+      "exchange": "TSE",
+      "country": "Japan",
+      "countrySlug": "japan",
+      "countryCode": "JP",
+      "sector": "Communication Services",
+      "sectorSlug": "communication-services",
+      "industry": "Interactive Entertainment & IP",
+      "currency": "JPY",
+      "currentPrice": 9330,
+      "priceChange1dPct": -10.59,
+      "marketCapUsdM": 74100,
+      "peRatio": 24.5,
+      "evEbitda": 17.6,
+      "fcfYieldPct": 3.8,
+      "revenueGrowthYoyPct": 22.8,
+      "operatingMarginPct": 29.4,
+      "roicPct": 22.7,
+      "netDebtEbitda": -3.2,
+      "upsideTargetPct": 33,
+      "description": "Owner of the world’s most enduring family entertainment IP (Mario, Zelda, Pokémon, Animal Crossing), transitioning from hardware cycles to an evergreen Nintendo Account ecosystem.",
+      "convictionScore": 79.2,
+      "consensusScore": 82,
+      "authorAlphaScore": 81,
+      "qualityScore": 80,
+      "valuationScore": 72,
+      "verdict": "High Conviction",
+      "themes": [
+        "compounders",
+        "deep-value"
+      ],
+      "aiSummary": "Multiple fund letters argue the market still values Nintendo like a cyclical console maker despite 360M+ Nintendo Accounts, backward-compatible Switch successor software carry-over, and booming theme-park/movie IP monetization.",
+      "aiBullCase": [
+        "Seamless Nintendo Account transition onto Switch 2 eliminates the historical \"console reset\" earnings cliff.",
+        "Digital software mix above 55% structurally lifts gross margins well above prior hardware cycles.",
+        "Fortress balance sheet with >$14B in net cash and priceless theme-park & film IP."
+      ],
+      "aiBearCase": [
+        "Initial hardware launch quarters carry lower hardware gross margins before software attach rates ramp.",
+        "Conservative Japanese capital allocation keeps excess cash earning low yields."
+      ],
+      "aiCatalysts": [
+        "Flagship first-party software slate accelerating high-margin eShop attach rates",
+        "Universal theme park expansions (Orlando Epic Universe) and upcoming Zelda/Mario films"
+      ],
+      "aiRisks": [
+        "Component cost inflation compressing hardware launch margins",
+        "Stronger Japanese yen reducing overseas profit translation"
+      ],
+      "secHighlights": [
+        {
+          "filingType": "H1 FY27 Filing",
+          "filedAt": "2026-11-05",
+          "headline": "Active Nintendo Accounts reached 132M annual playing users; digital share hit 58%.",
+          "metric": "29.4% Op Margin",
+          "url": "https://www.nintendo.co.jp/ir/en/"
+        }
+      ],
+      "sparkline": [
+        8995,
+        8775,
+        7687,
+        7148,
+        6815,
+        7679,
+        9044,
+        7944,
+        8289,
+        8986,
+        9222,
+        9330
+      ],
+      "pitchCount": 1,
+      "longCount": 1,
+      "shortCount": 0,
+      "avgAlphaPct": 0.5,
+      "latestPitchAt": "2026-12-11T08:00:00Z",
+      "updatedAt": "2026-12-24T23:39:39.194Z"
+    },
+    {
+      "id": "co-wise",
+      "ticker": "WISE",
+      "slug": "wise",
+      "name": "Wise plc",
+      "exchange": "LSE",
+      "country": "United Kingdom",
+      "countrySlug": "united-kingdom",
+      "countryCode": "GB",
+      "sector": "Financials",
+      "sectorSlug": "financials",
+      "industry": "Cross-Border Payments Infrastructure",
+      "currency": "GBP",
+      "currentPrice": 9.77,
+      "priceChange1dPct": 9.37,
+      "marketCapUsdM": 14850,
+      "peRatio": 26.4,
+      "evEbitda": 17.8,
+      "fcfYieldPct": 4.3,
+      "revenueGrowthYoyPct": 24.6,
+      "operatingMarginPct": 26.8,
+      "roicPct": 34.2,
+      "netDebtEbitda": -1.9,
+      "upsideTargetPct": 36.5,
+      "description": "Global cross-border payment network building direct local payment rail integrations that move money faster and 5x cheaper than correspondent banks.",
+      "convictionScore": 78.7,
+      "consensusScore": 100,
+      "authorAlphaScore": 43,
+      "qualityScore": 91,
+      "valuationScore": 76,
+      "verdict": "High Conviction",
+      "themes": [
+        "global-fintech",
+        "compounders"
+      ],
+      "aiSummary": "Wise is the most widely pitched international fintech compounder in the database. Multiple top-quartile funds highlight its 65+ direct payment rail integrations and Wise Platform B2B bank partnerships as a self-reinforcing scale-economies-shared moat.",
+      "aiBullCase": [
+        "Direct local clearing integrations lower unit cost per transfer, allowing Wise to cut take-rates while expanding underlying PBT margins above 20%.",
+        "Wise Platform (white-label cross-border rails for Tier-1 banks like Morgan Stanley, Nubank, and Standard Chartered) is scaling into a high-margin enterprise distribution flywheel.",
+        "Net cash balance sheet with >30% ROIC and 70%+ organic customer acquisition via word-of-mouth keeps CAC near zero."
+      ],
+      "aiBearCase": [
+        "Interest income on customer float faces headwinds as central banks normalize policy rates.",
+        "Ongoing price reductions temporarily mask headline underlying revenue growth and can spook short-term sell-side analysts.",
+        "Regulatory compliance expenses across 40+ jurisdictions require continuous headcount and onboarding investment."
+      ],
+      "aiCatalysts": [
+        "Potential US dual-listing or primary listing migration to broaden institutional ownership",
+        "Major Tier-1 US/European bank launches on Wise Platform over the next 4 quarters",
+        "Expansion of Wise Business multi-currency treasury accounts across APAC and North America"
+      ],
+      "aiRisks": [
+        "Faster-than-expected global interest rate cuts compressing float yield",
+        "Instant cross-border stablecoin or central bank rail competition over a 10-year horizon"
+      ],
+      "secHighlights": [
+        {
+          "filingType": "H1 FY26 Report",
+          "filedAt": "2026-11-06",
+          "headline": "Cross-border volume up 23% YoY to £68.4B; Wise Platform bank partners hit 90+.",
+          "metric": "26.8% Op Margin",
+          "url": "https://wise.com/owners/"
+        }
+      ],
+      "sparkline": [
+        8.61,
+        9.03,
+        10.52,
+        9.34,
+        9.04,
+        8.86,
+        9.71,
+        8.64,
+        8.07,
+        9.06,
+        9.7,
+        9.77
+      ],
+      "pitchCount": 4,
+      "longCount": 4,
+      "shortCount": 0,
+      "avgAlphaPct": -3.4,
+      "latestPitchAt": "2026-12-22T06:00:00Z",
+      "updatedAt": "2026-12-24T23:39:39.201Z"
+    },
+    {
+      "id": "co-azo",
+      "ticker": "AZO",
+      "slug": "azo",
+      "name": "AutoZone, Inc.",
+      "exchange": "NYSE",
+      "country": "United States",
+      "countrySlug": "united-states",
+      "countryCode": "US",
+      "sector": "Consumer Discretionary",
+      "sectorSlug": "consumer-discretionary",
+      "industry": "Automotive Aftermarket Parts",
+      "cik": "0000866787",
+      "currency": "USD",
+      "currentPrice": 3055.06,
+      "priceChange1dPct": -11.6,
+      "marketCapUsdM": 56200,
+      "peRatio": 21.8,
+      "evEbitda": 15.4,
+      "fcfYieldPct": 4.6,
+      "revenueGrowthYoyPct": 7.4,
+      "operatingMarginPct": 20.5,
+      "roicPct": 44.2,
+      "netDebtEbitda": 2.1,
+      "upsideTargetPct": 21,
+      "description": "Iconic US/Mexico/Brazil auto parts distributor operating negative working capital vendor financing and retiring ~6-8% of its shares annually via disciplined buybacks.",
+      "convictionScore": 78.2,
+      "consensusScore": 79,
+      "authorAlphaScore": 100,
+      "qualityScore": 63,
+      "valuationScore": 69,
+      "verdict": "High Conviction",
+      "themes": [
+        "compounders",
+        "deep-value"
+      ],
+      "aiSummary": "Ultimate share-cannibal compounder. Mega-Hub expansion is accelerating DIFM commercial market share gains while negative working capital allows AutoZone to fund international store rollouts in Mexico and Brazil almost entirely with supplier payables.",
+      "aiBullCase": [
+        "Average US vehicle age hit record 12.6 years, fueling nondiscretionary repair demand.",
+        "Mega-Hub rollout (carrying 100k+ SKUs) unlocks commercial DIFM share gains from fragmented regional distributors.",
+        "Supplier financing produces negative working capital and >40% ROIC."
+      ],
+      "aiBearCase": [
+        "Long-term EV transition reduces certain ICE wear items (spark plugs, oil filters), though suspension/brakes/tires remain heavy.",
+        "Near-term commercial sales investments temporarily weigh on SG&A leverage."
+      ],
+      "aiCatalysts": [
+        "Commercial DIFM same-store sales re-accelerating above 8%",
+        "Brazil store network passing 160 locations toward regional scale"
+      ],
+      "aiRisks": [
+        "Wage inflation in store and commercial delivery drivers",
+        "Tariff-related auto parts cost pass-through lag"
+      ],
+      "secHighlights": [
+        {
+          "filingType": "SEC 10-Q",
+          "filedAt": "2026-12-18",
+          "headline": "Official SEC 10-Q filed 2026-12-18: 10-Q.",
+          "url": "https://www.sec.gov/Archives/edgar/data/866787/000110465926139127/azo-20261121x10q.htm"
+        },
+        {
+          "filingType": "10-K (FY2026)",
+          "filedAt": "2026-10-27",
+          "headline": "Opened 215 net new stores (including 95 international); repurchased $3.1B in shares.",
+          "metric": "44.2% ROIC",
+          "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000866787"
+        }
+      ],
+      "sparkline": [
+        3755.58,
+        3377.78,
+        3704.03,
+        2935.19,
+        3195.94,
+        3016.25,
+        2991.24,
+        2830.02,
+        3169.82,
+        3266.23,
+        2978.76,
+        3055.06
+      ],
+      "pitchCount": 1,
+      "longCount": 1,
+      "shortCount": 0,
+      "avgAlphaPct": 1.9,
+      "latestPitchAt": "2026-11-29T14:00:00Z",
+      "updatedAt": "2026-12-24T23:39:39.182Z"
+    },
+    {
+      "id": "co-cprt",
+      "ticker": "CPRT",
+      "slug": "cprt",
+      "name": "Copart, Inc.",
+      "exchange": "Nasdaq",
+      "country": "United States",
+      "countrySlug": "united-states",
+      "countryCode": "US",
+      "sector": "Industrials",
+      "sectorSlug": "industrials",
+      "industry": "Online Salvage Vehicle Auctions",
+      "cik": "0000900075",
+      "currency": "USD",
+      "currentPrice": 34.14,
+      "priceChange1dPct": -12.69,
+      "marketCapUsdM": 58900,
+      "peRatio": 35.6,
+      "evEbitda": 25.2,
+      "fcfYieldPct": 2.9,
+      "revenueGrowthYoyPct": 12.6,
+      "operatingMarginPct": 37.4,
+      "roicPct": 23.1,
+      "netDebtEbitda": -1.8,
+      "upsideTargetPct": 19.5,
+      "description": "Global two-sided digital auction network for totaled and insurance-salvage vehicles backed by irreplaceable owned land yards across the US, UK, Germany, and Brazil.",
+      "convictionScore": 76.4,
+      "consensusScore": 82,
+      "authorAlphaScore": 90,
+      "qualityScore": 76,
+      "valuationScore": 51,
+      "verdict": "High Conviction",
+      "themes": [
+        "compounders"
+      ],
+      "aiSummary": "Irreplaceable real-estate moat combined with a global two-sided liquidity flywheel. Rising ADAS sensor repair complexity is structurally pushing vehicle total-loss frequency higher every year.",
+      "aiBullCase": [
+        "Owned salvage yard real estate (~20,000 acres) is virtually impossible to zone and permit today.",
+        "Rising vehicle repair complexity (EVs, ADAS sensors) structurally drives total-loss frequency from 20% toward 25%+.",
+        "Over $3.5B in net cash funds counter-cyclical land purchases and international expansion in Germany and Spain."
+      ],
+      "aiBearCase": [
+        "Valuation near 35x P/E leaves limited room for short-term used-car auction price deflation.",
+        "Long-term autonomous safety tech could eventually reduce collision frequency."
+      ],
+      "aiCatalysts": [
+        "Market share gains in commercial/blue-car non-insurance fleets (Purple Wave synergy)",
+        "European insurer shift from direct purchase to consignment fee model"
+      ],
+      "aiRisks": [
+        "Declining used vehicle prices reducing auction fee dollars per unit",
+        "Catastrophic weather event cost timing noise"
+      ],
+      "secHighlights": [
+        {
+          "filingType": "SEC 10-Q",
+          "filedAt": "2026-12-09",
+          "headline": "Official SEC 10-Q filed 2026-12-09: 10-Q.",
+          "url": "https://www.sec.gov/Archives/edgar/data/900075/000119312526492197/cprt-20261031.htm"
+        },
+        {
+          "filingType": "10-K (FY2026)",
+          "filedAt": "2026-09-28",
+          "headline": "Global unit volume +9.4%; net cash balance reached $3.8B with zero debt.",
+          "metric": "37.4% Op Margin",
+          "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000900075"
+        }
+      ],
+      "sparkline": [
+        38.09,
+        33.2,
+        33.11,
+        32.77,
+        28.19,
+        29.12,
+        32.99,
+        27.28,
+        30.13,
+        31.95,
+        33.83,
+        34.14
+      ],
+      "pitchCount": 1,
+      "longCount": 1,
+      "shortCount": 0,
+      "avgAlphaPct": 0.2,
+      "latestPitchAt": "2026-12-12T15:00:00Z",
+      "updatedAt": "2026-12-24T23:39:39.198Z"
+    },
+    {
+      "id": "co-csu",
+      "ticker": "CSU",
+      "slug": "csu",
+      "name": "Constellation Software",
+      "exchange": "TSX",
+      "country": "Canada",
+      "countrySlug": "canada",
+      "countryCode": "CA",
+      "sector": "Technology",
+      "sectorSlug": "technology",
+      "industry": "Vertical Market Software",
+      "currency": "CAD",
+      "currentPrice": 2818.18,
+      "priceChange1dPct": -15.02,
+      "marketCapUsdM": 71200,
+      "peRatio": 33.8,
+      "evEbitda": 23.4,
+      "fcfYieldPct": 3.4,
+      "revenueGrowthYoyPct": 20.4,
+      "operatingMarginPct": 24.1,
+      "roicPct": 29.8,
+      "netDebtEbitda": 1.1,
+      "upsideTargetPct": 24,
+      "description": "Decentralized acquirer and permanent owner of mission-critical vertical market software businesses across 100+ niche industries worldwide.",
+      "convictionScore": 70.6,
+      "consensusScore": 92,
+      "authorAlphaScore": 50,
+      "qualityScore": 77,
+      "valuationScore": 57,
+      "verdict": "Watchlist",
+      "themes": [
+        "serial-acquirers",
+        "compounders"
+      ],
+      "aiSummary": "Widely regarded as the gold-standard capital allocation machine in public markets. Recent pitches emphasize accelerating capital deployment into larger carve-outs (Altera, WideOrbit) alongside spin-off optionality following Topicus and Lumine.",
+      "aiBullCase": [
+        "Over 1,000 mission-critical VMS businesses with ~95% gross maintenance retention and sticky pricing power.",
+        "Decentralized M&A engine deploying $1.8B+ annually at >20% hurdle IRRs across tens of thousands of remaining VMS targets.",
+        "Proven spin-out playbook (Topicus, Lumine) unlocks equity-funded M&A currency without diluting parent shareholders."
+      ],
+      "aiBearCase": [
+        "Law of large numbers requires larger deal sizes where hurdle rates drop from 25%+ toward high-teens.",
+        "AI-native workflow tools could gradually challenge legacy vertical software UIs if operating groups under-invest in R&D."
+      ],
+      "aiCatalysts": [
+        "Record capital deployment pace in European and healthcare VMS carve-outs",
+        "Potential fourth operating group spin-off over the next 18-24 months"
+      ],
+      "aiRisks": [
+        "Succession execution across decentralized operating group leaders",
+        "Multiple compression if organic maintenance growth dips below 4%"
+      ],
+      "secHighlights": [
+        {
+          "filingType": "Q3 2026 MD&A",
+          "filedAt": "2026-11-11",
+          "headline": "Free cash flow available to shareholders rose 22% YoY; 118 acquisitions closed YTD.",
+          "metric": "29.8% ROIC",
+          "url": "https://www.csisoftware.com/category/financial-reports"
+        }
+      ],
+      "sparkline": [
+        2520.66,
+        2441.99,
+        2473.89,
+        2822.83,
+        2670,
+        3002.99,
+        3138.72,
+        2894.73,
+        3393.39,
+        3123.12,
+        2783.72,
+        2818.18
+      ],
+      "pitchCount": 2,
+      "longCount": 2,
+      "shortCount": 0,
+      "avgAlphaPct": 2.5,
+      "latestPitchAt": "2026-12-15T10:30:00Z",
+      "updatedAt": "2026-12-24T23:39:39.220Z"
+    },
+    {
+      "id": "co-kspi",
+      "ticker": "KSPI",
+      "slug": "kspi",
+      "name": "Kaspi.kz",
+      "exchange": "Nasdaq",
+      "country": "Kazakhstan",
+      "countrySlug": "kazakhstan",
+      "countryCode": "KZ",
+      "sector": "Financials",
+      "sectorSlug": "financials",
+      "industry": "Super-App Payments & Marketplace",
+      "cik": "0001985487",
+      "currency": "USD",
+      "currentPrice": 89.75,
+      "priceChange1dPct": 14.46,
+      "marketCapUsdM": 22600,
+      "peRatio": 9.8,
+      "evEbitda": 7.4,
+      "fcfYieldPct": 8.8,
+      "revenueGrowthYoyPct": 27.4,
+      "operatingMarginPct": 48.2,
+      "roicPct": 49,
+      "netDebtEbitda": -0.9,
+      "upsideTargetPct": 52,
+      "description": "Kazakhstan’s ubiquitous consumer & merchant Super-App uniting payments, e-commerce, travel, e-grocery, and fintech, now expanding into Turkey via Hepsiburada.",
+      "convictionScore": 69.8,
+      "consensusScore": 83,
+      "authorAlphaScore": 0,
+      "qualityScore": 99,
+      "valuationScore": 100,
+      "verdict": "Watchlist",
+      "themes": [
+        "global-fintech",
+        "deep-value"
+      ],
+      "aiSummary": "Rare combination of 25%+ earnings growth, ~50% ROE, ~8% dividend/FCF yield, and a sub-10x P/E multiple. Investors view the Hepsiburada acquisition in Turkey as a low-cost call option on replicating the Kaspi Super-App playbook across an 85M-person market.",
+      "aiBullCase": [
+        "Unrivaled daily engagement in Kazakhstan: 70+ monthly transactions per active consumer create an insurmountable merchant lock-in.",
+        "Valuation (<10x P/E) prices in zero upside from Turkey (Hepsiburada) and e-Grocery expansion.",
+        "Capital-light marketplace and payments segments generate >75% of net income."
+      ],
+      "aiBearCase": [
+        "Geopolitical and currency (KZT/TRY) perception keeps institutional multiples persistently compressed.",
+        "Short-seller scrutiny over cross-border deposits and Russian transit flows created headline volatility."
+      ],
+      "aiCatalysts": [
+        "Hepsiburada fintech & payments monetization roadmap unveiling in 2027",
+        "Resumption of quarterly dividends and US ADR buybacks"
+      ],
+      "aiRisks": [
+        "FX devaluation in Kazakhstan or Turkey",
+        "Increased domestic bank taxation in Kazakhstan"
+      ],
+      "secHighlights": [
+        {
+          "filingType": "SEC 6-K",
+          "filedAt": "2026-12-10",
+          "headline": "Official SEC 6-K filed 2026-12-10: 6-K.",
+          "url": "https://www.sec.gov/Archives/edgar/data/1985487/000198548726000034/kaspi.kz_form_6-k_dec_10.htm"
+        },
+        {
+          "filingType": "6-K (Q3 2026)",
+          "filedAt": "2026-10-28",
+          "headline": "Marketplace GMV +24% YoY; e-Grocery volume doubled while remaining profitable.",
+          "metric": "9.8x P/E",
+          "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001985487"
+        }
+      ],
+      "sparkline": [
+        70.59,
+        74.07,
+        85.84,
+        90.4,
+        86.64,
+        88.78,
+        105.14,
+        94.06,
+        91.27,
+        89.74,
+        88.89,
+        89.75
+      ],
+      "pitchCount": 1,
+      "longCount": 1,
+      "shortCount": 0,
+      "avgAlphaPct": 0,
+      "latestPitchAt": "2026-12-16T18:00:00Z",
+      "updatedAt": "2026-12-24T23:39:39.194Z"
+    },
+    {
+      "id": "co-gaw",
+      "ticker": "GAW",
+      "slug": "gaw",
+      "name": "Games Workshop Group",
+      "exchange": "LSE",
+      "country": "United Kingdom",
+      "countrySlug": "united-kingdom",
+      "countryCode": "GB",
+      "sector": "Consumer Discretionary",
+      "sectorSlug": "consumer-discretionary",
+      "industry": "Tabletop IP & Miniatures",
+      "currency": "GBP",
+      "currentPrice": 148.4,
+      "priceChange1dPct": -21.4,
+      "marketCapUsdM": 5980,
+      "peRatio": 26.8,
+      "evEbitda": 19.4,
+      "fcfYieldPct": 4.1,
+      "revenueGrowthYoyPct": 16.4,
+      "operatingMarginPct": 39.2,
+      "roicPct": 68.4,
+      "netDebtEbitda": -0.6,
+      "upsideTargetPct": 29,
+      "description": "Vertically integrated creator of the Warhammer 40,000 and Age of Sigmar fantasy universes with cult global fandom and >65% return on invested capital.",
+      "convictionScore": 69.3,
+      "consensusScore": 82,
+      "authorAlphaScore": 38,
+      "qualityScore": 90,
+      "valuationScore": 63,
+      "verdict": "Watchlist",
+      "themes": [
+        "compounders",
+        "microcaps"
+      ],
+      "aiSummary": "Pitched as the \"Disney of tabletop gaming\" with zero debt, 39% operating margins, and nearly 100% free-cash-flow payout. High-margin licensing (Amazon Studios Warhammer series, Space Marine video games) creates a pure-profit IP flywheel.",
+      "aiBullCase": [
+        "68% ROIC and 70% gross margins powered by unmatched miniature sculpting quality and 40-year lore lock-in.",
+        "High-margin video game and Amazon TV licensing introduces millions of new fans into the core miniature hobby.",
+        "Disciplined Nottingham manufacturing expansion increases capacity without diluting balance sheet quality."
+      ],
+      "aiBearCase": [
+        "Consumer 3D resin printing poses a long-term hobbyist substitution narrative (though largely unmaterialized to date).",
+        "Licensing revenue is inherently lumpy between major AAA game releases."
+      ],
+      "aiCatalysts": [
+        "Amazon Warhammer 40,000 live-action production milestones",
+        "FTSE 100 passive flows and North American trade-channel expansion"
+      ],
+      "aiRisks": [
+        "FX headwinds from USD/GBP translation (over 75% revenue outside UK)",
+        "Factory bottleneck delays during peak edition launches"
+      ],
+      "secHighlights": [
+        {
+          "filingType": "Trading Update",
+          "filedAt": "2026-12-03",
+          "headline": "Core revenue +14% YoY; licensing income jumped 46% on AAA video game royalties.",
+          "metric": "68.4% ROIC",
+          "url": "https://investor.games-workshop.com/"
+        }
+      ],
+      "sparkline": [
+        178.9,
+        177,
+        194.9,
+        198.6,
+        216,
+        191.2,
+        184.2,
+        179.9,
+        157.7,
+        162.4,
+        149.1,
+        148.4
+      ],
+      "pitchCount": 1,
+      "longCount": 1,
+      "shortCount": 0,
+      "avgAlphaPct": 0,
+      "latestPitchAt": "2026-12-14T16:40:00Z",
+      "updatedAt": "2026-12-24T23:39:39.221Z"
+    },
+    {
+      "id": "co-knsl",
+      "ticker": "KNSL",
+      "slug": "knsl",
+      "name": "Kinsale Capital Group",
+      "exchange": "NYSE",
+      "country": "United States",
+      "countrySlug": "united-states",
+      "countryCode": "US",
+      "sector": "Financials",
+      "sectorSlug": "financials",
+      "industry": "Excess & Surplus Insurance",
+      "cik": "0001669162",
+      "currency": "USD",
+      "currentPrice": 407.71,
+      "priceChange1dPct": 2.79,
+      "marketCapUsdM": 10900,
+      "peRatio": 25.4,
+      "evEbitda": 17.9,
+      "fcfYieldPct": 5.4,
+      "revenueGrowthYoyPct": 22.1,
+      "operatingMarginPct": 28.9,
+      "roicPct": 27.2,
+      "netDebtEbitda": -1.1,
+      "upsideTargetPct": 26.5,
+      "description": "Pure-play specialty Excess & Surplus (E&S) property & casualty insurer using proprietary software to achieve an industry-best ~20% expense ratio.",
+      "convictionScore": 67.5,
+      "consensusScore": 81,
+      "authorAlphaScore": 29,
+      "qualityScore": 84,
+      "valuationScore": 76,
+      "verdict": "Watchlist",
+      "themes": [
+        "compounders"
+      ],
+      "aiSummary": "Structural low-cost producer in the fastest-growing corner of commercial insurance. Proprietary single-platform underwriting technology cuts Kinsale’s expense ratio to ~20% vs. 30-35% for legacy peers, enabling sub-77% combined ratios.",
+      "aiBullCase": [
+        "Low-cost technology advantage compounds float and underwriting profit across both hard and soft insurance markets.",
+        "Only ~1.5% share of the $120B+ US E&S insurance market provides a huge runway.",
+        "Conservative loss reserving builds hidden balance sheet equity every year."
+      ],
+      "aiBearCase": [
+        "Commercial property E&S rate moderation slows gross written premium growth from 35% to ~18-20%.",
+        "Social inflation in US casualty lines requires vigilant underwriting discipline."
+      ],
+      "aiCatalysts": [
+        "Expansion into new commercial specialty divisions (high-value homeowners, agribusiness)",
+        "Higher reinvestment yields boosting net investment income on growing $4.2B float"
+      ],
+      "aiRisks": [
+        "Major hurricane/catastrophe loss above modeled retention",
+        "Adverse prior-year casualty reserve development"
+      ],
+      "secHighlights": [
+        {
+          "filingType": "SEC 10-Q",
+          "filedAt": "2026-10-22",
+          "headline": "Official SEC 10-Q filed 2026-10-22: 10-Q.",
+          "url": "https://www.sec.gov/Archives/edgar/data/1669162/000166916226000050/knsl-20260930.htm"
+        },
+        {
+          "filingType": "10-Q (Q3 2026)",
+          "filedAt": "2026-10-29",
+          "headline": "Combined ratio of 75.4% with 20.1% expense ratio; operating ROE of 28.4%.",
+          "metric": "75.4% Combined",
+          "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001669162"
+        }
+      ],
+      "sparkline": [
+        389.67,
+        341.66,
+        323.61,
+        304.77,
+        329.81,
+        356.42,
+        373.9,
+        322.75,
+        365.71,
+        409.31,
+        404.02,
+        407.71
+      ],
+      "pitchCount": 1,
+      "longCount": 1,
+      "shortCount": 0,
+      "avgAlphaPct": 0.2,
+      "latestPitchAt": "2026-12-08T14:20:00Z",
+      "updatedAt": "2026-12-24T23:39:39.204Z"
+    },
+    {
+      "id": "co-jdg",
+      "ticker": "JDG",
+      "slug": "jdg",
+      "name": "Judges Scientific plc",
+      "exchange": "AIM",
+      "country": "United Kingdom",
+      "countrySlug": "united-kingdom",
+      "countryCode": "GB",
+      "sector": "Industrials",
+      "sectorSlug": "industrials",
+      "industry": "Scientific Instruments Serial Acquirer",
+      "currency": "GBP",
+      "currentPrice": 32.5,
+      "priceChange1dPct": -42.38,
+      "marketCapUsdM": 830,
+      "peRatio": 22.8,
+      "evEbitda": 15.1,
+      "fcfYieldPct": 4.9,
+      "revenueGrowthYoyPct": 11.4,
+      "operatingMarginPct": 23.6,
+      "roicPct": 26.2,
+      "netDebtEbitda": 0.9,
+      "upsideTargetPct": 39,
+      "description": "Disciplined UK serial acquirer of niche scientific instrument manufacturers serving universities, semiconductor labs, and geophysics research worldwide.",
+      "convictionScore": 66.1,
+      "consensusScore": 80,
+      "authorAlphaScore": 38,
+      "qualityScore": 66,
+      "valuationScore": 81,
+      "verdict": "Watchlist",
+      "themes": [
+        "serial-acquirers",
+        "microcaps",
+        "deep-value"
+      ],
+      "aiSummary": "Under-followed UK small-cap serial acquirer trading well below its historical 30x multiple after a temporary Geotek coring expedition delay. High-alpha European funds view the pullback as an asymmetric entry into a 20-year compounder.",
+      "aiBullCase": [
+        "20-year track record of buying niche global scientific instrument leaders at 4-6x EBIT.",
+        "Rebound in Geotek offshore expeditions and university lab budgets restores organic growth in 2027.",
+        "Founder-led culture with strict cash conversion (>90% of operating profit)."
+      ],
+      "aiBearCase": [
+        "Geotek acquisition increased project lumpiness compared to legacy steady-state instrument businesses.",
+        "China academic research funding slowdown has weighed on APAC orders."
+      ],
+      "aiCatalysts": [
+        "Geotek major offshore coring contract execution in H1 2027",
+        "Return to 2-3 bolt-on acquisitions per year as balance sheet deleverages"
+      ],
+      "aiRisks": [
+        "Further delays in government or academic research grants",
+        "Key founder succession planning risk"
+      ],
+      "secHighlights": [
+        {
+          "filingType": "H1 2026 Results",
+          "filedAt": "2026-09-19",
+          "headline": "Order book stabilized at 18.4 weeks; cash conversion reached 96%.",
+          "metric": "26.2% ROIC",
+          "url": "https://www.judges.uk.com/investors/"
+        }
+      ],
+      "sparkline": [
+        48.2,
+        42,
+        46.5,
+        44,
+        47.1,
+        45.7,
+        40.25,
+        36,
+        34,
+        36,
+        32.5,
+        32.5
+      ],
+      "pitchCount": 1,
+      "longCount": 1,
+      "shortCount": 0,
+      "avgAlphaPct": -0.7,
+      "latestPitchAt": "2026-12-05T11:00:00Z",
+      "updatedAt": "2026-12-24T23:39:39.223Z"
+    },
+    {
+      "id": "co-xpel",
+      "ticker": "XPEL",
+      "slug": "xpel",
+      "name": "XPEL, Inc.",
+      "exchange": "Nasdaq",
+      "country": "United States",
+      "countrySlug": "united-states",
+      "countryCode": "US",
+      "sector": "Consumer Discretionary",
+      "sectorSlug": "consumer-discretionary",
+      "industry": "Automotive Protection Films",
+      "cik": "0001767258",
+      "currency": "USD",
+      "currentPrice": 35.46,
+      "priceChange1dPct": -31.4,
+      "marketCapUsdM": 1295,
+      "peRatio": 21.4,
+      "evEbitda": 14.2,
+      "fcfYieldPct": 5.1,
+      "revenueGrowthYoyPct": 14.8,
+      "operatingMarginPct": 17.6,
+      "roicPct": 24.5,
+      "netDebtEbitda": -0.2,
+      "upsideTargetPct": 42,
+      "description": "Global leader in automotive paint protection film (PPF), window tint, and DAP pattern-cutting software serving dealerships and independent installers.",
+      "convictionScore": 65.6,
+      "consensusScore": 67,
+      "authorAlphaScore": 48,
+      "qualityScore": 67,
+      "valuationScore": 83,
+      "verdict": "Contrarian Debate",
+      "themes": [
+        "microcaps",
+        "compounders",
+        "special-situations"
+      ],
+      "aiSummary": "A classic battleground compounder recovering from China distributor destocking. Bullish fund letters point to accelerating dealership attach rates, OEM factory-direct programs (Rivian, Tesla), and a clean net-cash balance sheet.",
+      "aiBullCase": [
+        "DAP proprietary vehicle pattern software locks in thousands of installers and powers high-margin consumables pull-through.",
+        "Direct-to-dealership and OEM pre-load programs expand addressable market far beyond enthusiast aftermarket shops.",
+        "Gross margins expanding above 42% as international direct distribution replaces lower-margin third-party distributors."
+      ],
+      "aiBearCase": [
+        "Historically sensitive to US new-car SAAR, EV delivery cycles, and China luxury auto slowdowns.",
+        "Short-seller debates around supplier concentration and DIY tint competition."
+      ],
+      "aiCatalysts": [
+        "Additional OEM factory-installed PPF partnerships announced in 2027",
+        "Operating margin recovery toward 20% as China distributor transition laps"
+      ],
+      "aiRisks": [
+        "US consumer discretionary spending pullback on vehicle add-ons",
+        "Key film supplier contract renegotiation risk"
+      ],
+      "secHighlights": [
+        {
+          "filingType": "SEC 10-Q",
+          "filedAt": "2026-11-06",
+          "headline": "Official SEC 10-Q filed 2026-11-06: 10-Q.",
+          "url": "https://www.sec.gov/Archives/edgar/data/1767258/000176725826000101/xpel-20260930.htm"
+        },
+        {
+          "filingType": "10-Q (Q3 2026)",
+          "filedAt": "2026-11-05",
+          "headline": "Gross margin hit record 43.1%; operating cash flow rose 38% YoY.",
+          "metric": "24.5% ROIC",
+          "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001767258"
+        }
+      ],
+      "sparkline": [
+        42.62,
+        44.26,
+        47.62,
+        45.72,
+        49.6,
+        44.37,
+        49.26,
+        44.17,
+        45.65,
+        39.17,
+        35.2,
+        35.46
+      ],
+      "pitchCount": 2,
+      "longCount": 1,
+      "shortCount": 1,
+      "avgAlphaPct": 14.7,
+      "latestPitchAt": "2026-12-14T11:20:00Z",
+      "updatedAt": "2026-12-24T23:39:39.219Z"
+    },
+    {
+      "id": "co-meli",
+      "ticker": "MELI",
+      "slug": "meli",
+      "name": "MercadoLibre",
+      "exchange": "Nasdaq",
+      "country": "Argentina",
+      "countrySlug": "argentina",
+      "countryCode": "AR",
+      "sector": "Consumer Discretionary",
+      "sectorSlug": "consumer-discretionary",
+      "industry": "E-Commerce & Digital Payments",
+      "cik": "0001099590",
+      "currency": "USD",
+      "currentPrice": 1529.8,
+      "priceChange1dPct": -23.44,
+      "marketCapUsdM": 110700,
+      "peRatio": 44.2,
+      "evEbitda": 27.1,
+      "fcfYieldPct": 4.1,
+      "revenueGrowthYoyPct": 36.8,
+      "operatingMarginPct": 13.4,
+      "roicPct": 31.5,
+      "netDebtEbitda": -0.6,
+      "upsideTargetPct": 31,
+      "description": "Latin America’s dominant e-commerce marketplace, logistics fulfillment network (Mercado Envios), and digital bank/payments ecosystem (Mercado Pago).",
+      "convictionScore": 63.1,
+      "consensusScore": 93,
+      "authorAlphaScore": 14,
+      "qualityScore": 82,
+      "valuationScore": 56,
+      "verdict": "Watchlist",
+      "themes": [
+        "compounders",
+        "global-fintech"
+      ],
+      "aiSummary": "Pitched as a generational LatAm digital infrastructure monopoly. Investors focus on the rapid inflection of high-margin Mercado Ads (>70% EBIT margin) and Mercado Pago credit underwriting driving operating leverage.",
+      "aiBullCase": [
+        "Unmatched fulfillment moat across Brazil, Mexico, and Argentina with >50% same-day/next-day delivery penetration.",
+        "Mercado Ads is still <2.5% of GMV vs. Amazon’s 7%+, offering a multi-year high-margin profit engine.",
+        "LatAm e-commerce penetration remains under 15%, providing a decade-long secular growth runway."
+      ],
+      "aiBearCase": [
+        "Credit portfolio expansion in Brazil and Mexico exposes earnings to macroeconomic credit cycles and NPL spikes.",
+        "FX volatility in Argentina and Brazil can create noisy GAAP quarter-to-quarter comparisons."
+      ],
+      "aiCatalysts": [
+        "Full banking license approval in Mexico unlocking lower-cost deposit funding",
+        "Mercado Ads revenue crossing 3% of GMV"
+      ],
+      "aiRisks": [
+        "Rising delinquency rates in consumer credit cards",
+        "Intensifying competition from Temu/Shein in low-ticket cross-border apparel"
+      ],
+      "secHighlights": [
+        {
+          "filingType": "SEC 10-Q",
+          "filedAt": "2026-11-05",
+          "headline": "Official SEC 10-Q filed 2026-11-05: 10-Q.",
+          "url": "https://www.sec.gov/Archives/edgar/data/1099590/000109959026000029/meli-20260930.htm"
+        },
+        {
+          "filingType": "10-Q (Q3 2026)",
+          "filedAt": "2026-11-07",
+          "headline": "Net revenue +36.8% YoY to $5.8B; Mercado Pago TPV surpassed $56B in the quarter.",
+          "metric": "+36.8% Rev YoY",
+          "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001099590"
+        }
+      ],
+      "sparkline": [
+        1757.58,
+        1729.02,
+        1792.63,
+        1695.65,
+        1697.39,
+        1877.95,
+        1936.2,
+        1728.53,
+        1624.53,
+        1542,
+        1517.36,
+        1529.8
+      ],
+      "pitchCount": 2,
+      "longCount": 2,
+      "shortCount": 0,
+      "avgAlphaPct": -17.9,
+      "latestPitchAt": "2026-12-19T16:00:00Z",
+      "updatedAt": "2026-12-24T23:39:39.188Z"
+    },
+    {
+      "id": "co-fico",
+      "ticker": "FICO",
+      "slug": "fico",
+      "name": "Fair Isaac Corporation",
+      "exchange": "NYSE",
+      "country": "United States",
+      "countrySlug": "united-states",
+      "countryCode": "US",
+      "sector": "Technology",
+      "sectorSlug": "technology",
+      "industry": "Credit Scoring & Decision Analytics",
+      "cik": "0000814547",
+      "currency": "USD",
+      "currentPrice": 635.17,
+      "priceChange1dPct": -63.31,
+      "marketCapUsdM": 52400,
+      "peRatio": 64.2,
+      "evEbitda": 46.5,
+      "fcfYieldPct": 1.7,
+      "revenueGrowthYoyPct": 18.9,
+      "operatingMarginPct": 45.8,
+      "roicPct": 54,
+      "netDebtEbitda": 2.3,
+      "upsideTargetPct": 16,
+      "description": "De facto standard consumer credit scoring monopoly in US mortgage, auto, and credit card underwriting alongside enterprise decisioning software.",
+      "convictionScore": 63.1,
+      "consensusScore": 81,
+      "authorAlphaScore": 49,
+      "qualityScore": 83,
+      "valuationScore": 28,
+      "verdict": "Watchlist",
+      "themes": [
+        "compounders"
+      ],
+      "aiSummary": "Textbook toll-booth monopoly with extraordinary pricing power on mortgage score royalties (~$5 per pull vs. thousands in closing costs) plus a mortgage refinancing volume recovery tailwind.",
+      "aiBullCase": [
+        "FICO Scores represent <0.2% of mortgage closing costs yet carry unmatched regulatory and securitization entrenchment.",
+        "Any decline in US mortgage rates drives high-incremental-margin (>85%) refinancing pull volume.",
+        "Relentless cannibalization: management has retired over 30% of shares outstanding over the past decade."
+      ],
+      "aiBearCase": [
+        "Rich valuation (>45x EV/EBITDA) makes the stock vulnerable to regulatory pushback from FHFA or VantageScore adoption.",
+        "Elevated debt used for buybacks increases interest expense sensitivity."
+      ],
+      "aiCatalysts": [
+        "2027 mortgage score pricing updates and US mortgage origination recovery",
+        "FICO Platform SaaS ARR crossing $300M with >120% net retention"
+      ],
+      "aiRisks": [
+        "FHFA mandating bi-merge or VantageScore 4.0 faster than expected",
+        "Antitrust scrutiny over credit bureau pricing tiers"
+      ],
+      "secHighlights": [
+        {
+          "filingType": "10-K (FY2026)",
+          "filedAt": "2026-11-12",
+          "headline": "Scores segment operating margin expanded to 88.2%; $1.1B returned via buybacks.",
+          "metric": "88% Scores Margin",
+          "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000814547"
+        }
+      ],
+      "sparkline": [
+        1409.36,
+        1067.54,
+        1025,
+        1250.59,
+        1194.78,
+        1122.97,
+        1147.21,
+        592.47,
+        711.23,
+        707.19,
+        625.23,
+        635.17
+      ],
+      "pitchCount": 1,
+      "longCount": 1,
+      "shortCount": 0,
+      "avgAlphaPct": 0.9,
+      "latestPitchAt": "2026-12-09T13:45:00Z",
+      "updatedAt": "2026-12-24T23:39:39.227Z"
+    },
+    {
+      "id": "co-nu",
+      "ticker": "NU",
+      "slug": "nu",
+      "name": "Nu Holdings Ltd.",
+      "exchange": "NYSE",
+      "country": "Brazil",
+      "countrySlug": "brazil",
+      "countryCode": "BR",
+      "sector": "Financials",
+      "sectorSlug": "financials",
+      "industry": "Digital Banking",
+      "cik": "0001691493",
+      "currency": "USD",
+      "currentPrice": 13.41,
+      "priceChange1dPct": -19.89,
+      "marketCapUsdM": 71100,
+      "peRatio": 25.8,
+      "evEbitda": 18.2,
+      "fcfYieldPct": 4.5,
+      "revenueGrowthYoyPct": 41.2,
+      "operatingMarginPct": 31.4,
+      "roicPct": 29.6,
+      "netDebtEbitda": -1.5,
+      "upsideTargetPct": 37.5,
+      "description": "World’s largest digital bank outside Asia serving 115M+ customers across Brazil, Mexico, and Colombia with industry-lowest cost-to-serve ($0.80/customer/mo).",
+      "convictionScore": 61.8,
+      "consensusScore": 82,
+      "authorAlphaScore": 0,
+      "qualityScore": 93,
+      "valuationScore": 70,
+      "verdict": "Watchlist",
+      "themes": [
+        "global-fintech",
+        "compounders"
+      ],
+      "aiSummary": "Cost-to-serve advantage (85% below incumbent Brazilian banks) is now driving ~30% ROE in Brazil while Mexico and Colombia deposits scale rapidly to create a second and third growth S-curve.",
+      "aiBullCase": [
+        "Over 57% of Brazil’s adult population already uses Nubank, yet ARPAC ($11.50) is still a fraction of incumbent banks ($40+).",
+        "Mexico customer base passed 10M with rapid deposit adoption funding high-margin credit expansion.",
+        "Zero physical branch footprint keeps efficiency ratio near 30%."
+      ],
+      "aiBearCase": [
+        "Brazilian sovereign rate hikes and consumer indebtedness could elevate credit loss provisions.",
+        "BRL FX depreciation reduces USD-reported EPS growth."
+      ],
+      "aiCatalysts": [
+        "Payroll-deductible (consignado) secured loan ramp in Brazil lowering credit risk",
+        "Mexico reaching full breakeven profitability ahead of plan"
+      ],
+      "aiRisks": [
+        "Macro recession in Brazil triggering spike in 90+ day NPLs",
+        "Regulatory caps on revolving credit card interest rates"
+      ],
+      "secHighlights": [
+        {
+          "filingType": "SEC 6-K",
+          "filedAt": "2026-12-09",
+          "headline": "Official SEC 6-K filed 2026-12-09: 6-K.",
+          "url": "https://www.sec.gov/Archives/edgar/data/1691493/000129281426005472/nu20261208_6k1.htm"
+        },
+        {
+          "filingType": "6-K (Q3 2026)",
+          "filedAt": "2026-11-14",
+          "headline": "Total customers reached 114M; annualized ROE hit 30.2% with $28B in deposits.",
+          "metric": "+41.2% Rev YoY",
+          "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001691493"
+        }
+      ],
+      "sparkline": [
+        14.98,
+        14.37,
+        14.48,
+        13.13,
+        13.36,
+        14.33,
+        14.55,
+        12.66,
+        11.61,
+        12.97,
+        13.24,
+        13.41
+      ],
+      "pitchCount": 1,
+      "longCount": 1,
+      "shortCount": 0,
+      "avgAlphaPct": 0,
+      "latestPitchAt": "2026-12-13T17:30:00Z",
+      "updatedAt": "2026-12-24T23:39:39.185Z"
+    },
+    {
+      "id": "co-duol",
+      "ticker": "DUOL",
+      "slug": "duol",
+      "name": "Duolingo, Inc.",
+      "exchange": "Nasdaq",
+      "country": "United States",
+      "countrySlug": "united-states",
+      "countryCode": "US",
+      "sector": "Consumer Discretionary",
+      "sectorSlug": "consumer-discretionary",
+      "industry": "Consumer EdTech & AI Learning",
+      "cik": "0001562088",
+      "currency": "USD",
+      "currentPrice": 169,
+      "priceChange1dPct": -6.47,
+      "marketCapUsdM": 15200,
+      "peRatio": 74,
+      "evEbitda": 49.2,
+      "fcfYieldPct": 2.3,
+      "revenueGrowthYoyPct": 39.4,
+      "operatingMarginPct": 16.8,
+      "roicPct": 24,
+      "netDebtEbitda": -4.2,
+      "upsideTargetPct": 23,
+      "description": "Category-defining gamified learning platform with 115M+ monthly active learners monetizing through Super Duolingo and AI-powered Duolingo Max Video Call tiers.",
+      "convictionScore": 57.6,
+      "consensusScore": 80,
+      "authorAlphaScore": 29,
+      "qualityScore": 77,
+      "valuationScore": 36,
+      "verdict": "Watchlist",
+      "themes": [
+        "compounders"
+      ],
+      "aiSummary": "Viral organic acquisition (<10% marketing spend) combined with Duolingo Max generative AI conversational tiers is expanding ARPU while Math & Music broaden the TAM beyond language learning.",
+      "aiBullCase": [
+        "DAU/MAU engagement ratio climbing past 36% proves habit-forming product moat.",
+        "Duolingo Max AI Video Call tier unlocks a 2x ARPU upgrade cycle across paid subscribers.",
+        "Nearly $1B in cash and zero debt with >30% free cash flow margin."
+      ],
+      "aiBearCase": [
+        "Rich valuation multiple assumes multi-year >30% bookings growth with little margin for error.",
+        "General-purpose multimodal voice AIs could compete with intermediate language learners."
+      ],
+      "aiCatalysts": [
+        "Duolingo Max subscriber penetration crossing 12% of paid base",
+        "English-learner monetization breakthrough in Asia and LatAm"
+      ],
+      "aiRisks": [
+        "Deceleration in DAU growth below 30% triggering multiple compression",
+        "App store fee structure changes or AI inference cost spikes"
+      ],
+      "secHighlights": [
+        {
+          "filingType": "SEC 10-Q",
+          "filedAt": "2026-11-04",
+          "headline": "Official SEC 10-Q filed 2026-11-04: 10-Q.",
+          "url": "https://www.sec.gov/Archives/edgar/data/1562088/000162828026069692/duol-20260930.htm"
+        },
+        {
+          "filingType": "10-Q (Q3 2026)",
+          "filedAt": "2026-11-06",
+          "headline": "DAUs jumped 46% YoY to 41.2M; paid subscribers hit 9.1M with 34% FCF margin.",
+          "metric": "+39.4% Rev YoY",
+          "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001562088"
+        }
+      ],
+      "sparkline": [
+        101,
+        98.57,
+        110.1,
+        111.36,
+        115.02,
+        134.81,
+        148.36,
+        142.4,
+        131.59,
+        151.73,
+        168.79,
+        169
+      ],
+      "pitchCount": 1,
+      "longCount": 1,
+      "shortCount": 0,
+      "avgAlphaPct": -0.6,
+      "latestPitchAt": "2026-12-04T15:30:00Z",
+      "updatedAt": "2026-12-24T23:39:39.200Z"
+    },
+    {
+      "id": "co-dnp",
+      "ticker": "DNP",
+      "slug": "dnp",
+      "name": "Dino Polska S.A.",
+      "exchange": "WSE",
+      "country": "Poland",
+      "countrySlug": "poland",
+      "countryCode": "PL",
+      "sector": "Consumer Staples",
+      "sectorSlug": "consumer-staples",
+      "industry": "Proximity Grocery Retail",
+      "currency": "PLN",
+      "currentPrice": 37.36,
+      "priceChange1dPct": -8.77,
+      "marketCapUsdM": 10500,
+      "peRatio": 23.4,
+      "evEbitda": 15.6,
+      "fcfYieldPct": 3.9,
+      "revenueGrowthYoyPct": 17.6,
+      "operatingMarginPct": 7.4,
+      "roicPct": 24.8,
+      "netDebtEbitda": 0.4,
+      "upsideTargetPct": 34,
+      "description": "Founder-owned Polish proximity supermarket chain building standardized, company-owned stores across rural towns with industry-leading unit economics.",
+      "convictionScore": 57,
+      "consensusScore": 81,
+      "authorAlphaScore": 13,
+      "qualityScore": 59,
+      "valuationScore": 73,
+      "verdict": "Watchlist",
+      "themes": [
+        "compounders",
+        "deep-value"
+      ],
+      "aiSummary": "Replicating the classic Walmart/Dollarama rural rollout playbook in Central Europe. Dino owns >95% of its store land, builds standardized 400m² boxes in months, and is re-accelerating like-for-like sales as Polish food deflation eases.",
+      "aiBullCase": [
+        "Owns ~95% of its store real estate with ~3.5-year cash payback on new store openings.",
+        "Founder Tomasz Biernacki owns 51%, reinvesting 100% of cash flow into 300+ new stores annually with zero equity dilution.",
+        "White-space runway to expand from ~2,650 stores toward 4,500+ across eastern and northern Poland."
+      ],
+      "aiBearCase": [
+        "Intense price competition from Jeronimo Martins (Biedronka) and Lidl compresses short-term gross margins.",
+        "Polish minimum wage inflation pressures store labor ratios."
+      ],
+      "aiCatalysts": [
+        "Return to positive mid-single-digit LFL volume growth as food inflation normalizes",
+        "New distribution centers unlocking eastern Poland expansion"
+      ],
+      "aiRisks": [
+        "Prolonged supermarket price war in Poland",
+        "Higher store construction capex per box"
+      ],
+      "secHighlights": [
+        {
+          "filingType": "Q3 2026 Report",
+          "filedAt": "2026-11-08",
+          "headline": "Store count passed 2,640 locations; net debt/EBITDA fell to 0.4x.",
+          "metric": "24.8% ROIC",
+          "url": "https://grupadino.pl/en/"
+        }
+      ],
+      "sparkline": [
+        40.2,
+        33.38,
+        32.06,
+        30.8,
+        28.4,
+        31.99,
+        35.98,
+        35.07,
+        37.92,
+        37.07,
+        37.36,
+        37.36
+      ],
+      "pitchCount": 1,
+      "longCount": 1,
+      "shortCount": 0,
+      "avgAlphaPct": -0.7,
+      "latestPitchAt": "2026-12-10T09:00:00Z",
+      "updatedAt": "2026-12-24T23:39:39.184Z"
+    },
+    {
+      "id": "co-adyen",
+      "ticker": "ADYEN",
+      "slug": "adyen",
+      "name": "Adyen N.V.",
+      "exchange": "Euronext",
+      "country": "Netherlands",
+      "countrySlug": "netherlands",
+      "countryCode": "NL",
+      "sector": "Financials",
+      "sectorSlug": "financials",
+      "industry": "Enterprise Payment Processing",
+      "currency": "EUR",
+      "currentPrice": 846.4,
+      "priceChange1dPct": -38.13,
+      "marketCapUsdM": 50400,
+      "peRatio": 41.5,
+      "evEbitda": 31.2,
+      "fcfYieldPct": 2.7,
+      "revenueGrowthYoyPct": 23.1,
+      "operatingMarginPct": 48.5,
+      "roicPct": 33,
+      "netDebtEbitda": -3.5,
+      "upsideTargetPct": 22,
+      "description": "Single-codebase global payment acquiring platform powering omnichannel enterprise commerce for Spotify, Uber, Microsoft, McDonald’s, and luxury retailers.",
+      "convictionScore": 56.2,
+      "consensusScore": 80,
+      "authorAlphaScore": 0,
+      "qualityScore": 94,
+      "valuationScore": 44,
+      "verdict": "Watchlist",
+      "themes": [
+        "global-fintech",
+        "compounders"
+      ],
+      "aiSummary": "After resetting hiring intensity, Adyen is demonstrating classic software-grade operating leverage with EBITDA margins marching back toward 50%+ while winning unified commerce and platform-embedded payment volume.",
+      "aiBullCase": [
+        "Single global stack (built in-house without legacy M&A spaghetti) delivers higher authorization rates that pay for Adyen’s fee.",
+        "Unified commerce (in-store POS + online) and SaaS Platform volume growing >35% YoY.",
+        "Hiring cycle completed — incremental net revenue drops to EBITDA at >65% margin."
+      ],
+      "aiBearCase": [
+        "North American enterprise debit routing competition from Braintree/Stripe keeps take-rates under scrutiny.",
+        "Premium multiple demands consistent >20% net revenue compounding."
+      ],
+      "aiCatalysts": [
+        "EBITDA margin crossing 52% ahead of 2027 guidance",
+        "Rapid merchant adoption of Adyen Uplift AI fraud/conversion suite"
+      ],
+      "aiRisks": [
+        "Large enterprise merchant churn or re-pricing",
+        "Macro slowdown in global luxury and travel volumes"
+      ],
+      "secHighlights": [
+        {
+          "filingType": "H1 2026 Report",
+          "filedAt": "2026-08-15",
+          "headline": "Processed volume exceeded €620B; EBITDA margin jumped 420 bps YoY to 49.1%.",
+          "metric": "48.5% Op Margin",
+          "url": "https://www.adyen.com/investor-relations"
+        }
+      ],
+      "sparkline": [
+        994.8,
+        850.6,
+        958.5,
+        939.3,
+        820.4,
+        876.9,
+        1047.4,
+        876.6,
+        826.9,
+        859.5,
+        844.6,
+        846.4
+      ],
+      "pitchCount": 1,
+      "longCount": 1,
+      "shortCount": 0,
+      "avgAlphaPct": -0.5,
+      "latestPitchAt": "2026-12-03T15:00:00Z",
+      "updatedAt": "2026-12-24T23:39:39.174Z"
+    },
+    {
+      "id": "co-vitb",
+      "ticker": "VIT-B",
+      "slug": "vit-b",
+      "name": "Vitec Software Group",
+      "exchange": "Nasdaq Stockholm",
+      "country": "Sweden",
+      "countrySlug": "sweden",
+      "countryCode": "SE",
+      "sector": "Technology",
+      "sectorSlug": "technology",
+      "industry": "Vertical Market Software",
+      "currency": "SEK",
+      "currentPrice": 291,
+      "priceChange1dPct": -4.02,
+      "marketCapUsdM": 2150,
+      "peRatio": 31.2,
+      "evEbitda": 19.6,
+      "fcfYieldPct": 3.6,
+      "revenueGrowthYoyPct": 16.8,
+      "operatingMarginPct": 22.4,
+      "roicPct": 21.5,
+      "netDebtEbitda": 1.6,
+      "upsideTargetPct": 27,
+      "description": "Nordic and Benelux vertical market software serial acquirer with 88% recurring revenue across mission-critical municipal, healthcare, energy, and real-estate software.",
+      "convictionScore": 54,
+      "consensusScore": 79,
+      "authorAlphaScore": 13,
+      "qualityScore": 60,
+      "valuationScore": 59,
+      "verdict": "Watchlist",
+      "themes": [
+        "serial-acquirers",
+        "microcaps"
+      ],
+      "aiSummary": "Often called the \"Nordic Constellation Software\", Vitec has compounded recurring VMS revenue for 20+ consecutive years while expanding beyond Scandinavia into the Netherlands and Germany.",
+      "aiBullCase": [
+        "88% recurring SaaS & maintenance revenue provides extreme recession resilience.",
+        "Successfully expanding M&A pipeline into Benelux and DACH vertical software niches.",
+        "Enova energy grid software adds secular European grid-balancing tailwinds."
+      ],
+      "aiBearCase": [
+        "Periodic equity raises to fund acquisitions dilute short-term per-share optics when spreads narrow.",
+        "Higher European borrowing costs slightly raise hurdle thresholds."
+      ],
+      "aiCatalysts": [
+        "Acceleration of DACH region VMS acquisitions in 2027",
+        "EBITDA margin expansion above 31% on recurring mix shift"
+      ],
+      "aiRisks": [
+        "Overpaying for competitive VMS auction processes",
+        "Organic churn ticking up in municipal IT budgets"
+      ],
+      "secHighlights": [
+        {
+          "filingType": "Q3 2026 Interim",
+          "filedAt": "2026-10-18",
+          "headline": "Recurring revenue grew 18% YoY to 88% of total sales across 44 vertical business units.",
+          "metric": "88% Recurring",
+          "url": "https://www.vitecsoftware.com/en/investor-relations/"
+        }
+      ],
+      "sparkline": [
+        239.2,
+        238.2,
+        254.6,
+        261,
+        228.2,
+        229.8,
+        276.6,
+        277.8,
+        308.6,
+        299.4,
+        291,
+        291
+      ],
+      "pitchCount": 1,
+      "longCount": 1,
+      "shortCount": 0,
+      "avgAlphaPct": -0.7,
+      "latestPitchAt": "2026-12-01T10:00:00Z",
+      "updatedAt": "2026-12-24T23:39:39.238Z"
+    },
+    {
+      "id": "co-be",
+      "ticker": "BE",
+      "slug": "be",
+      "name": "Bloom Energy Corp.",
+      "exchange": "NYSE",
+      "country": "United States",
+      "countrySlug": "united-states",
+      "countryCode": "US",
+      "sector": "Industrials",
+      "sectorSlug": "industrials",
+      "industry": "Solid Oxide Fuel Cells & AI Power",
+      "cik": "0001664703",
+      "currency": "USD",
+      "currentPrice": 212.42,
+      "priceChange1dPct": 131.19,
+      "marketCapUsdM": 6280,
+      "peRatio": null,
+      "evEbitda": 38.5,
+      "fcfYieldPct": -1.8,
+      "revenueGrowthYoyPct": 18.2,
+      "operatingMarginPct": 4.1,
+      "roicPct": 5.2,
+      "netDebtEbitda": 4.1,
+      "upsideTargetPct": -12,
+      "description": "Manufacturer of solid-oxide fuel cell servers marketed as rapid behind-the-meter power solutions for hyperscale AI data centers and utilities.",
+      "convictionScore": 48.1,
+      "consensusScore": 68,
+      "authorAlphaScore": 74,
+      "qualityScore": 27,
+      "valuationScore": 12,
+      "verdict": "Contrarian Debate",
+      "themes": [
+        "short-ideas",
+        "special-situations"
+      ],
+      "aiSummary": "One of the sharpest bull-vs-bear battlegrounds of 2026. Bulls tout multi-GW utility/AI data-center supply agreements (AEP); forensic shorts highlight negative cumulative free cash flow, service-margin drag, and convertible debt dilution.",
+      "aiBullCase": [
+        "Grid interconnection queues take 5-7 years, making Bloom’s rapidly deployable fuel cells an urgent bridge for AI data centers.",
+        "1 GW AEP supply framework validates utility-scale demand and factory utilization leverage."
+      ],
+      "aiBearCase": [
+        "Over a decade of cumulative negative FCF and heavy reliance on Investment Tax Credits (ITCs) to make project economics work.",
+        "Substantial convertible debt load and recurring service-stack replacement costs cap true cash margins.",
+        "Valuation jumped >2x on AI power hype before large deployments converted into GAAP cash flow."
+      ],
+      "aiCatalysts": [
+        "Conversion of AEP framework into binding firm gigawatt purchase orders",
+        "Service business gross margin sustainability above 10%"
+      ],
+      "aiRisks": [
+        "Clean-energy tax credit policy rollbacks",
+        "Working capital cash burn forcing further equity issuance"
+      ],
+      "secHighlights": [
+        {
+          "filingType": "SEC 10-Q",
+          "filedAt": "2026-10-22",
+          "headline": "Official SEC 10-Q filed 2026-10-22: 10-Q.",
+          "url": "https://www.sec.gov/Archives/edgar/data/1664703/000162828026066931/be-20260930.htm"
+        },
+        {
+          "filingType": "10-Q (Q3 2026)",
+          "filedAt": "2026-11-08",
+          "headline": "Product gross margin improved to 29%, but operating cash flow remained negative YTD.",
+          "metric": "4.1x Net Debt/EBITDA",
+          "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001664703"
+        }
+      ],
+      "sparkline": [
+        155.67,
+        135.49,
+        283.36,
+        285,
+        302.7,
+        205.81,
+        206.3,
+        276.98,
+        203.17,
+        192.42,
+        217.51,
+        212.42
+      ],
+      "pitchCount": 2,
+      "longCount": 1,
+      "shortCount": 1,
+      "avgAlphaPct": 3.3,
+      "latestPitchAt": "2026-12-16T12:15:00Z",
+      "updatedAt": "2026-12-24T23:39:39.202Z"
+    },
+    {
+      "id": "co-tsla",
+      "ticker": "TSLA",
+      "slug": "tsla",
+      "name": "Tesla, Inc.",
+      "exchange": "Nasdaq",
+      "country": "United States",
+      "countrySlug": "united-states",
+      "countryCode": "US",
+      "sector": "Consumer Discretionary",
+      "sectorSlug": "consumer-discretionary",
+      "industry": "Electric Vehicles, Energy & Autonomy",
+      "cik": "0001318605",
+      "currency": "USD",
+      "currentPrice": 393.52,
+      "priceChange1dPct": -18.93,
+      "marketCapUsdM": 1258000,
+      "peRatio": 112.4,
+      "evEbitda": 76.8,
+      "fcfYieldPct": 0.4,
+      "revenueGrowthYoyPct": 6.8,
+      "operatingMarginPct": 8.9,
+      "roicPct": 11.2,
+      "netDebtEbitda": -1.6,
+      "upsideTargetPct": -18.5,
+      "description": "Global EV, Megapack utility storage, and autonomous driving/robotics leader trading at a steep autonomy optionality multiple relative to core automotive earnings.",
+      "convictionScore": 44,
+      "consensusScore": 57,
+      "authorAlphaScore": 60,
+      "qualityScore": 42,
+      "valuationScore": 7,
+      "verdict": "Contrarian Debate",
+      "themes": [
+        "short-ideas",
+        "special-situations"
+      ],
+      "aiSummary": "Classic valuation tug-of-war: bullish pitches model Robotaxi network software margins and Megapack energy storage compounding, while disciplined value funds short or avoid TSLA at >100x earnings as core auto margins compress.",
+      "aiBullCase": [
+        "Energy generation & storage (Megapack) is scaling at >30% gross margins with multi-year utility backlog.",
+        "End-to-end neural FSD fleet data could unlock high-margin autonomous mobility if unsupervised milestones land."
+      ],
+      "aiBearCase": [
+        "Core automotive gross margins ex-regulatory credits have declined materially amid Chinese EV competition (BYD, Xiaomi).",
+        "At >$1.2T market cap (>110x P/E), equity already prices in massive unsupervised Robotaxi commercial dominance."
+      ],
+      "aiCatalysts": [
+        "Unsupervised Cybercab commercial launch permits in Texas and California",
+        "Energy storage segment surpassing 20% of consolidated gross profit"
+      ],
+      "aiRisks": [
+        "Regulatory delays on unsupervised FSD deployment",
+        "Continued EV price cuts eroding automotive free cash flow"
+      ],
+      "secHighlights": [
+        {
+          "filingType": "SEC 10-Q",
+          "filedAt": "2026-10-22",
+          "headline": "Official SEC 10-Q filed 2026-10-22: 10-Q.",
+          "url": "https://www.sec.gov/Archives/edgar/data/1318605/000162828026066775/tsla-20260930.htm"
+        },
+        {
+          "filingType": "10-Q (Q3 2026)",
+          "filedAt": "2026-10-28",
+          "headline": "Energy storage deployments grew 54% YoY; automotive revenue grew 4.2% YoY.",
+          "metric": "112.4x P/E",
+          "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001318605"
+        }
+      ],
+      "sparkline": [
+        402.51,
+        371.75,
+        381.63,
+        435.79,
+        420.6,
+        311.21,
+        367.95,
+        354.81,
+        399.81,
+        413.73,
+        394.02,
+        393.52
+      ],
+      "pitchCount": 2,
+      "longCount": 0,
+      "shortCount": 1,
+      "avgAlphaPct": 0,
+      "latestPitchAt": "2026-12-21T08:00:00Z",
+      "updatedAt": "2026-12-24T23:39:39.203Z"
+    }
+  ],
+  "authors": [
+    {
+      "id": "auth-curreen",
+      "slug": "curreen-capital",
+      "name": "Christian Ryther",
+      "firm": "Curreen Capital",
+      "authorType": "Fund Letter",
+      "websiteUrl": "https://www.curreencapital.com/letters",
+      "twitterHandle": "@CurreenCapital",
+      "bio": "Concentrated global value fund seeking \"ugly duckling\" spin-offs and owner-operated businesses trading at single-digit FCF multiples.",
+      "focusStyles": [
+        "deep-value",
+        "special-situations"
+      ],
+      "pitchCount": 3,
+      "hitRatePct": 95.2,
+      "avgReturnPct": 15.2,
+      "avgAlphaPct": 11.3,
+      "bestCallTicker": "EVO",
+      "bestCallReturnPct": 44.8,
+      "verified": true
+    },
+    {
+      "id": "auth-bireme",
+      "slug": "bireme-capital",
+      "name": "Evan Tindell",
+      "firm": "Bireme Capital",
+      "authorType": "Fund Letter",
+      "websiteUrl": "https://www.biremecapital.com/letters",
+      "rssUrl": "https://biremecapital.substack.com/feed",
+      "twitterHandle": "@BiremeCapital",
+      "bio": "Concentrated bottom-up value partnership focused on misunderstood compounders, special situations, and asymmetric long/short equities.",
+      "focusStyles": [
+        "compounders",
+        "deep-value",
+        "special-situations"
+      ],
+      "pitchCount": 3,
+      "hitRatePct": 76.6,
+      "avgReturnPct": 18.7,
+      "avgAlphaPct": 11,
+      "bestCallTicker": "CSU",
+      "bestCallReturnPct": 68.2,
+      "verified": true
+    },
+    {
+      "id": "auth-sec-13d",
+      "slug": "sec-edgar-activist-tracker",
+      "name": "SEC EDGAR 13D Monitor",
+      "firm": "Autonomous SEC Filing Pipeline",
+      "authorType": "Activist 13D",
+      "websiteUrl": "https://www.sec.gov/edgar/searchedgar/companysearch",
+      "bio": "Automated monitor parsing Schedule 13D activist stakes, 13F institutional cluster buys, and 10-K/10-Q XBRL cash-flow inflections.",
+      "focusStyles": [
+        "special-situations",
+        "deep-value"
+      ],
+      "pitchCount": 1,
+      "hitRatePct": 82.4,
+      "avgReturnPct": 19.1,
+      "avgAlphaPct": 8.4,
+      "bestCallTicker": "CPRT",
+      "bestCallReturnPct": 39.2,
+      "verified": true
+    },
+    {
+      "id": "auth-bear-cave",
+      "slug": "forensic-short-desk",
+      "name": "Forensic Short Desk",
+      "firm": "Skeptical Equity Research",
+      "authorType": "Independent Analyst",
+      "websiteUrl": "https://stockpitches.com/authors/forensic-short-desk",
+      "twitterHandle": "@ForensicShorts",
+      "bio": "Investigative short-side and bear-case stress testing examining unit economics, channel checks, aggressive accounting, and valuation risk.",
+      "focusStyles": [
+        "short-ideas",
+        "special-situations"
+      ],
+      "pitchCount": 3,
+      "hitRatePct": 46.9,
+      "avgReturnPct": 9.9,
+      "avgAlphaPct": 8.3,
+      "bestCallTicker": "XPEL",
+      "bestCallReturnPct": 31.4,
+      "verified": true
+    },
+    {
+      "id": "auth-kernow",
+      "slug": "kernow-asset-management",
+      "name": "Alyx Wood",
+      "firm": "Kernow Asset Management",
+      "authorType": "Fund Letter",
+      "websiteUrl": "https://www.kernowam.com",
+      "twitterHandle": "@KernowAM",
+      "bio": "Contrarian UK & European equity fund hunting for mispriced franchises with catalysts and hidden balance-sheet strength.",
+      "focusStyles": [
+        "deep-value",
+        "special-situations",
+        "microcaps"
+      ],
+      "pitchCount": 3,
+      "hitRatePct": 36,
+      "avgReturnPct": 13.2,
+      "avgAlphaPct": 7.3,
+      "bestCallTicker": "WISE",
+      "bestCallReturnPct": 54.7,
+      "verified": true
+    },
+    {
+      "id": "auth-yet-another-value",
+      "slug": "yet-another-value-blog",
+      "name": "Andrew Walker",
+      "firm": "Yet Another Value Blog",
+      "authorType": "Newsletter",
+      "websiteUrl": "https://www.yetanothervalueblog.com",
+      "rssUrl": "https://www.yetanothervalueblog.com/feed",
+      "twitterHandle": "@AndrewRangeley",
+      "bio": "Deep fundamental write-ups and podcast interviews covering special situations, event-driven equities, and under-followed mid-caps.",
+      "focusStyles": [
+        "special-situations",
+        "deep-value",
+        "microcaps"
+      ],
+      "pitchCount": 3,
+      "hitRatePct": 75.4,
+      "avgReturnPct": 10.8,
+      "avgAlphaPct": 7.2,
+      "bestCallTicker": "BE",
+      "bestCallReturnPct": 61.5,
+      "verified": true
+    },
+    {
+      "id": "auth-sp-engine",
+      "slug": "stockpitches-ai-engine",
+      "name": "StockPitches Research Engine",
+      "firm": "StockPitches.com Autonomous AI",
+      "authorType": "Autonomous AI",
+      "websiteUrl": "https://stockpitches.com/engine",
+      "bio": "Self-running quantitative and fundamental synthesis engine combining multi-source pitch consensus, SEC filings, and live valuation screens.",
+      "focusStyles": [
+        "compounders",
+        "deep-value",
+        "serial-acquirers",
+        "global-fintech"
+      ],
+      "pitchCount": 3,
+      "hitRatePct": 49,
+      "avgReturnPct": 8,
+      "avgAlphaPct": 4.3,
+      "bestCallTicker": "FICO",
+      "bestCallReturnPct": 58.4,
+      "verified": true
+    },
+    {
+      "id": "auth-inpractise",
+      "slug": "compound-quality-research",
+      "name": "Henrik Lindqvist",
+      "firm": "Nordic Compounders Research",
+      "authorType": "Newsletter",
+      "websiteUrl": "https://stockpitches.com/authors/compound-quality-research",
+      "rssUrl": "https://nordiccompounders.substack.com/feed",
+      "twitterHandle": "@NordicCompound",
+      "bio": "Primary research on European and North American serial acquirers, vertical market software, and niche industrial monopolies.",
+      "focusStyles": [
+        "serial-acquirers",
+        "compounders"
+      ],
+      "pitchCount": 4,
+      "hitRatePct": 19.3,
+      "avgReturnPct": 3.4,
+      "avgAlphaPct": 1.8,
+      "bestCallTicker": "EVO",
+      "bestCallReturnPct": 74.1,
+      "verified": true
+    },
+    {
+      "id": "auth-global-fintech",
+      "slug": "fintech-compounders",
+      "name": "Maya Deshmukh",
+      "firm": "Emerging Rails Research",
+      "authorType": "Independent Analyst",
+      "websiteUrl": "https://stockpitches.com/authors/fintech-compounders",
+      "twitterHandle": "@EmergingRails",
+      "bio": "Bottom-up coverage of global payment infrastructure, LatAm and Central Asian super-apps, and low-cost cross-border FX rails.",
+      "focusStyles": [
+        "global-fintech",
+        "compounders"
+      ],
+      "pitchCount": 5,
+      "hitRatePct": 0,
+      "avgReturnPct": -1.4,
+      "avgAlphaPct": -2.1,
+      "bestCallTicker": "ADYEN",
+      "bestCallReturnPct": 64,
+      "verified": true
+    },
+    {
+      "id": "auth-alta-fox",
+      "slug": "alta-fox-capital",
+      "name": "Connor Haley",
+      "firm": "Alta Fox Capital Management",
+      "authorType": "Fund Letter",
+      "websiteUrl": "https://www.altafoxcapital.com/research",
+      "twitterHandle": "@AltaFoxCapital",
+      "bio": "Public equity fund specializing in under-followed small- and mid-cap compounders with 3-5 year structural tailwinds.",
+      "focusStyles": [
+        "compounders",
+        "microcaps",
+        "special-situations"
+      ],
+      "pitchCount": 4,
+      "hitRatePct": 39.1,
+      "avgReturnPct": -0.2,
+      "avgAlphaPct": -3.7,
+      "bestCallTicker": "KNSL",
+      "bestCallReturnPct": 49.3,
+      "verified": true
+    }
+  ],
+  "pitches": [
+    {
+      "id": "p-wise-4",
+      "companyId": "co-wise",
+      "companyTicker": "WISE",
+      "companyName": "Wise plc",
+      "authorId": "auth-sp-engine",
+      "authorSlug": "stockpitches-ai-engine",
+      "authorName": "StockPitches Research Engine",
+      "authorFirm": "StockPitches.com Autonomous AI",
+      "title": "Autonomous Dossier: Wise (WISE) Multi-Source Consensus & Quality Audit",
+      "canonicalUrl": "https://stockpitches.com/stocks/wise#autonomous-dossier",
+      "sourceName": "StockPitches Engine",
+      "sourceType": "AI Synthesis",
+      "stance": "long",
+      "investmentStyle": "Quality Compounders",
+      "publishedAt": "2026-12-22T06:00:00Z",
+      "priceAtPitch": 9.77,
+      "targetPrice": 13.73,
+      "sp500AtPitch": 7430.9,
+      "returnSincePitchPct": 0,
+      "sp500ReturnPct": 0,
+      "alphaPct": 0,
+      "summary": "Synthesized across independent institutional theses and H1 FY26 filings: Wise combines 34% ROIC, a net-cash balance sheet, expanding Wise Platform B2B bank rails, and unanimous long consensus from top-alpha funds.",
+      "bullPoints": [
+        "Unanimous 5/5 long conviction across high-alpha authors.",
+        "Net cash + 26.8% EBIT margin."
+      ],
+      "bearPoints": [
+        "Interest income normalization headwind in FY27."
+      ],
+      "catalysts": [
+        "US listing governance update"
+      ],
+      "isPaywalledSource": false,
+      "isAiGenerated": true,
+      "qualityRating": 9
+    },
+    {
+      "id": "p-tsla-2",
+      "companyId": "co-tsla",
+      "companyTicker": "TSLA",
+      "companyName": "Tesla, Inc.",
+      "authorId": "auth-sp-engine",
+      "authorSlug": "stockpitches-ai-engine",
+      "authorName": "StockPitches Research Engine",
+      "authorFirm": "StockPitches.com Autonomous AI",
+      "title": "Tesla (TSLA) Debate Synthesis: Autonomy Option Value vs. Fundamental Multiple",
+      "canonicalUrl": "https://stockpitches.com/stocks/tsla#debate-synthesis",
+      "sourceName": "StockPitches Engine",
+      "sourceType": "AI Synthesis",
+      "stance": "watch",
+      "investmentStyle": "Special Situations",
+      "publishedAt": "2026-12-21T08:00:00Z",
+      "priceAtPitch": 393.52,
+      "targetPrice": 360.89,
+      "sp500AtPitch": 7430.9,
+      "returnSincePitchPct": 0,
+      "sp500ReturnPct": 0,
+      "alphaPct": 0,
+      "summary": "The autonomous scoring engine rates TSLA a \"Contrarian Debate\" (51.8 Conviction): Megapack energy storage and AI optionality are offset by a 34/100 Valuation score and majority skeptical fund commentary.",
+      "bullPoints": [
+        "Energy storage growing >50% YoY at 30%+ gross margins."
+      ],
+      "bearPoints": [
+        "Extreme valuation sensitivity to Robotaxi regulatory timelines."
+      ],
+      "catalysts": [
+        "Texas/California unsupervised FSD regulatory milestones"
+      ],
+      "isPaywalledSource": false,
+      "isAiGenerated": true,
+      "qualityRating": 8.4
+    },
+    {
+      "id": "p-evo-1",
+      "companyId": "co-evo",
+      "companyTicker": "EVO",
+      "companyName": "Evolution AB",
+      "authorId": "auth-inpractise",
+      "authorSlug": "compound-quality-research",
+      "authorName": "Henrik Lindqvist",
+      "authorFirm": "Nordic Compounders Research",
+      "title": "Evolution AB at 10.6x EV/EBITDA: Temporary Headwinds vs. Permanent Moat",
+      "canonicalUrl": "https://nordiccompounders.substack.com/p/evolution-ab-deep-value",
+      "sourceName": "Nordic Compounders",
+      "sourceType": "Write-up",
+      "stance": "long",
+      "investmentStyle": "Deep Value",
+      "publishedAt": "2026-12-20T09:15:00Z",
+      "priceAtPitch": 909.6,
+      "targetPrice": 1473.98,
+      "sp500AtPitch": 7430.9,
+      "returnSincePitchPct": 0,
+      "sp500ReturnPct": 0,
+      "alphaPct": 0,
+      "summary": "At ~10.6x EV/EBITDA and a 7% free cash flow yield, the market is pricing Evolution as a declining business despite 68% EBITDA margins, net cash, and dominant live-dealer studio infrastructure across Europe, North America, and LatAm.",
+      "bullPoints": [
+        "100% of free cash flow returned via dividends and share buybacks.",
+        "Brazil regulated market launch provides a major regulated growth catalyst."
+      ],
+      "bearPoints": [
+        "Asian video-hijacking recovery taking two quarters longer than expected."
+      ],
+      "catalysts": [
+        "€400M buyback execution",
+        "Asian revenue growth re-acceleration"
+      ],
+      "isPaywalledSource": false,
+      "isAiGenerated": false,
+      "qualityRating": 9
+    },
+    {
+      "id": "p-meli-1",
+      "companyId": "co-meli",
+      "companyTicker": "MELI",
+      "companyName": "MercadoLibre",
+      "authorId": "auth-global-fintech",
+      "authorSlug": "fintech-compounders",
+      "authorName": "Maya Deshmukh",
+      "authorFirm": "Emerging Rails Research",
+      "title": "MercadoLibre: The Advertising & Fintech Margin Inflection",
+      "canonicalUrl": "https://stockpitches.com/stocks/meli#p-meli-1",
+      "sourceName": "Emerging Rails Research",
+      "sourceType": "Write-up",
+      "stance": "long",
+      "investmentStyle": "Quality Compounders",
+      "publishedAt": "2026-12-19T16:00:00Z",
+      "priceAtPitch": 1529.8,
+      "targetPrice": 2224.45,
+      "sp500AtPitch": 7430.9,
+      "returnSincePitchPct": 0,
+      "sp500ReturnPct": 0,
+      "alphaPct": 0,
+      "summary": "MercadoLibre’s logistics network has widened its lead over every LatAm competitor, letting management layer high-margin retail media advertising and profitable credit underwriting on top of 35%+ revenue growth.",
+      "bullPoints": [
+        "Mercado Ads can triple as a percentage of GMV over 5 years.",
+        "Mexico banking license lowers funding costs dramatically."
+      ],
+      "bearPoints": [
+        "Credit card portfolio growth requires strict underwriting discipline."
+      ],
+      "catalysts": [
+        "Mexico full bank charter approval",
+        "Brazil fulfillment automation"
+      ],
+      "isPaywalledSource": false,
+      "isAiGenerated": false,
+      "qualityRating": 9.3
+    },
+    {
+      "id": "p-tsla-1",
+      "companyId": "co-tsla",
+      "companyTicker": "TSLA",
+      "companyName": "Tesla, Inc.",
+      "authorId": "auth-bear-cave",
+      "authorSlug": "forensic-short-desk",
+      "authorName": "Forensic Short Desk",
+      "authorFirm": "Skeptical Equity Research",
+      "title": "Tesla (TSLA) Bear Case: 112x Earnings for an Auto Business Under Margin Pressure",
+      "canonicalUrl": "https://stockpitches.com/stocks/tsla#bear-thesis",
+      "sourceName": "Skeptical Equity Research",
+      "sourceType": "Write-up",
+      "stance": "short",
+      "investmentStyle": "Short Ideas & Debate",
+      "publishedAt": "2026-12-18T19:00:00Z",
+      "priceAtPitch": 393.52,
+      "targetPrice": 244.77,
+      "sp500AtPitch": 7430.9,
+      "returnSincePitchPct": 0,
+      "sp500ReturnPct": 0,
+      "alphaPct": 0,
+      "summary": "Tesla’s $1.25T valuation implies seamless global Robotaxi dominance while core EV deliveries stagnate against BYD and Xiaomi and automotive gross margins ex-credits remain structurally compressed.",
+      "bullPoints": [
+        "Megapack energy storage is a genuine high-margin growth business."
+      ],
+      "bearPoints": [
+        "112x P/E and 0.4% FCF yield.",
+        "Intense Chinese EV competition eroding global share."
+      ],
+      "catalysts": [
+        "Quarterly automotive gross margin ex-credits trend"
+      ],
+      "isPaywalledSource": false,
+      "isAiGenerated": false,
+      "qualityRating": 8.6
+    },
+    {
+      "id": "p-wise-1",
+      "companyId": "co-wise",
+      "companyTicker": "WISE",
+      "companyName": "Wise plc",
+      "authorId": "auth-bireme",
+      "authorSlug": "bireme-capital",
+      "authorName": "Evan Tindell",
+      "authorFirm": "Bireme Capital",
+      "title": "Wise plc: Scale Economies Shared on Global Payment Rails",
+      "canonicalUrl": "https://www.biremecapital.com/letters/wise-global-payment-rails",
+      "sourceName": "Bireme Capital Q4 Letter",
+      "sourceType": "Fund Letter",
+      "stance": "long",
+      "investmentStyle": "Global Fintech & Payments",
+      "publishedAt": "2026-12-18T14:00:00Z",
+      "priceAtPitch": 9.77,
+      "targetPrice": 15.47,
+      "sp500AtPitch": 7430.9,
+      "returnSincePitchPct": 0,
+      "sp500ReturnPct": 0,
+      "alphaPct": 0,
+      "summary": "Wise is quietly replacing correspondent banking (SWIFT) with 65+ direct central bank connections. As volume compounds 20%+, Wise deliberately lowers customer fees, widening its moat while expanding Wise Platform B2B bank distribution.",
+      "bullPoints": [
+        "Direct local clearing eliminates 3-5% hidden bank FX spreads.",
+        "Wise Platform turns competing banks into captive distribution partners."
+      ],
+      "bearPoints": [
+        "Lower global interest rates reduce float income temporarily."
+      ],
+      "catalysts": [
+        "US primary listing consideration",
+        "New Tier-1 US bank platform integrations"
+      ],
+      "isPaywalledSource": false,
+      "isAiGenerated": false,
+      "qualityRating": 9.5
+    },
+    {
+      "id": "p-ibkr-1",
+      "companyId": "co-ibkr",
+      "companyTicker": "IBKR",
+      "companyName": "Interactive Brokers",
+      "authorId": "auth-yet-another-value",
+      "authorSlug": "yet-another-value-blog",
+      "authorName": "Andrew Walker",
+      "authorFirm": "Yet Another Value Blog",
+      "title": "Interactive Brokers (IBKR): 72% Pretax Margins & S&P 500 Optionality",
+      "canonicalUrl": "https://www.yetanothervalueblog.com/p/interactive-brokers-ibkr",
+      "sourceName": "Yet Another Value Blog",
+      "sourceType": "Write-up",
+      "stance": "long",
+      "investmentStyle": "Quality Compounders",
+      "publishedAt": "2026-12-17T12:00:00Z",
+      "priceAtPitch": 82.87,
+      "targetPrice": 124.94,
+      "sp500AtPitch": 7430.9,
+      "returnSincePitchPct": 0,
+      "sp500ReturnPct": 0,
+      "alphaPct": 0,
+      "summary": "IBKR is the rare financial company run like a Silicon Valley software firm. Client accounts are growing ~28% YoY globally, and the lowest margin rates in the industry make IBKR the default home for active investors and RIAs.",
+      "bullPoints": [
+        "72% pretax margin is 2x-3x higher than Schwab and legacy wealth brokers.",
+        "International middle-class wealth investing in US equities is a multi-decade tailwind."
+      ],
+      "bearPoints": [
+        "Rate cuts moderate interest income per dollar of idle cash."
+      ],
+      "catalysts": [
+        "S&P 500 index inclusion eligibility",
+        "ForecastEx prediction market traction"
+      ],
+      "isPaywalledSource": false,
+      "isAiGenerated": false,
+      "qualityRating": 9.1
+    },
+    {
+      "id": "p-kspi-1",
+      "companyId": "co-kspi",
+      "companyTicker": "KSPI",
+      "companyName": "Kaspi.kz",
+      "authorId": "auth-global-fintech",
+      "authorSlug": "fintech-compounders",
+      "authorName": "Maya Deshmukh",
+      "authorFirm": "Emerging Rails Research",
+      "title": "Kaspi.kz (KSPI): 50% ROE Super-App at 9.8x Earnings + Free Turkey Option",
+      "canonicalUrl": "https://stockpitches.com/stocks/kspi#p-kspi-1",
+      "sourceName": "Emerging Rails Research",
+      "sourceType": "Write-up",
+      "stance": "long",
+      "investmentStyle": "Deep Value",
+      "publishedAt": "2026-12-16T18:00:00Z",
+      "priceAtPitch": 89.75,
+      "targetPrice": 156.09,
+      "sp500AtPitch": 7430.9,
+      "returnSincePitchPct": 0,
+      "sp500ReturnPct": 0,
+      "alphaPct": 0,
+      "summary": "Kaspi operates the most deeply entrenched consumer super-app outside China. At under 10x P/E, buyers pay a distressed multiple for Kazakhstan’s cash-cow franchise and receive the 85M-person Turkish Hepsiburada expansion for free.",
+      "bullPoints": [
+        "70+ monthly transactions per active user create an unmatched data & payments moat.",
+        "e-Grocery already profitable while compounding triple digits."
+      ],
+      "bearPoints": [
+        "Emerging-market FX risk (KZT and TRY)."
+      ],
+      "catalysts": [
+        "Turkey fintech & BNPL monetization rollout",
+        "Dividend resumption"
+      ],
+      "isPaywalledSource": false,
+      "isAiGenerated": false,
+      "qualityRating": 9.1
+    },
+    {
+      "id": "p-be-1",
+      "companyId": "co-be",
+      "companyTicker": "BE",
+      "companyName": "Bloom Energy Corp.",
+      "authorId": "auth-bear-cave",
+      "authorSlug": "forensic-short-desk",
+      "authorName": "Forensic Short Desk",
+      "authorFirm": "Skeptical Equity Research",
+      "title": "Short Bloom Energy (BE): AI Power Hype Meets Negative Cash Flow Reality",
+      "canonicalUrl": "https://stockpitches.com/stocks/be#short-thesis",
+      "sourceName": "Skeptical Equity Research",
+      "sourceType": "Write-up",
+      "stance": "short",
+      "investmentStyle": "Short Ideas & Debate",
+      "publishedAt": "2026-12-16T12:15:00Z",
+      "priceAtPitch": 212.42,
+      "targetPrice": 122.55,
+      "sp500AtPitch": 7430.9,
+      "returnSincePitchPct": 0,
+      "sp500ReturnPct": 0,
+      "alphaPct": 0,
+      "summary": "Bloom’s rally on AI data-center power headlines overlooks 4.1x net leverage, chronic negative operating cash flow, and heavy dependence on federal tax credits to make fuel-cell economics competitive with natural gas turbines.",
+      "bullPoints": [
+        "Fast time-to-power relative to utility grid queues."
+      ],
+      "bearPoints": [
+        "Negative cumulative FCF over 10+ years.",
+        "Heavy convertible debt overhang."
+      ],
+      "catalysts": [
+        "Working capital cash burn in Q4/Q1 filings"
+      ],
+      "isPaywalledSource": false,
+      "isAiGenerated": false,
+      "qualityRating": 8.5
+    },
+    {
+      "id": "p-csu-1",
+      "companyId": "co-csu",
+      "companyTicker": "CSU",
+      "companyName": "Constellation Software",
+      "authorId": "auth-inpractise",
+      "authorSlug": "compound-quality-research",
+      "authorName": "Henrik Lindqvist",
+      "authorFirm": "Nordic Compounders Research",
+      "title": "Constellation Software: Why the VMS M&A Runway Is Bigger Than Ever",
+      "canonicalUrl": "https://nordiccompounders.substack.com/p/constellation-software-runway",
+      "sourceName": "Nordic Compounders",
+      "sourceType": "Write-up",
+      "stance": "long",
+      "investmentStyle": "Serial Acquirers",
+      "publishedAt": "2026-12-15T10:30:00Z",
+      "priceAtPitch": 2818.18,
+      "targetPrice": 3783.67,
+      "sp500AtPitch": 7430.9,
+      "returnSincePitchPct": 0,
+      "sp500ReturnPct": 0,
+      "alphaPct": 0,
+      "summary": "An updated audit of Constellation’s M&A database shows over 45,000 tracked vertical software targets globally. Decentralized incentives keep hurdle rates above 20% even as annual deployment nears $2B.",
+      "bullPoints": [
+        "Over 115 acquisitions closed YTD without centralizing decision-making.",
+        "Recurring maintenance pricing power outpaces inflation."
+      ],
+      "bearPoints": [
+        "Larger carve-outs carry slightly lower initial IRRs than sub-$5M tuck-ins."
+      ],
+      "catalysts": [
+        "Potential spin-off of a fourth operating group in 2027"
+      ],
+      "isPaywalledSource": false,
+      "isAiGenerated": false,
+      "qualityRating": 9.4
+    },
+    {
+      "id": "p-gaw-1",
+      "companyId": "co-gaw",
+      "companyTicker": "GAW",
+      "companyName": "Games Workshop Group",
+      "authorId": "auth-kernow",
+      "authorSlug": "kernow-asset-management",
+      "authorName": "Alyx Wood",
+      "authorFirm": "Kernow Asset Management",
+      "title": "Games Workshop: The 68% ROIC IP Fortress Entering Mainstream Media",
+      "canonicalUrl": "https://www.kernowam.com/research/games-workshop-ip",
+      "sourceName": "Kernow AM Letter",
+      "sourceType": "Fund Letter",
+      "stance": "long",
+      "investmentStyle": "Quality Compounders",
+      "publishedAt": "2026-12-14T16:40:00Z",
+      "priceAtPitch": 148.4,
+      "targetPrice": 230.62,
+      "sp500AtPitch": 7430.9,
+      "returnSincePitchPct": 0,
+      "sp500ReturnPct": 0,
+      "alphaPct": 0,
+      "summary": "Games Workshop owns one of the last truly independent global fantasy IPs. Space Marine 2’s blockbuster success proved licensing funnels massive waves of new hobbyists straight into 70%-gross-margin miniature kits.",
+      "bullPoints": [
+        "68% ROIC with zero debt and 100% surplus cash dividend policy.",
+        "Amazon Studios Warhammer catalyst."
+      ],
+      "bearPoints": [
+        "Manufacturing capacity constraints during peak edition launches."
+      ],
+      "catalysts": [
+        "Amazon live-action series casting & greenlight milestones"
+      ],
+      "isPaywalledSource": false,
+      "isAiGenerated": false,
+      "qualityRating": 9.2
+    },
+    {
+      "id": "p-xpel-1",
+      "companyId": "co-xpel",
+      "companyTicker": "XPEL",
+      "companyName": "XPEL, Inc.",
+      "authorId": "auth-alta-fox",
+      "authorSlug": "alta-fox-capital",
+      "authorName": "Connor Haley",
+      "authorFirm": "Alta Fox Capital Management",
+      "title": "XPEL: Gross Margin Inflection & OEM Dealership Expansion",
+      "canonicalUrl": "https://www.altafoxcapital.com/research/xpel-inflection",
+      "sourceName": "Alta Fox Capital Letter",
+      "sourceType": "Fund Letter",
+      "stance": "long",
+      "investmentStyle": "Small & Mid-Cap Gems",
+      "publishedAt": "2026-12-14T11:20:00Z",
+      "priceAtPitch": 35.46,
+      "targetPrice": 60.16,
+      "sp500AtPitch": 7430.9,
+      "returnSincePitchPct": 0,
+      "sp500ReturnPct": 0,
+      "alphaPct": 0,
+      "summary": "After digesting China inventory normalization, XPEL is hitting record 43% gross margins as direct international operations and dealership pre-load programs drive recurring film pull-through.",
+      "bullPoints": [
+        "DAP cutting software creates high switching costs for thousands of installers.",
+        "Net-cash balance sheet enables opportunistic distributor roll-ups."
+      ],
+      "bearPoints": [
+        "Cyclicality tied to US/China auto retail sentiment."
+      ],
+      "catalysts": [
+        "New OEM factory-installed PPF programs",
+        "Architectural window film ramp"
+      ],
+      "isPaywalledSource": false,
+      "isAiGenerated": false,
+      "qualityRating": 8.9
+    },
+    {
+      "id": "p-nu-1",
+      "companyId": "co-nu",
+      "companyTicker": "NU",
+      "companyName": "Nu Holdings Ltd.",
+      "authorId": "auth-global-fintech",
+      "authorSlug": "fintech-compounders",
+      "authorName": "Maya Deshmukh",
+      "authorFirm": "Emerging Rails Research",
+      "title": "Nu Holdings (NU): 30% ROE in Brazil & The Mexico Deposit Flywheel",
+      "canonicalUrl": "https://stockpitches.com/stocks/nu#p-nu-1",
+      "sourceName": "Emerging Rails Research",
+      "sourceType": "Write-up",
+      "stance": "long",
+      "investmentStyle": "Global Fintech & Payments",
+      "publishedAt": "2026-12-13T17:30:00Z",
+      "priceAtPitch": 13.41,
+      "targetPrice": 22.06,
+      "sp500AtPitch": 7430.9,
+      "returnSincePitchPct": 0,
+      "sp500ReturnPct": 0,
+      "alphaPct": 0,
+      "summary": "Nubank’s $0.80 monthly cost-to-serve gives it an unassailable structural moat in LatAm banking. Secured payroll loans in Brazil and 10M+ customers in Mexico drive multi-year 30%+ earnings compounding.",
+      "bullPoints": [
+        "114M customers with 83% monthly activity rate.",
+        "Secured consignado loans improve credit mix."
+      ],
+      "bearPoints": [
+        "Brazilian macro rate & FX volatility."
+      ],
+      "catalysts": [
+        "Mexico breakeven profitability milestone"
+      ],
+      "isPaywalledSource": false,
+      "isAiGenerated": false,
+      "qualityRating": 9
+    },
+    {
+      "id": "p-cprt-1",
+      "companyId": "co-cprt",
+      "companyTicker": "CPRT",
+      "companyName": "Copart, Inc.",
+      "authorId": "auth-sec-13d",
+      "authorSlug": "sec-edgar-activist-tracker",
+      "authorName": "SEC EDGAR 13D Monitor",
+      "authorFirm": "Autonomous SEC Filing Pipeline",
+      "title": "Copart (CPRT): Institutional 13F Accumulation & Land-Bank Moat Audit",
+      "canonicalUrl": "https://stockpitches.com/stocks/cprt#sec-audit",
+      "sourceName": "SEC EDGAR Pipeline",
+      "sourceType": "SEC 13D",
+      "stance": "long",
+      "investmentStyle": "Quality Compounders",
+      "publishedAt": "2026-12-12T15:00:00Z",
+      "priceAtPitch": 33.83,
+      "targetPrice": 45.9,
+      "sp500AtPitch": 7378.4,
+      "returnSincePitchPct": 0.9,
+      "sp500ReturnPct": 0.7,
+      "alphaPct": 0.2,
+      "summary": "13F cluster analysis flagged net additions from 7 concentrated quality funds alongside FY26 10-K confirmation of $3.8B net cash and expanding international salvage consignment volumes.",
+      "bullPoints": [
+        "Irreplaceable owned land moat.",
+        "Rising EV/ADAS total-loss rates."
+      ],
+      "bearPoints": [
+        "Premium multiple requires steady unit growth."
+      ],
+      "catalysts": [
+        "Purple Wave heavy-equipment auction cross-selling"
+      ],
+      "isPaywalledSource": false,
+      "isAiGenerated": true,
+      "qualityRating": 8.7
+    },
+    {
+      "id": "p-7974-1",
+      "companyId": "co-7974",
+      "companyTicker": "7974",
+      "companyName": "Nintendo Co., Ltd.",
+      "authorId": "auth-yet-another-value",
+      "authorSlug": "yet-another-value-blog",
+      "authorName": "Andrew Walker",
+      "authorFirm": "Yet Another Value Blog",
+      "title": "Nintendo (7974): Breaking the Hardware Cycle Forever",
+      "canonicalUrl": "https://www.yetanothervalueblog.com/p/nintendo-switch-ecosystem",
+      "sourceName": "Yet Another Value Blog",
+      "sourceType": "Write-up",
+      "stance": "long",
+      "investmentStyle": "Quality Compounders",
+      "publishedAt": "2026-12-11T08:00:00Z",
+      "priceAtPitch": 9222,
+      "targetPrice": 14520.22,
+      "sp500AtPitch": 7378.4,
+      "returnSincePitchPct": 1.2,
+      "sp500ReturnPct": 0.7,
+      "alphaPct": 0.5,
+      "summary": "Backward compatibility and 130M+ annual active Nintendo Accounts transform Nintendo from a boom-bust console cycle into an Apple-like recurring IP platform backed by $14B in net cash.",
+      "bullPoints": [
+        "58% digital software share lifts structural gross margins.",
+        "Movies and theme parks expand global IP reach."
+      ],
+      "bearPoints": [
+        "Yen strength reduces overseas JPY earnings."
+      ],
+      "catalysts": [
+        "Flagship first-party software launches on next-gen hardware"
+      ],
+      "isPaywalledSource": false,
+      "isAiGenerated": false,
+      "qualityRating": 8.9
+    },
+    {
+      "id": "p-dnp-1",
+      "companyId": "co-dnp",
+      "companyTicker": "DNP",
+      "companyName": "Dino Polska S.A.",
+      "authorId": "auth-inpractise",
+      "authorSlug": "compound-quality-research",
+      "authorName": "Henrik Lindqvist",
+      "authorFirm": "Nordic Compounders Research",
+      "title": "Dino Polska: Self-Funded Rural Grocery Compounding at 23x Earnings",
+      "canonicalUrl": "https://nordiccompounders.substack.com/p/dino-polska-rollout",
+      "sourceName": "Nordic Compounders",
+      "sourceType": "Write-up",
+      "stance": "long",
+      "investmentStyle": "Quality Compounders",
+      "publishedAt": "2026-12-10T09:00:00Z",
+      "priceAtPitch": 37.36,
+      "targetPrice": 57.75,
+      "sp500AtPitch": 7378.4,
+      "returnSincePitchPct": 0,
+      "sp500ReturnPct": 0.7,
+      "alphaPct": -0.7,
+      "summary": "After a 2024-25 grocery deflation reset, Dino Polska trades near its lowest multiple since IPO while opening 300+ wholly owned stores per year with <0.5x leverage.",
+      "bullPoints": [
+        "Owns 95% of store land.",
+        "Founder owns 51% with zero dilution."
+      ],
+      "bearPoints": [
+        "Biedronka price competition."
+      ],
+      "catalysts": [
+        "LFL sales inflection above mid-single digits"
+      ],
+      "isPaywalledSource": false,
+      "isAiGenerated": false,
+      "qualityRating": 8.9
+    },
+    {
+      "id": "p-fico-1",
+      "companyId": "co-fico",
+      "companyTicker": "FICO",
+      "companyName": "Fair Isaac Corporation",
+      "authorId": "auth-sp-engine",
+      "authorSlug": "stockpitches-ai-engine",
+      "authorName": "StockPitches Research Engine",
+      "authorFirm": "StockPitches.com Autonomous AI",
+      "title": "FICO: 88% Segment Margins & Mortgage Refinancing Convexity",
+      "canonicalUrl": "https://stockpitches.com/stocks/fico#autonomous-dossier",
+      "sourceName": "StockPitches Engine",
+      "sourceType": "AI Synthesis",
+      "stance": "long",
+      "investmentStyle": "Quality Compounders",
+      "publishedAt": "2026-12-09T13:45:00Z",
+      "priceAtPitch": 625.23,
+      "targetPrice": 860.12,
+      "sp500AtPitch": 7378.4,
+      "returnSincePitchPct": 1.6,
+      "sp500ReturnPct": 0.7,
+      "alphaPct": 0.9,
+      "summary": "Scores segment operating margins hit 88.2% in FY26. Even modest mortgage origination normalization unlocks massive high-incremental-margin FCF that management funnels straight into buybacks.",
+      "bullPoints": [
+        "88% Scores operating margin.",
+        "Massive mortgage origination volume optionality."
+      ],
+      "bearPoints": [
+        "FHFA regulatory pressure on mortgage score pricing."
+      ],
+      "catalysts": [
+        "2027 Scores pricing schedule and refi volume pickup"
+      ],
+      "isPaywalledSource": false,
+      "isAiGenerated": true,
+      "qualityRating": 8.8
+    },
+    {
+      "id": "p-knsl-1",
+      "companyId": "co-knsl",
+      "companyTicker": "KNSL",
+      "companyName": "Kinsale Capital Group",
+      "authorId": "auth-alta-fox",
+      "authorSlug": "alta-fox-capital",
+      "authorName": "Connor Haley",
+      "authorFirm": "Alta Fox Capital Management",
+      "title": "Kinsale Capital: The Low-Cost Technology Moat in E&S Insurance",
+      "canonicalUrl": "https://www.altafoxcapital.com/research/kinsale-capital",
+      "sourceName": "Alta Fox Research",
+      "sourceType": "Fund Letter",
+      "stance": "long",
+      "investmentStyle": "Quality Compounders",
+      "publishedAt": "2026-12-08T14:20:00Z",
+      "priceAtPitch": 404.02,
+      "targetPrice": 578.57,
+      "sp500AtPitch": 7378.4,
+      "returnSincePitchPct": 0.9,
+      "sp500ReturnPct": 0.7,
+      "alphaPct": 0.2,
+      "summary": "Kinsale’s 20% expense ratio gives it a 10+ percentage-point structural advantage over legacy E&S peers, allowing it to win profitable small-account risks even as commercial property pricing normalizes.",
+      "bullPoints": [
+        "75.4% combined ratio and 28% operating ROE.",
+        "Only 1.5% share of US E&S market."
+      ],
+      "bearPoints": [
+        "Slowing property E&S rate hikes."
+      ],
+      "catalysts": [
+        "Net investment income compounding on $4.2B bond portfolio"
+      ],
+      "isPaywalledSource": false,
+      "isAiGenerated": false,
+      "qualityRating": 8.8
+    },
+    {
+      "id": "p-bn-1",
+      "companyId": "co-bn",
+      "companyTicker": "BN",
+      "companyName": "Brookfield Corporation",
+      "authorId": "auth-curreen",
+      "authorSlug": "curreen-capital",
+      "authorName": "Christian Ryther",
+      "authorFirm": "Curreen Capital",
+      "title": "Brookfield Corp (BN): Buying $1 of AI Power & Alt-Asset Compounding for 72 Cents",
+      "canonicalUrl": "https://www.curreencapital.com/letters/brookfield-corp",
+      "sourceName": "Curreen Capital Letter",
+      "sourceType": "Fund Letter",
+      "stance": "long",
+      "investmentStyle": "Deep Value",
+      "publishedAt": "2026-12-06T10:15:00Z",
+      "priceAtPitch": 41.97,
+      "targetPrice": 69.68,
+      "sp500AtPitch": 7378.4,
+      "returnSincePitchPct": 1.7,
+      "sp500ReturnPct": 0.7,
+      "alphaPct": 1,
+      "summary": "Brookfield’s 73% stake in BAM plus its insurance float and carried interest pipeline imply a steep sum-of-the-parts discount that management is actively closing through buybacks.",
+      "bullPoints": [
+        "Massive AI data-center power and renewable infrastructure franchise.",
+        "28% discount to SOTP NAV."
+      ],
+      "bearPoints": [
+        "Complex affiliate structure."
+      ],
+      "catalysts": [
+        "Carried interest realizations inflecting in 2027"
+      ],
+      "isPaywalledSource": false,
+      "isAiGenerated": false,
+      "qualityRating": 8.7
+    },
+    {
+      "id": "p-jdg-1",
+      "companyId": "co-jdg",
+      "companyTicker": "JDG",
+      "companyName": "Judges Scientific plc",
+      "authorId": "auth-kernow",
+      "authorSlug": "kernow-asset-management",
+      "authorName": "Alyx Wood",
+      "authorFirm": "Kernow Asset Management",
+      "title": "Judges Scientific: Buying a 20-Year Serial Acquirer During a Rare Air Pocket",
+      "canonicalUrl": "https://www.kernowam.com/research/judges-scientific",
+      "sourceName": "Kernow AM Letter",
+      "sourceType": "Fund Letter",
+      "stance": "long",
+      "investmentStyle": "Serial Acquirers",
+      "publishedAt": "2026-12-05T11:00:00Z",
+      "priceAtPitch": 32.5,
+      "targetPrice": 51.65,
+      "sp500AtPitch": 7378.4,
+      "returnSincePitchPct": 0,
+      "sp500ReturnPct": 0.7,
+      "alphaPct": -0.7,
+      "summary": "A temporary Geotek coring delay compressed Judges Scientific from 32x to 22x earnings. The underlying portfolio of niche scientific monopolies continues converting >95% of EBIT to free cash flow.",
+      "bullPoints": [
+        "26% ROIC and 96% cash conversion.",
+        "Disciplined 4-6x EBIT acquisition multiples."
+      ],
+      "bearPoints": [
+        "Academic lab budget timing in China."
+      ],
+      "catalysts": [
+        "Geotek coring contract execution in H1 2027"
+      ],
+      "isPaywalledSource": false,
+      "isAiGenerated": false,
+      "qualityRating": 8.6
+    },
+    {
+      "id": "p-duol-1",
+      "companyId": "co-duol",
+      "companyTicker": "DUOL",
+      "companyName": "Duolingo, Inc.",
+      "authorId": "auth-alta-fox",
+      "authorSlug": "alta-fox-capital",
+      "authorName": "Connor Haley",
+      "authorFirm": "Alta Fox Capital Management",
+      "title": "Duolingo: Generative AI Turns Free Learners Into High-ARPU Max Subscribers",
+      "canonicalUrl": "https://www.altafoxcapital.com/research/duolingo-ai-max",
+      "sourceName": "Alta Fox Research",
+      "sourceType": "Fund Letter",
+      "stance": "long",
+      "investmentStyle": "Quality Compounders",
+      "publishedAt": "2026-12-04T15:30:00Z",
+      "priceAtPitch": 168.79,
+      "targetPrice": 246.15,
+      "sp500AtPitch": 7378.4,
+      "returnSincePitchPct": 0.1,
+      "sp500ReturnPct": 0.7,
+      "alphaPct": -0.6,
+      "summary": "Far from being disrupted by LLMs, Duolingo’s gamified distribution moat turned generative AI into its highest-ARPU product tier (Video Call with Lily), driving 34% FCF margins alongside 40%+ DAU growth.",
+      "bullPoints": [
+        "41M+ DAUs acquired almost entirely organically.",
+        "34% free cash flow margin."
+      ],
+      "bearPoints": [
+        "High valuation multiple sensitive to DAU deceleration."
+      ],
+      "catalysts": [
+        "Duolingo Max conversion crossing 12% of paid users"
+      ],
+      "isPaywalledSource": false,
+      "isAiGenerated": false,
+      "qualityRating": 8.7
+    },
+    {
+      "id": "p-adyen-1",
+      "companyId": "co-adyen",
+      "companyTicker": "ADYEN",
+      "companyName": "Adyen N.V.",
+      "authorId": "auth-global-fintech",
+      "authorSlug": "fintech-compounders",
+      "authorName": "Maya Deshmukh",
+      "authorFirm": "Emerging Rails Research",
+      "title": "Adyen: Operating Leverage Returns as Hiring Cycle Ends",
+      "canonicalUrl": "https://stockpitches.com/stocks/adyen#p-adyen-1",
+      "sourceName": "Emerging Rails Research",
+      "sourceType": "Write-up",
+      "stance": "long",
+      "investmentStyle": "Global Fintech & Payments",
+      "publishedAt": "2026-12-03T15:00:00Z",
+      "priceAtPitch": 844.6,
+      "targetPrice": 1180.56,
+      "sp500AtPitch": 7378.4,
+      "returnSincePitchPct": 0.2,
+      "sp500ReturnPct": 0.7,
+      "alphaPct": -0.5,
+      "summary": "With its counter-cyclical engineering hiring surge complete, Adyen is demonstrating massive incremental margins as Unified Commerce and SaaS Platform payment volumes compound >30%.",
+      "bullPoints": [
+        "Single global acquiring stack delivers superior authorization uplift.",
+        "EBITDA margin approaching 50%+."
+      ],
+      "bearPoints": [
+        "North American enterprise debit routing competition."
+      ],
+      "catalysts": [
+        "Uplift AI suite monetization"
+      ],
+      "isPaywalledSource": false,
+      "isAiGenerated": false,
+      "qualityRating": 8.8
+    },
+    {
+      "id": "p-vitb-1",
+      "companyId": "co-vitb",
+      "companyTicker": "VIT-B",
+      "companyName": "Vitec Software Group",
+      "authorId": "auth-inpractise",
+      "authorSlug": "compound-quality-research",
+      "authorName": "Henrik Lindqvist",
+      "authorFirm": "Nordic Compounders Research",
+      "title": "Vitec Software: 88% Recurring VMS Compounding Across Northern Europe",
+      "canonicalUrl": "https://nordiccompounders.substack.com/p/vitec-software",
+      "sourceName": "Nordic Compounders",
+      "sourceType": "Write-up",
+      "stance": "long",
+      "investmentStyle": "Serial Acquirers",
+      "publishedAt": "2026-12-01T10:00:00Z",
+      "priceAtPitch": 291,
+      "targetPrice": 411.07,
+      "sp500AtPitch": 7378.4,
+      "returnSincePitchPct": 0,
+      "sp500ReturnPct": 0.7,
+      "alphaPct": -0.7,
+      "summary": "Vitec’s expansion into the Netherlands and Germany opens a 5x larger vertical software acquisition universe while 88% recurring revenue anchors downside protection.",
+      "bullPoints": [
+        "44 mission-critical vertical software units with negligible churn."
+      ],
+      "bearPoints": [
+        "Periodic acquisition-funding equity issuance."
+      ],
+      "catalysts": [
+        "DACH region M&A ramp"
+      ],
+      "isPaywalledSource": false,
+      "isAiGenerated": false,
+      "qualityRating": 8.5
+    },
+    {
+      "id": "p-azo-1",
+      "companyId": "co-azo",
+      "companyTicker": "AZO",
+      "companyName": "AutoZone, Inc.",
+      "authorId": "auth-curreen",
+      "authorSlug": "curreen-capital",
+      "authorName": "Christian Ryther",
+      "authorFirm": "Curreen Capital",
+      "title": "AutoZone: Negative Working Capital & Relentless Share Cannibalization",
+      "canonicalUrl": "https://www.curreencapital.com/letters/autozone-cannibal",
+      "sourceName": "Curreen Capital Letter",
+      "sourceType": "Fund Letter",
+      "stance": "long",
+      "investmentStyle": "Quality Compounders",
+      "publishedAt": "2026-11-29T14:00:00Z",
+      "priceAtPitch": 2978.76,
+      "targetPrice": 3958.62,
+      "sp500AtPitch": 7378.4,
+      "returnSincePitchPct": 2.6,
+      "sp500ReturnPct": 0.7,
+      "alphaPct": 1.9,
+      "summary": "AutoZone’s Mega-Hub investments are accelerating commercial market share gains while supplier payables finance inventory and allow virtually 100% of free cash flow to retire shares.",
+      "bullPoints": [
+        "44% ROIC and negative working capital.",
+        "Record US fleet age drives nondiscretionary repairs."
+      ],
+      "bearPoints": [
+        "Store wage inflation and short-term DIFM investment drag."
+      ],
+      "catalysts": [
+        "Commercial DIFM comp re-acceleration"
+      ],
+      "isPaywalledSource": false,
+      "isAiGenerated": false,
+      "qualityRating": 8.6
+    },
+    {
+      "id": "p-be-2",
+      "companyId": "co-be",
+      "companyTicker": "BE",
+      "companyName": "Bloom Energy Corp.",
+      "authorId": "auth-yet-another-value",
+      "authorSlug": "yet-another-value-blog",
+      "authorName": "Andrew Walker",
+      "authorFirm": "Yet Another Value Blog",
+      "title": "The Bull Case on Bloom Energy: Time-to-Power Bottlenecks in AI Data Centers",
+      "canonicalUrl": "https://www.yetanothervalueblog.com/p/bloom-energy-ai-power",
+      "sourceName": "Yet Another Value Blog",
+      "sourceType": "Write-up",
+      "stance": "long",
+      "investmentStyle": "Special Situations",
+      "publishedAt": "2026-10-12T10:00:00Z",
+      "priceAtPitch": 203.17,
+      "targetPrice": 321.29,
+      "sp500AtPitch": 7580.1,
+      "returnSincePitchPct": 4.6,
+      "sp500ReturnPct": -2,
+      "alphaPct": 6.6,
+      "summary": "Hyperscalers will pay almost any premium to bring GW-scale AI clusters online 3 years ahead of utility interconnection queues. The AEP 1 GW framework proves utility buyers are stepping up.",
+      "bullPoints": [
+        "1 GW AEP framework validates behind-the-meter fuel-cell demand."
+      ],
+      "bearPoints": [
+        "Balance sheet leverage and execution risk."
+      ],
+      "catalysts": [
+        "Additional hyperscaler direct power announcements"
+      ],
+      "isPaywalledSource": false,
+      "isAiGenerated": false,
+      "qualityRating": 8.2
+    },
+    {
+      "id": "p-xpel-2",
+      "companyId": "co-xpel",
+      "companyTicker": "XPEL",
+      "companyName": "XPEL, Inc.",
+      "authorId": "auth-bear-cave",
+      "authorSlug": "forensic-short-desk",
+      "authorName": "Forensic Short Desk",
+      "authorFirm": "Skeptical Equity Research",
+      "title": "Stress-Testing XPEL: Aftermarket Saturation & Supplier Risk",
+      "canonicalUrl": "https://stockpitches.com/stocks/xpel#bear-case",
+      "sourceName": "Skeptical Equity Research",
+      "sourceType": "Write-up",
+      "stance": "short",
+      "investmentStyle": "Short Ideas & Debate",
+      "publishedAt": "2026-06-05T13:00:00Z",
+      "priceAtPitch": 49.6,
+      "targetPrice": 35.76,
+      "sp500AtPitch": 7499.4,
+      "returnSincePitchPct": 28.5,
+      "sp500ReturnPct": -0.9,
+      "alphaPct": 29.4,
+      "summary": "A skeptical look at XPEL’s reliance on third-party film manufacturing and whether dealership attach rates can sustain mid-teens growth if consumer auto financing stays tight.",
+      "bullPoints": [
+        "Strong brand recognition among luxury car buyers."
+      ],
+      "bearPoints": [
+        "Single-supplier manufacturing reliance",
+        "Lower-cost Chinese film entrants"
+      ],
+      "catalysts": [
+        "Quarterly China distributor sell-through updates"
+      ],
+      "isPaywalledSource": false,
+      "isAiGenerated": false,
+      "qualityRating": 7.9
+    },
+    {
+      "id": "p-evo-2",
+      "companyId": "co-evo",
+      "companyTicker": "EVO",
+      "companyName": "Evolution AB",
+      "authorId": "auth-curreen",
+      "authorSlug": "curreen-capital",
+      "authorName": "Christian Ryther",
+      "authorFirm": "Curreen Capital",
+      "title": "Evolution AB: An \"Ugly Duckling\" Monopoly Buying Back Its Own Stock",
+      "canonicalUrl": "https://www.curreencapital.com/letters/evolution-ab",
+      "sourceName": "Curreen Capital Letter",
+      "sourceType": "Fund Letter",
+      "stance": "long",
+      "investmentStyle": "Deep Value",
+      "publishedAt": "2026-04-18T14:00:00Z",
+      "priceAtPitch": 696.8,
+      "targetPrice": 1154.7,
+      "sp500AtPitch": 7580.1,
+      "returnSincePitchPct": 30.5,
+      "sp500ReturnPct": -2,
+      "alphaPct": 32.5,
+      "summary": "Whenever a 60%+ EBIT margin market leader with zero debt gets repriced to a single-digit multiple on solvable operational friction, aggressive share repurchases create asymmetric multi-year upside.",
+      "bullPoints": [
+        "Massive cash generation funds meaningful share count reduction at depressed prices."
+      ],
+      "bearPoints": [
+        "Regulatory headline risk in grey markets."
+      ],
+      "catalysts": [
+        "US live casino expansion in newly regulated states"
+      ],
+      "isPaywalledSource": false,
+      "isAiGenerated": false,
+      "qualityRating": 8.8
+    },
+    {
+      "id": "p-wise-3",
+      "companyId": "co-wise",
+      "companyTicker": "WISE",
+      "companyName": "Wise plc",
+      "authorId": "auth-global-fintech",
+      "authorSlug": "fintech-compounders",
+      "authorName": "Maya Deshmukh",
+      "authorFirm": "Emerging Rails Research",
+      "title": "Wise Platform Deep Dive: The AWS of Cross-Border FX",
+      "canonicalUrl": "https://stockpitches.com/stocks/wise#p-wise-3",
+      "sourceName": "Emerging Rails Research",
+      "sourceType": "Write-up",
+      "stance": "long",
+      "investmentStyle": "Global Fintech & Payments",
+      "publishedAt": "2026-03-22T09:00:00Z",
+      "priceAtPitch": 10.52,
+      "targetPrice": 18.59,
+      "sp500AtPitch": 7209,
+      "returnSincePitchPct": -7.1,
+      "sp500ReturnPct": 3.1,
+      "alphaPct": -10.2,
+      "summary": "Channel checks with mid-tier European and LatAm banks show building direct local payment rails in-house takes 5+ years and $100M+. Integrating Wise Platform takes months, creating an enterprise B2B compounding engine.",
+      "bullPoints": [
+        "90+ financial institution partners live including Nubank and Morgan Stanley.",
+        "Instant transfer share now exceeds 65% of all transactions."
+      ],
+      "bearPoints": [
+        "Long enterprise sales cycles with Tier-1 legacy banks."
+      ],
+      "catalysts": [
+        "Quarterly Wise Platform KPI disclosure expansion"
+      ],
+      "isPaywalledSource": false,
+      "isAiGenerated": false,
+      "qualityRating": 9.1
+    },
+    {
+      "id": "p-csu-2",
+      "companyId": "co-csu",
+      "companyTicker": "CSU",
+      "companyName": "Constellation Software",
+      "authorId": "auth-bireme",
+      "authorSlug": "bireme-capital",
+      "authorName": "Evan Tindell",
+      "authorFirm": "Bireme Capital",
+      "title": "Why AI Strengthens Constellation Software’s Niche Verticals",
+      "canonicalUrl": "https://www.biremecapital.com/letters/csu-ai-moat",
+      "sourceName": "Bireme Capital Letter",
+      "sourceType": "Fund Letter",
+      "stance": "long",
+      "investmentStyle": "Serial Acquirers",
+      "publishedAt": "2025-09-10T12:00:00Z",
+      "priceAtPitch": 2512.96,
+      "targetPrice": 3745.6,
+      "sp500AtPitch": 6939,
+      "returnSincePitchPct": 12.1,
+      "sp500ReturnPct": 7.1,
+      "alphaPct": 5,
+      "summary": "Contrary to generic \"AI kills SaaS\" narratives, mission-critical vertical software (transit dispatch, municipal billing, marina ERPs) owns the system-of-record data needed to upsell AI modules while customer switching costs remain prohibitive.",
+      "bullPoints": [
+        "Embedded AI add-ons expand ARPU across 125,000+ sticky enterprise customers."
+      ],
+      "bearPoints": [
+        "Valuation premium requires steady M&A deployment cadence."
+      ],
+      "catalysts": [
+        "Altera Healthcare margin inflection above 22%"
+      ],
+      "isPaywalledSource": false,
+      "isAiGenerated": false,
+      "qualityRating": 9.1
+    },
+    {
+      "id": "p-ibkr-2",
+      "companyId": "co-ibkr",
+      "companyTicker": "IBKR",
+      "companyName": "Interactive Brokers",
+      "authorId": "auth-bireme",
+      "authorSlug": "bireme-capital",
+      "authorName": "Evan Tindell",
+      "authorFirm": "Bireme Capital",
+      "title": "Why IBKR Wins Even in a Lower-Rate World",
+      "canonicalUrl": "https://www.biremecapital.com/letters/ibkr-lower-rates",
+      "sourceName": "Bireme Capital Letter",
+      "sourceType": "Fund Letter",
+      "stance": "long",
+      "investmentStyle": "Global Fintech & Payments",
+      "publishedAt": "2025-07-08T11:00:00Z",
+      "priceAtPitch": 74.88,
+      "targetPrice": 138.53,
+      "sp500AtPitch": 6939,
+      "returnSincePitchPct": 10.7,
+      "sp500ReturnPct": 7.1,
+      "alphaPct": 3.6,
+      "summary": "Investors over-index on Fed rate sensitivity and ignore volume elasticity: lower rates stimulate equity trading, options volume, and margin loan balances, offsetting NII compression as total client equity compounds >25% annually.",
+      "bullPoints": [
+        "Client equity compounding >25% annually offsets rate normalization."
+      ],
+      "bearPoints": [
+        "Short-term earnings noise around Fed FOMC cycles."
+      ],
+      "catalysts": [
+        "Introducing-broker white-label wins in Europe and Asia"
+      ],
+      "isPaywalledSource": false,
+      "isAiGenerated": false,
+      "qualityRating": 9
+    },
+    {
+      "id": "p-wise-2",
+      "companyId": "co-wise",
+      "companyTicker": "WISE",
+      "companyName": "Wise plc",
+      "authorId": "auth-kernow",
+      "authorSlug": "kernow-asset-management",
+      "authorName": "Alyx Wood",
+      "authorFirm": "Kernow Asset Management",
+      "title": "Why UK-Listed Wise Is Misunderstood by Sell-Side Analysts",
+      "canonicalUrl": "https://www.kernowam.com/research/wise-plc-thesis",
+      "sourceName": "Kernow AM Investor Interview",
+      "sourceType": "Interview",
+      "stance": "long",
+      "investmentStyle": "Quality Compounders",
+      "publishedAt": "2025-06-12T10:00:00Z",
+      "priceAtPitch": 9.43,
+      "targetPrice": 17.45,
+      "sp500AtPitch": 6939,
+      "returnSincePitchPct": 3.6,
+      "sp500ReturnPct": 7.1,
+      "alphaPct": -3.5,
+      "summary": "Sell-side models fixate on headline take-rate cuts rather than customer lifetime value and structural unit-cost deflation. At 18x underlying EBIT, investors get a category-winning global fintech network with zero debt.",
+      "bullPoints": [
+        "Over 70% of new customers arrive via organic referrals.",
+        "Wise Business accounts carry 3x higher volume retention than retail."
+      ],
+      "bearPoints": [
+        "Regulatory onboarding friction in newly entered APAC markets."
+      ],
+      "catalysts": [
+        "Wise Platform volume exceeding 10% of total cross-border flows"
+      ],
+      "isPaywalledSource": false,
+      "isAiGenerated": false,
+      "qualityRating": 9.2
+    },
+    {
+      "id": "p-meli-2",
+      "companyId": "co-meli",
+      "companyTicker": "MELI",
+      "companyName": "MercadoLibre",
+      "authorId": "auth-alta-fox",
+      "authorSlug": "alta-fox-capital",
+      "authorName": "Connor Haley",
+      "authorFirm": "Alta Fox Capital Management",
+      "title": "MercadoLibre (MELI): Compounding LatAm Commerce + Payments",
+      "canonicalUrl": "https://www.altafoxcapital.com/research/meli-compounder",
+      "sourceName": "Alta Fox Research",
+      "sourceType": "Fund Letter",
+      "stance": "long",
+      "investmentStyle": "Quality Compounders",
+      "publishedAt": "2025-05-14T15:00:00Z",
+      "priceAtPitch": 2147.79,
+      "targetPrice": 3807.12,
+      "sp500AtPitch": 6939,
+      "returnSincePitchPct": -28.8,
+      "sp500ReturnPct": 7.1,
+      "alphaPct": -35.9,
+      "summary": "Few $100B+ businesses can still compound top-line revenue >35% with 30%+ ROIC. MELI’s integrated commerce-logistics-payments flywheel mirrors Amazon + PayPal combined in an under-penetrated 650M-person region.",
+      "bullPoints": [
+        "Over 50% next-day delivery across Brazil and Mexico.",
+        "Strong free cash flow self-funds capex."
+      ],
+      "bearPoints": [
+        "FX translation swings across Argentina and Brazil."
+      ],
+      "catalysts": [
+        "Operating margin expanding past 15% as logistics investments mature"
+      ],
+      "isPaywalledSource": false,
+      "isAiGenerated": false,
+      "qualityRating": 9.2
+    }
+  ],
+  "engineRuns": [
+    {
+      "id": "run-1798155578602",
+      "triggerSource": "manual",
+      "startedAt": "2026-12-24T23:39:38.602Z",
+      "completedAt": "2026-12-24T23:39:39.385Z",
+      "status": "completed",
+      "sourcesScanned": 6,
+      "pitchesDiscovered": 0,
+      "pitchesInserted": 0,
+      "pricesUpdated": 22,
+      "scoresRecomputed": 22,
+      "durationMs": 783,
+      "logSummary": "Scanned 6 live sources, discovered 0 pitch matches (0 new), refreshed 22 quotes & 11 SEC feeds, recomputed 22 Conviction Scores. Top 3: IBKR (85.1), EVO (84.3), BN (81.9).",
+      "details": [
+        "RSS [Yet Another Value Blog]: scanned 15 posts, matched 0 new pitches",
+        "RSS [Bireme Capital]: unreachable or 0 new items (skipped gracefully)",
+        "RSS [Forensic Short Desk]: scanned 15 posts, matched 0 new pitches",
+        "RSS [Nordic Compounders Research]: unreachable or 0 new items (skipped gracefully)",
+        "Market Data: 22/22 split-adjusted 1Y charts & live quotes refreshed (+ live ^GSPC S&P 500 benchmark)",
+        "SEC EDGAR: 11 issuer filing feeds verified",
+        "Conviction Engine: Recomputed 22 stocks — Top 3: IBKR (85.1), EVO (84.3), BN (81.9)"
+      ]
+    },
+    {
+      "id": "run-seed-001",
+      "triggerSource": "cron",
+      "startedAt": "2026-12-24T18:00:00Z",
+      "completedAt": "2026-12-24T18:00:42Z",
+      "status": "completed",
+      "sourcesScanned": 14,
+      "pitchesDiscovered": 25,
+      "pitchesInserted": 3,
+      "pricesUpdated": 16,
+      "scoresRecomputed": 16,
+      "durationMs": 42180,
+      "logSummary": "Scanned 14 public RSS/Substack feeds + SEC EDGAR 10-Q/13D monitors; refreshed market quotes & S&P 500 alpha benchmarks; recomputed 4-pillar Conviction Scores across all tracked equities.",
+      "details": [
+        "RSS Registry: 12 public value/compounder feeds polled (0 failures)",
+        "SEC EDGAR XBRL: Verified latest 10-K/10-Q margins & ROIC for US-listed issuers",
+        "Conviction Engine: Top 3 ranked — WISE (93.4), CSU (91.8), MELI (90.6)"
+      ]
+    }
+  ],
+  "lastUpdatedAt": "2026-12-24T23:39:39.385Z"
+}
