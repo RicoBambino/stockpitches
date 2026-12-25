@@ -120,7 +120,7 @@
       "shortCount": 0,
       "avgAlphaPct": 2,
       "latestPitchAt": "2026-10-01T14:00:00Z",
-      "updatedAt": "2026-12-25T05:19:01.920Z"
+      "updatedAt": "2026-12-25T13:23:45.163Z"
     },
     {
       "id": "co-tcpc",
@@ -240,7 +240,7 @@
       "shortCount": 0,
       "avgAlphaPct": 8.1,
       "latestPitchAt": "2026-11-14T14:00:00Z",
-      "updatedAt": "2026-12-25T05:19:01.921Z"
+      "updatedAt": "2026-12-25T13:23:45.165Z"
     },
     {
       "id": "co-whf",
@@ -361,7 +361,7 @@
       "shortCount": 0,
       "avgAlphaPct": 5.7,
       "latestPitchAt": "2026-11-19T14:00:00Z",
-      "updatedAt": "2026-12-25T05:19:01.922Z"
+      "updatedAt": "2026-12-25T13:23:45.166Z"
     },
     {
       "id": "co-slgn",
@@ -482,7 +482,7 @@
       "shortCount": 0,
       "avgAlphaPct": -5.5,
       "latestPitchAt": "2026-12-07T14:00:00Z",
-      "updatedAt": "2026-12-25T05:19:01.923Z"
+      "updatedAt": "2026-12-25T13:23:45.167Z"
     },
     {
       "id": "co-snda",
@@ -603,7 +603,7 @@
       "shortCount": 0,
       "avgAlphaPct": 30.1,
       "latestPitchAt": "2026-11-16T14:00:00Z",
-      "updatedAt": "2026-12-25T05:19:01.923Z"
+      "updatedAt": "2026-12-25T13:23:45.168Z"
     },
     {
       "id": "co-lkq",
@@ -724,7 +724,7 @@
       "shortCount": 0,
       "avgAlphaPct": 0.2,
       "latestPitchAt": "2026-12-22T14:00:00Z",
-      "updatedAt": "2026-12-25T05:19:01.924Z"
+      "updatedAt": "2026-12-25T13:23:45.169Z"
     },
     {
       "id": "co-sym",
@@ -844,7 +844,7 @@
       "shortCount": 1,
       "avgAlphaPct": -7.3,
       "latestPitchAt": "2026-12-17T14:00:00Z",
-      "updatedAt": "2026-12-25T05:19:01.925Z"
+      "updatedAt": "2026-12-25T13:23:45.170Z"
     }
   ],
   "authors": [
@@ -1256,7 +1256,7 @@
       "latestEvidenceSummary": "Latest SEC XBRL reports revenue_growth_yoy_pct = 36.7 (threshold >= 8).",
       "latestFilingUrl": "https://www.sec.gov/Archives/edgar/data/1290677/000143774926039964/tpb20261215c_8k.htm",
       "latestFilingDate": "2026-12-16",
-      "updatedAt": "2026-12-25T05:19:02.406Z"
+      "updatedAt": "2026-12-25T13:23:45.815Z"
     },
     {
       "id": "10000000-0000-4000-8000-000000000102",
@@ -1274,7 +1274,7 @@
       "latestEvidenceSummary": "Latest SEC XBRL reports gross_margin_pct = 43.7 (threshold >= 50).",
       "latestFilingUrl": "https://www.sec.gov/Archives/edgar/data/1290677/000143774926039964/tpb20261215c_8k.htm",
       "latestFilingDate": "2026-12-16",
-      "updatedAt": "2026-12-25T05:19:02.406Z"
+      "updatedAt": "2026-12-25T13:23:45.815Z"
     },
     {
       "id": "10000000-0000-4000-8000-000000000103",
@@ -1292,7 +1292,7 @@
       "latestEvidenceSummary": "Latest SEC XBRL reports operating_margin_pct = 17.4 (threshold >= 14).",
       "latestFilingUrl": "https://www.sec.gov/Archives/edgar/data/1290677/000143774926039964/tpb20261215c_8k.htm",
       "latestFilingDate": "2026-12-16",
-      "updatedAt": "2026-12-25T05:19:02.406Z"
+      "updatedAt": "2026-12-25T13:23:45.815Z"
     },
     {
       "id": "10000000-0000-4000-8000-000000000201",
@@ -1310,7 +1310,7 @@
       "latestEvidenceSummary": "Latest SEC XBRL reports gross_margin_pct = 17.7 (threshold >= 16).",
       "latestFilingUrl": "https://www.sec.gov/Archives/edgar/data/849869/000119312526493284/d151380d8k.htm",
       "latestFilingDate": "2026-12-10",
-      "updatedAt": "2026-12-25T05:19:02.406Z"
+      "updatedAt": "2026-12-25T13:23:45.815Z"
     },
     {
       "id": "10000000-0000-4000-8000-000000000202",
@@ -1346,7 +1346,7 @@
       "latestEvidenceSummary": "Latest SEC XBRL reports shares_change_yoy_pct = -1.18 (threshold <= 1.5).",
       "latestFilingUrl": "https://www.sec.gov/Archives/edgar/data/849869/000119312526493284/d151380d8k.htm",
       "latestFilingDate": "2026-12-10",
-      "updatedAt": "2026-12-25T05:19:02.406Z"
+      "updatedAt": "2026-12-25T13:23:45.815Z"
     },
     {
       "id": "10000000-0000-4000-8000-000000000301",
@@ -1364,7 +1364,7 @@
       "latestEvidenceSummary": "Latest SEC XBRL reports gross_margin_pct = 38.6 (threshold >= 38).",
       "latestFilingUrl": "https://www.sec.gov/Archives/edgar/data/1065696/000106569626000063/lkq-20261118.htm",
       "latestFilingDate": "2026-11-19",
-      "updatedAt": "2026-12-25T05:19:02.406Z"
+      "updatedAt": "2026-12-25T13:23:45.815Z"
     },
     {
       "id": "10000000-0000-4000-8000-000000000302",
@@ -1382,7 +1382,7 @@
       "latestEvidenceSummary": "Latest SEC XBRL reports operating_margin_pct = 7.3 (threshold >= 8).",
       "latestFilingUrl": "https://www.sec.gov/Archives/edgar/data/1065696/000106569626000063/lkq-20261118.htm",
       "latestFilingDate": "2026-11-19",
-      "updatedAt": "2026-12-25T05:19:02.406Z"
+      "updatedAt": "2026-12-25T13:23:45.815Z"
     },
     {
       "id": "10000000-0000-4000-8000-000000000303",
@@ -1400,7 +1400,7 @@
       "latestEvidenceSummary": "Latest SEC XBRL reports shares_change_yoy_pct = -1.47 (threshold <= 0).",
       "latestFilingUrl": "https://www.sec.gov/Archives/edgar/data/1065696/000106569626000063/lkq-20261118.htm",
       "latestFilingDate": "2026-11-19",
-      "updatedAt": "2026-12-25T05:19:02.406Z"
+      "updatedAt": "2026-12-25T13:23:45.815Z"
     },
     {
       "id": "10000000-0000-4000-8000-000000000401",
@@ -1418,7 +1418,7 @@
       "latestEvidenceSummary": "Latest SEC XBRL reports revenue_growth_yoy_pct = -39.7 (threshold >= 15).",
       "latestFilingUrl": "https://www.sec.gov/Archives/edgar/data/1043000/000104300026000040/snda-20260930.htm",
       "latestFilingDate": "2026-11-05",
-      "updatedAt": "2026-12-25T05:19:02.406Z"
+      "updatedAt": "2026-12-25T13:23:45.815Z"
     },
     {
       "id": "10000000-0000-4000-8000-000000000402",
@@ -1454,7 +1454,7 @@
       "latestEvidenceSummary": "Latest SEC XBRL reports operating_margin_pct = 3.6 (threshold <= 5).",
       "latestFilingUrl": "https://www.sec.gov/Archives/edgar/data/1837240/000183724026000053/sym-20261203.htm",
       "latestFilingDate": "2026-12-08",
-      "updatedAt": "2026-12-25T05:19:02.406Z"
+      "updatedAt": "2026-12-25T13:23:45.815Z"
     },
     {
       "id": "10000000-0000-4000-8000-000000000702",
@@ -1472,7 +1472,7 @@
       "latestEvidenceSummary": "Latest SEC XBRL reports gross_margin_pct = 22.1 (threshold <= 22).",
       "latestFilingUrl": "https://www.sec.gov/Archives/edgar/data/1837240/000183724026000053/sym-20261203.htm",
       "latestFilingDate": "2026-12-08",
-      "updatedAt": "2026-12-25T05:19:02.406Z"
+      "updatedAt": "2026-12-25T13:23:45.815Z"
     },
     {
       "id": "10000000-0000-4000-8000-000000000703",
@@ -1847,7 +1847,7 @@
         "high": 6.78,
         "low": 6.67,
         "close": 6.71,
-        "adjClose": 6.1543,
+        "adjClose": 6.1544,
         "volume": 69100,
         "source": "dev-bootstrap"
       },
@@ -6865,7 +6865,7 @@
         "high": 77.25,
         "low": 74.52,
         "close": 76.12,
-        "adjClose": 75.92,
+        "adjClose": 75.9199,
         "volume": 357700,
         "source": "dev-bootstrap"
       },
@@ -7145,7 +7145,7 @@
         "high": 78.5,
         "low": 75.29,
         "close": 76.84,
-        "adjClose": 76.6381,
+        "adjClose": 76.638,
         "volume": 337700,
         "source": "dev-bootstrap"
       },
@@ -10511,7 +10511,7 @@
         "high": 739.37,
         "low": 729.6,
         "close": 734.3,
-        "adjClose": 730.1007,
+        "adjClose": 730.1008,
         "volume": 53934400,
         "source": "dev-bootstrap"
       },
@@ -10571,7 +10571,7 @@
         "high": 752.41,
         "low": 747.41,
         "close": 751.28,
-        "adjClose": 746.9837,
+        "adjClose": 746.9836,
         "volume": 50673300,
         "source": "dev-bootstrap"
       },
@@ -10691,7 +10691,7 @@
         "high": 750.02,
         "low": 746.37,
         "close": 747.41,
-        "adjClose": 743.1357,
+        "adjClose": 743.1358,
         "volume": 32836200,
         "source": "dev-bootstrap"
       },
@@ -10711,7 +10711,7 @@
         "high": 743.72,
         "low": 737.29,
         "close": 738.93,
-        "adjClose": 734.7042,
+        "adjClose": 734.7043,
         "volume": 44782000,
         "source": "dev-bootstrap"
       },
@@ -10801,7 +10801,7 @@
         "high": 771.82,
         "low": 767.46,
         "close": 768.56,
-        "adjClose": 764.1649,
+        "adjClose": 764.1648,
         "volume": 38416900,
         "source": "dev-bootstrap"
       },
@@ -10851,7 +10851,7 @@
         "high": 779.37,
         "low": 774.11,
         "close": 777.88,
-        "adjClose": 773.4316,
+        "adjClose": 773.4315,
         "volume": 35634500,
         "source": "dev-bootstrap"
       },
@@ -10861,7 +10861,7 @@
         "high": 778.8,
         "low": 775.43,
         "close": 776.34,
-        "adjClose": 771.9004,
+        "adjClose": 771.9003,
         "volume": 31367900,
         "source": "dev-bootstrap"
       },
@@ -10891,7 +10891,7 @@
         "high": 772.47,
         "low": 768.1,
         "close": 769.06,
-        "adjClose": 764.6619,
+        "adjClose": 764.662,
         "volume": 40306000,
         "source": "dev-bootstrap"
       },
@@ -10951,7 +10951,7 @@
         "high": 772.36,
         "low": 767.16,
         "close": 771.1,
-        "adjClose": 766.6903,
+        "adjClose": 766.6902,
         "volume": 34557100,
         "source": "dev-bootstrap"
       },
@@ -11031,7 +11031,7 @@
         "high": 764.47,
         "low": 760.94,
         "close": 762.4,
-        "adjClose": 758.0401,
+        "adjClose": 758.04,
         "volume": 32812400,
         "source": "dev-bootstrap"
       },
@@ -11843,7 +11843,7 @@
         "high": 302.23,
         "low": 294.98,
         "close": 297.58,
-        "adjClose": 295.6058,
+        "adjClose": 295.6059,
         "volume": 21178900,
         "source": "dev-bootstrap"
       },
@@ -12063,7 +12063,7 @@
         "high": 302.39,
         "low": 297.22,
         "close": 301.71,
-        "adjClose": 299.7084,
+        "adjClose": 299.7085,
         "volume": 20751800,
         "source": "dev-bootstrap"
       },
@@ -12103,7 +12103,7 @@
         "high": 301.39,
         "low": 299.08,
         "close": 299.98,
-        "adjClose": 297.9899,
+        "adjClose": 297.99,
         "volume": 16226900,
         "source": "dev-bootstrap"
       },
@@ -12113,7 +12113,7 @@
         "high": 301.99,
         "low": 300.6,
         "close": 300.99,
-        "adjClose": 298.9932,
+        "adjClose": 298.9933,
         "volume": 14942800,
         "source": "dev-bootstrap"
       },
@@ -12153,7 +12153,7 @@
         "high": 304.33,
         "low": 303.23,
         "close": 304.06,
-        "adjClose": 302.0428,
+        "adjClose": 302.0429,
         "volume": 14546800,
         "source": "dev-bootstrap"
       },
@@ -12233,7 +12233,7 @@
         "high": 300.32,
         "low": 298.14,
         "close": 299.81,
-        "adjClose": 297.8211,
+        "adjClose": 297.821,
         "volume": 13658700,
         "source": "dev-bootstrap"
       },
@@ -12273,7 +12273,7 @@
         "high": 294.35,
         "low": 291.19,
         "close": 294.01,
-        "adjClose": 292.0596,
+        "adjClose": 292.0595,
         "volume": 22395200,
         "source": "dev-bootstrap"
       },
@@ -12283,7 +12283,7 @@
         "high": 296.18,
         "low": 293.43,
         "close": 295.19,
-        "adjClose": 293.2318,
+        "adjClose": 293.2317,
         "volume": 16651200,
         "source": "dev-bootstrap"
       },
@@ -13071,6 +13071,29 @@
   },
   "engineRuns": [
     {
+      "id": "run-1798205024339",
+      "triggerSource": "github-actions",
+      "startedAt": "2026-12-25T13:23:44.339Z",
+      "completedAt": "2026-12-25T13:23:45.817Z",
+      "status": "completed",
+      "sourcesScanned": 6,
+      "pitchesDiscovered": 6,
+      "pitchesInserted": 0,
+      "pricesUpdated": 9,
+      "scoresRecomputed": 7,
+      "durationMs": 1478,
+      "logSummary": "Refreshed daily OHLCV (9/9 symbols incl. IWM & SPY), verified 7 SEC EDGAR XBRL feeds, evaluated 11 Living Thesis claims, queued 0 pending_review pitches. Top 3: TPB (73.2), TCPC (69.7), WHF (68.9).",
+      "details": [
+        "RSS [The Bear Cave]: 0 items fetched (skipped gracefully)",
+        "RSS [Yet Another Value Blog]: scanned 15 posts, queued 0 pending_review pitches",
+        "RSS [Value Don't Lie]: scanned 15 posts, queued 0 pending_review pitches",
+        "RSS [Clark Street Value]: scanned 15 posts, queued 0 pending_review pitches",
+        "Market Data [Dev Bootstrap Daily OHLCV (Add TIINGO_API_KEY or EODHD_API_KEY for commercial launch)]: refreshed daily OHLCV for 9/9 symbols (incl. IWM & SPY)",
+        "SEC EDGAR XBRL: refreshed filings & financial facts for 7 issuers",
+        "Living Thesis Evaluator: checked 11/16 quantitative XBRL claims"
+      ]
+    },
+    {
       "id": "run-1798175941135",
       "triggerSource": "github-actions",
       "startedAt": "2026-12-25T05:19:01.135Z",
@@ -13117,5 +13140,5 @@
       ]
     }
   ],
-  "lastUpdatedAt": "2026-12-25T05:19:02.407Z"
+  "lastUpdatedAt": "2026-12-25T13:23:45.817Z"
 }
