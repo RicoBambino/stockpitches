@@ -1,10 +1,11 @@
 import { ingestPublicRssFeeds } from '@/engine/ingestors/rss-ingestor';
-import { refreshMarketAndSecData } from '@/engine/ingestors/market-and-sec';
+import { getActiveMarketProvider } from '@/engine/market-provider';
+import { computeNextOpenReturn, computeOneDayChangePct } from '@/engine/returns';
 import { recomputeAllMetrics } from '@/engine/scorer';
-import { synthesizeCompanyDossier } from '@/engine/synthesizer';
+import { evaluateThesisClaim, fetchSecXbrlSnapshot } from '@/engine/thesis-evaluator';
 import { loadEngineStore, saveEngineStore } from '@/lib/repository';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
-import type { EngineRun } from '@/lib/types';
+import type { DailyBar, EngineRun } from '@/lib/types';
 
 export async function runAutonomousEngine(
   triggerSource: EngineRun['triggerSource'] = 'manual'
@@ -15,43 +16,125 @@ export async function runAutonomousEngine(
   const logs: string[] = [];
 
   try {
-    // 1. Discover & parse new public pitches from RSS / Substack / Fund Letter feeds
+    // 1. Poll verified public RSS feeds -> newly matched posts enter `pending_review`
     const rssResult = await ingestPublicRssFeeds(store.companies, existingUrls);
     logs.push(...rssResult.logs);
 
-    // 2. Refresh live split-adjusted market quotes, 1Y sparklines & official SEC EDGAR filings
-    const marketResult = await refreshMarketAndSecData(store.companies, store.pitches);
-    logs.push(...marketResult.logs);
+    // 2. Fetch TRUE daily OHLCV bars for all tracked tickers + real IWM & SPY benchmarks
+    const provider = getActiveMarketProvider();
+    const fromDate = new Date(Date.now() - 210 * 86_400_000).toISOString().slice(0, 10);
+    const dailyPrices: Record<string, DailyBar[]> = { ...store.dailyPrices };
 
-    // 3. Merge newly ingested pitches
-    const mergedPitches = [...rssResult.newPitches, ...marketResult.pitches];
+    const tickersToFetch = Array.from(
+      new Set(['IWM', 'SPY', ...store.companies.map((c) => c.ticker)])
+    );
+    let pricesUpdated = 0;
 
-    // 4. Recompute Return-Since-Pitch, S&P 500 Alpha, Author Leaderboards, and 4-Pillar Conviction Scores
-    const recomputed = recomputeAllMetrics(
-      marketResult.companies,
-      store.authors,
-      mergedPitches
+    await Promise.all(
+      tickersToFetch.map(async (ticker) => {
+        const bars = await provider.fetchDailyHistory(ticker, fromDate);
+        if (bars.length >= 2) {
+          dailyPrices[ticker] = bars;
+          pricesUpdated += 1;
+        }
+      })
+    );
+    logs.push(
+      `Market Data [${provider.name}]: refreshed daily OHLCV for ${pricesUpdated}/${tickersToFetch.length} symbols (incl. IWM & SPY)`
     );
 
-    // 5. Run AI/deterministic synthesis for any newly pitched companies
-    const touchedCompanyIds = new Set(rssResult.newPitches.map((p) => p.companyId));
-    const synthesizedCompanies = await Promise.all(
-      recomputed.companies.map(async (co) => {
-        if (!touchedCompanyIds.has(co.id) && co.aiSummary) return co;
-        const coPitches = recomputed.pitches.filter((p) => p.companyId === co.id);
-        const patch = await synthesizeCompanyDossier(co, coPitches);
-        return { ...co, ...patch };
+    // 3. Fetch official SEC EDGAR XBRL & recent filings + evaluate Living Thesis Claims
+    let secUpdated = 0;
+    const xbrlByCompany = new Map<string, Awaited<ReturnType<typeof fetchSecXbrlSnapshot>>>();
+
+    const updatedCompaniesBase = await Promise.all(
+      store.companies.map(async (co) => {
+        const bars = dailyPrices[co.ticker] ?? [];
+        const latestBar = bars[bars.length - 1];
+        const true1dChange = computeOneDayChangePct(bars);
+        const sparkline = bars.slice(-30).map((b) => Number(b.adjClose.toFixed(2)));
+
+        let next = {
+          ...co,
+          currentPrice: latestBar ? Number(latestBar.adjClose.toFixed(2)) : co.currentPrice,
+          priceChange1dPct: bars.length >= 2 ? true1dChange : co.priceChange1dPct,
+          sparkline: sparkline.length >= 2 ? sparkline : co.sparkline,
+          updatedAt: new Date().toISOString(),
+        };
+
+        if (co.cik) {
+          const snap = await fetchSecXbrlSnapshot(co.cik);
+          xbrlByCompany.set(co.id, snap);
+          if (snap.recentFilings.length > 0 || snap.revenueUsdM !== null) {
+            secUpdated += 1;
+            next = {
+              ...next,
+              ttmRevenueUsdM: snap.revenueUsdM ?? next.ttmRevenueUsdM,
+              revenueGrowthYoyPct: snap.revenueGrowthYoyPct ?? next.revenueGrowthYoyPct,
+              operatingMarginPct: snap.operatingMarginPct ?? next.operatingMarginPct,
+              dilutedShares: snap.dilutedShares ?? next.dilutedShares,
+              secHighlights: snap.recentFilings.length ? snap.recentFilings : next.secHighlights,
+            };
+          }
+        }
+        return next;
       })
+    );
+    logs.push(`SEC EDGAR XBRL: refreshed filings & financial facts for ${secUpdated} issuers`);
+
+    // 4. Evaluate every Living Thesis Claim against real SEC EDGAR XBRL facts
+    let claimsEvaluated = 0;
+    const updatedClaims = store.claims.map((claim) => {
+      const snap = xbrlByCompany.get(claim.companyId);
+      if (!snap) return claim;
+      const evaluated = evaluateThesisClaim(
+        claim,
+        {
+          revenue_growth_yoy_pct: snap.revenueGrowthYoyPct,
+          gross_margin_pct: snap.grossMarginPct,
+          operating_margin_pct: snap.operatingMarginPct,
+          net_debt_ebitda: snap.netDebtEbitda,
+          shares_change_yoy_pct: snap.sharesChangeYoyPct,
+        },
+        snap.latestFilingUrl,
+        snap.latestFilingDate
+      );
+      if (evaluated.latestObservedValue !== null) claimsEvaluated += 1;
+      return evaluated;
+    });
+    logs.push(`Living Thesis Evaluator: checked ${claimsEvaluated}/${updatedClaims.length} quantitative XBRL claims`);
+
+    // 5. Compute exact NEXT-TRADING-DAY OPEN returns & real benchmark alpha for every pitch
+    const mergedPitches = [...rssResult.newPitches, ...store.pitches].map((pitch) => {
+      const stockBars = dailyPrices[pitch.companyTicker] ?? [];
+      const benchBars = dailyPrices[pitch.benchmarkTicker] ?? dailyPrices['IWM'] ?? [];
+      const ret = computeNextOpenReturn(pitch.publishedAt, pitch.stance, stockBars, benchBars);
+      if (!ret) return pitch;
+      return {
+        ...pitch,
+        entryTradeDate: ret.entryTradeDate,
+        priceAtPitch: ret.entryPriceOpen,
+        sp500AtPitch: ret.benchmarkEntryOpen,
+        returnSincePitchPct: ret.returnSincePitchPct,
+        sp500ReturnPct: ret.benchmarkReturnPct,
+        alphaPct: ret.alphaPct,
+      };
+    });
+
+    // 6. Recompute honest author stats, thesis health rollups, and company scores
+    const recomputed = recomputeAllMetrics(
+      updatedCompaniesBase,
+      store.authors,
+      mergedPitches,
+      updatedClaims
     );
 
     const completedAt = new Date();
     const durationMs = completedAt.getTime() - startedAt.getTime();
-    const top3 = synthesizedCompanies
+    const top3 = recomputed.companies
       .slice(0, 3)
       .map((c) => `${c.ticker} (${c.convictionScore})`)
       .join(', ');
-
-    logs.push(`Conviction Engine: Recomputed ${synthesizedCompanies.length} stocks — Top 3: ${top3}`);
 
     const runRecord: EngineRun = {
       id: `run-${startedAt.getTime()}`,
@@ -59,29 +142,189 @@ export async function runAutonomousEngine(
       startedAt: startedAt.toISOString(),
       completedAt: completedAt.toISOString(),
       status: 'completed',
-      sourcesScanned: rssResult.sourcesScanned + 2, // + Yahoo Finance + SEC EDGAR
+      sourcesScanned: rssResult.sourcesScanned + 2,
       pitchesDiscovered: rssResult.pitchesDiscovered,
       pitchesInserted: rssResult.newPitches.length,
-      pricesUpdated: marketResult.pricesUpdated,
-      scoresRecomputed: synthesizedCompanies.length,
+      pricesUpdated,
+      scoresRecomputed: recomputed.companies.length,
       durationMs,
-      logSummary: `Scanned ${rssResult.sourcesScanned + 2} live sources, discovered ${rssResult.pitchesDiscovered} pitch matches (${rssResult.newPitches.length} new), refreshed ${marketResult.pricesUpdated} quotes & ${marketResult.secUpdated} SEC feeds, recomputed ${synthesizedCompanies.length} Conviction Scores. Top 3: ${top3}.`,
+      logSummary: `Refreshed daily OHLCV (${pricesUpdated}/${tickersToFetch.length} symbols incl. IWM & SPY), verified ${secUpdated} SEC EDGAR XBRL feeds, evaluated ${claimsEvaluated} Living Thesis claims, queued ${rssResult.newPitches.length} pending_review pitches. Top 3: ${top3}.`,
       details: logs,
     };
 
     const nextStore = {
-      companies: synthesizedCompanies,
+      companies: recomputed.companies,
       authors: recomputed.authors,
       pitches: recomputed.pitches,
+      claims: updatedClaims,
+      dailyPrices,
       engineRuns: [runRecord, ...store.engineRuns].slice(0, 25),
       lastUpdatedAt: completedAt.toISOString(),
     };
 
     saveEngineStore(nextStore);
 
-    // Optional: Sync engine run to Supabase `stockpitches` schema if service key is configured
+    // 7. Full single-source-of-truth sync into Supabase `stockpitches` schema when service key is set
     const supabaseAdmin = createSupabaseAdminClient();
     if (supabaseAdmin) {
+      await supabaseAdmin.from('authors').upsert(
+        recomputed.authors.map((a) => ({
+          id: a.id,
+          slug: a.slug,
+          name: a.name,
+          firm: a.firm,
+          author_type: a.authorType,
+          website_url: a.websiteUrl,
+          rss_url: a.rssUrl ?? null,
+          twitter_handle: a.twitterHandle ?? null,
+          bio: a.bio,
+          focus_styles: a.focusStyles,
+          pitch_count: a.pitchCount,
+          hit_rate_pct: a.hitRatePct,
+          avg_return_pct: a.avgReturnPct,
+          avg_alpha_pct: a.avgAlphaPct,
+          best_call_ticker: a.bestCallTicker,
+          best_call_return_pct: a.bestCallReturnPct,
+          verified: a.verified,
+          updated_at: completedAt.toISOString(),
+        }))
+      );
+
+      await supabaseAdmin.from('companies').upsert(
+        recomputed.companies.map((c) => ({
+          id: c.id,
+          ticker: c.ticker,
+          slug: c.slug,
+          name: c.name,
+          exchange: c.exchange,
+          country: c.country,
+          country_slug: c.countrySlug,
+          country_code: c.countryCode,
+          sector: c.sector,
+          sector_slug: c.sectorSlug,
+          industry: c.industry,
+          cik: c.cik ?? null,
+          currency: c.currency,
+          benchmark_ticker: c.benchmarkTicker,
+          current_price: c.currentPrice,
+          price_change_1d_pct: c.priceChange1dPct,
+          market_cap_usd_m: c.marketCapUsdM,
+          pe_ratio: c.peRatio,
+          ev_ebitda: c.evEbitda,
+          fcf_yield_pct: c.fcfYieldPct,
+          revenue_growth_yoy_pct: c.revenueGrowthYoyPct,
+          operating_margin_pct: c.operatingMarginPct,
+          roic_pct: c.roicPct,
+          net_debt_ebitda: c.netDebtEbitda,
+          diluted_shares: c.dilutedShares,
+          ttm_revenue_usd_m: c.ttmRevenueUsdM,
+          ttm_ebitda_usd_m: c.ttmEbitdaUsdM,
+          ttm_fcf_usd_m: c.ttmFcfUsdM,
+          upside_target_pct: c.upsideTargetPct,
+          description: c.description,
+          conviction_score: c.convictionScore,
+          consensus_score: c.consensusScore,
+          author_alpha_score: c.authorAlphaScore,
+          quality_score: c.qualityScore,
+          valuation_score: c.valuationScore,
+          verdict: c.verdict,
+          themes: c.themes,
+          ai_summary: c.aiSummary,
+          ai_bull_case: c.aiBullCase,
+          ai_bear_case: c.aiBearCase,
+          ai_catalysts: c.aiCatalysts,
+          ai_risks: c.aiRisks,
+          sec_highlights: c.secHighlights,
+          sparkline: c.sparkline,
+          pitch_count: c.pitchCount,
+          long_count: c.longCount,
+          short_count: c.shortCount,
+          avg_alpha_pct: c.avgAlphaPct,
+          latest_pitch_at: c.latestPitchAt,
+          xbrl_updated_at: completedAt.toISOString(),
+          updated_at: completedAt.toISOString(),
+        }))
+      );
+
+      await supabaseAdmin.from('pitches').upsert(
+        recomputed.pitches.map((p) => ({
+          id: p.id,
+          slug: p.slug,
+          status: p.status,
+          company_id: p.companyId,
+          company_ticker: p.companyTicker,
+          company_name: p.companyName,
+          author_id: p.authorId,
+          author_slug: p.authorSlug,
+          author_name: p.authorName,
+          author_firm: p.authorFirm,
+          title: p.title,
+          canonical_url: p.canonicalUrl,
+          source_name: p.sourceName,
+          source_type: p.sourceType,
+          stance: p.stance,
+          investment_style: p.investmentStyle,
+          published_at: p.publishedAt,
+          supporting_quote: p.supportingQuote,
+          entry_trade_date: p.entryTradeDate,
+          entry_price_open: p.priceAtPitch,
+          price_at_pitch: p.priceAtPitch,
+          target_price: p.targetPrice,
+          benchmark_ticker: p.benchmarkTicker,
+          benchmark_entry_open: p.sp500AtPitch,
+          sp500_at_pitch: p.sp500AtPitch,
+          return_since_pitch_pct: p.returnSincePitchPct,
+          sp500_return_pct: p.sp500ReturnPct,
+          alpha_pct: p.alphaPct,
+          thesis_health: p.thesisHealth,
+          summary: p.summary,
+          bull_points: p.bullPoints,
+          bear_points: p.bearPoints,
+          catalysts: p.catalysts,
+          is_paywalled_source: p.isPaywalledSource,
+          is_ai_generated: p.isAiGenerated,
+          quality_rating: p.qualityRating,
+        }))
+      );
+
+      await supabaseAdmin.from('thesis_claims').upsert(
+        updatedClaims.map((cl) => ({
+          id: cl.id,
+          pitch_id: cl.pitchId,
+          company_id: cl.companyId,
+          claim_order: cl.claimOrder,
+          claim_type: cl.claimType,
+          statement: cl.statement,
+          metric_key: cl.metricKey,
+          operator: cl.operator,
+          target_value: cl.targetValue,
+          deadline_date: cl.deadlineDate,
+          status: cl.status,
+          latest_observed_value: cl.latestObservedValue,
+          latest_evidence_summary: cl.latestEvidenceSummary,
+          latest_filing_url: cl.latestFilingUrl,
+          latest_filing_date: cl.latestFilingDate,
+          updated_at: cl.updatedAt,
+        }))
+      );
+
+      const priceRows = Object.entries(dailyPrices).flatMap(([ticker, bars]) =>
+        bars.slice(-90).map((b) => ({
+          ticker,
+          trade_date: b.date,
+          open: b.open,
+          high: b.high,
+          low: b.low,
+          close: b.close,
+          adj_close: b.adjClose,
+          volume: b.volume,
+          source: b.source ?? 'licensed',
+        }))
+      );
+      if (priceRows.length > 0) {
+        await supabaseAdmin.from('daily_prices').upsert(priceRows);
+      }
+
       await supabaseAdmin.from('engine_runs').upsert({
         id: runRecord.id,
         trigger_source: runRecord.triggerSource,

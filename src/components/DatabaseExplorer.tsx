@@ -201,7 +201,7 @@ export function DatabaseExplorer({
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search ticker, company, sector, or industry (e.g. WISE, CSU, Fintech)..."
+                placeholder="Search ticker, company, sector, or industry (e.g. TPB, SLGN, LKQ, SYM)..."
                 className="input-control input-search"
                 aria-label="Search stock pitches database"
               />
@@ -565,7 +565,7 @@ export function DatabaseExplorer({
                 </Link>
               </div>
               <p className="panel-sub">
-                Ranked by verified excess return vs. S&amp;P 500 since pitch date.
+                Measured vs. benchmark (IWM / SPY) from T+1 open. Small samples flagged.
               </p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 {authors.slice(0, 5).map((author) => (
@@ -585,10 +585,14 @@ export function DatabaseExplorer({
                     <div>
                       <div style={{ fontWeight: 700, fontSize: 13.5 }}>{author.firm}</div>
                       <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
-                        {author.name} · {author.hitRatePct.toFixed(0)}% hit rate
+                        {author.name} · n={author.pitchCount} · {author.hitRatePct.toFixed(0)}% hit
                       </div>
                     </div>
-                    <span className="pill pill-emerald mono">
+                    <span
+                      className={`pill mono ${
+                        author.avgAlphaPct >= 0 ? 'pill-emerald' : 'pill-crimson'
+                      }`}
+                    >
                       {formatSignedPct(author.avgAlphaPct)} α
                     </span>
                   </Link>

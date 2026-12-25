@@ -1,4 +1,5 @@
-import type { Author, Company, Pitch, Verdict } from '@/lib/types';
+import type { Author, Company, Pitch, ThesisClaim, Verdict } from '@/lib/types';
+import { computeThesisHealth } from '@/engine/thesis-evaluator';
 
 function clamp(val: number, min = 0, max = 100): number {
   return Math.max(min, Math.min(max, val));
@@ -8,103 +9,77 @@ function round1(val: number): number {
   return Math.round(val * 10) / 10;
 }
 
-/**
- * Computes transparent 4-pillar StockPitches Conviction Score (0-100):
- *  - 30% Pitch Momentum & Consensus (independent pitch count, recency, long vs short alignment)
- *  - 25% Author Track-Record Alpha (historical alpha & hit-rate of participating authors)
- *  - 25% Fundamental Quality (ROIC, operating margin, YoY revenue growth, FCF, balance sheet)
- *  - 20% Valuation & Asymmetry (EV/EBITDA, P/E, FCF yield, upside to target price)
- */
 export function computeCompanyScores(
   company: Company,
-  companyPitches: Pitch[],
+  publishedPitches: Pitch[],
   authorById: Map<string, Author>
 ): Company {
-  const longPitches = companyPitches.filter((p) => p.stance === 'long');
-  const shortPitches = companyPitches.filter((p) => p.stance === 'short');
-  const totalPitches = companyPitches.length;
+  const longPitches = publishedPitches.filter((p) => p.stance === 'long');
+  const shortPitches = publishedPitches.filter((p) => p.stance === 'short');
+  const totalPitches = publishedPitches.length;
 
-  // 1. Pitch Momentum & Consensus (0-100)
+  // 1. Pitch Consensus & Thesis Health (30%)
   let consensusScore = 50;
   if (totalPitches > 0) {
-    const uniqueAuthors = new Set(companyPitches.map((p) => p.authorId)).size;
-    const netBullRatio = (longPitches.length - shortPitches.length) / totalPitches; // -1 to +1
-    const mostRecentMs = Math.max(
-      ...companyPitches.map((p) => new Date(p.publishedAt).getTime())
-    );
-    const daysSinceLatest = Math.max(0, (Date.now() - mostRecentMs) / 86_400_000);
-    const recencyBonus = Math.max(0, 18 - daysSinceLatest * 0.25);
-    const coverageBonus = Math.min(26, uniqueAuthors * 6.5 + totalPitches * 2.5);
-    consensusScore = clamp(50 + netBullRatio * 24 + coverageBonus + recencyBonus - 16);
+    const netBullRatio = (longPitches.length - shortPitches.length) / totalPitches;
+    const intactCount = publishedPitches.filter(
+      (p) => p.thesisHealth === 'intact' || p.thesisHealth === 'played_out'
+    ).length;
+    const brokenCount = publishedPitches.filter((p) => p.thesisHealth === 'broken').length;
+    const healthBonus = ((intactCount - brokenCount) / totalPitches) * 20;
+    consensusScore = clamp(55 + netBullRatio * 22 + healthBonus + Math.min(12, totalPitches * 4));
   }
 
-  // 2. Author Track-Record Alpha (0-100)
-  let authorAlphaScore = 65;
+  // 2. Author Track Record & Realized Pitch Alpha (25%)
+  let authorAlphaScore = 55;
   if (totalPitches > 0) {
-    let weightedSum = 0;
-    let weightTotal = 0;
-    for (const pitch of companyPitches) {
-      const author = authorById.get(pitch.authorId);
-      const hitRate = author?.hitRatePct ?? 70;
-      const avgAlpha = author?.avgAlphaPct ?? 12;
-      const baseAuthorStrength = clamp(45 + (hitRate - 50) * 1.1 + avgAlpha * 1.15);
-      // Short pitches reduce bullish author alignment score
-      const directionalStrength =
-        pitch.stance === 'short' ? 100 - baseAuthorStrength * 0.65 : baseAuthorStrength;
-      const weight = pitch.isAiGenerated ? 0.65 : 1.0;
-      weightedSum += directionalStrength * weight;
-      weightTotal += weight;
-    }
-    authorAlphaScore = clamp(weightTotal > 0 ? weightedSum / weightTotal : 65);
+    const avgPitchAlpha =
+      publishedPitches.reduce((sum, p) => sum + p.alphaPct, 0) / totalPitches;
+    const avgAuthorHit =
+      publishedPitches.reduce((sum, p) => sum + (authorById.get(p.authorId)?.hitRatePct ?? 50), 0) /
+      totalPitches;
+    authorAlphaScore = clamp(50 + avgPitchAlpha * 1.4 + (avgAuthorHit - 50) * 0.4);
   }
 
-  // 3. Fundamental Quality (0-100)
-  const roicPts =
-    company.roicPct !== null ? clamp((company.roicPct / 35) * 32, 0, 32) : 14;
+  // 3. SEC XBRL Fundamental Quality (25%)
   const marginPts =
     company.operatingMarginPct !== null
-      ? clamp((company.operatingMarginPct / 35) * 24, 0, 24)
-      : 10;
+      ? clamp(((company.operatingMarginPct + 5) / 30) * 45, 0, 45)
+      : 22;
   const growthPts =
     company.revenueGrowthYoyPct !== null
-      ? clamp((company.revenueGrowthYoyPct / 28) * 24, 0, 24)
-      : 10;
+      ? clamp(((company.revenueGrowthYoyPct + 5) / 25) * 35, 0, 35)
+      : 18;
   const leveragePts =
     company.netDebtEbitda !== null
-      ? company.netDebtEbitda <= 0
+      ? company.netDebtEbitda <= 1.5
         ? 20
-        : company.netDebtEbitda <= 1.5
-          ? 16
-          : company.netDebtEbitda <= 2.5
-            ? 11
-            : 4
-      : 12;
-  const qualityScore = clamp(roicPts + marginPts + growthPts + leveragePts);
+        : company.netDebtEbitda <= 3.0
+          ? 12
+          : 5
+      : 14;
+  const qualityScore = clamp(marginPts + growthPts + leveragePts);
 
-  // 4. Valuation & Asymmetry (0-100)
+  // 4. Valuation & Risk Asymmetry (20%)
   const evPts =
     company.evEbitda !== null
-      ? company.evEbitda <= 12
-        ? 36
-        : company.evEbitda <= 18
-          ? 28
-          : company.evEbitda <= 26
-            ? 20
-            : company.evEbitda <= 40
-              ? 12
-              : 5
-      : 15;
-  const fcfPts =
-    company.fcfYieldPct !== null
-      ? clamp((company.fcfYieldPct / 6.5) * 32, 0, 32)
-      : 12;
-  const upsidePts =
-    company.upsideTargetPct !== null
-      ? clamp(((company.upsideTargetPct + 10) / 55) * 32, 0, 32)
-      : 16;
-  const valuationScore = clamp(evPts + fcfPts + upsidePts);
+      ? company.evEbitda <= 10
+        ? 55
+        : company.evEbitda <= 15
+          ? 42
+          : company.evEbitda <= 22
+            ? 28
+            : 15
+      : 30;
+  const themeBonus = company.themes.includes('deep-value')
+    ? 28
+    : company.themes.includes('special-situations')
+      ? 24
+      : company.themes.includes('short-ideas')
+        ? 8
+        : 20;
+  const valuationScore = clamp(evPts + themeBonus);
 
-  // Composite weighted Conviction Score
   const convictionScore = round1(
     consensusScore * 0.3 +
       authorAlphaScore * 0.25 +
@@ -112,15 +87,14 @@ export function computeCompanyScores(
       valuationScore * 0.2
   );
 
-  // Determine transparent verdict
   let verdict: Verdict = 'Watchlist';
-  if (shortPitches.length > longPitches.length && convictionScore < 62) {
-    verdict = shortPitches.length >= 2 && convictionScore < 52 ? 'Short Signal' : 'Contrarian Debate';
-  } else if (shortPitches.length > 0 && longPitches.length > 0 && convictionScore < 74) {
+  if (shortPitches.length > longPitches.length) {
+    verdict = 'Short Signal';
+  } else if (shortPitches.length > 0 && longPitches.length > 0) {
     verdict = 'Contrarian Debate';
-  } else if (convictionScore >= 80) {
+  } else if (convictionScore >= 76) {
     verdict = 'Strong Conviction';
-  } else if (convictionScore >= 72) {
+  } else if (convictionScore >= 65) {
     verdict = 'High Conviction';
   } else {
     verdict = 'Watchlist';
@@ -128,14 +102,12 @@ export function computeCompanyScores(
 
   const avgAlphaPct =
     totalPitches > 0
-      ? round1(
-          companyPitches.reduce((acc, p) => acc + p.alphaPct, 0) / totalPitches
-        )
-      : company.avgAlphaPct;
+      ? round1(publishedPitches.reduce((acc, p) => acc + p.alphaPct, 0) / totalPitches)
+      : 0;
 
   const latestPitchAt =
     totalPitches > 0
-      ? companyPitches
+      ? publishedPitches
           .map((p) => p.publishedAt)
           .sort((a, b) => new Date(b).getTime() - new Date(a).getTime())[0]
       : company.latestPitchAt;
@@ -156,61 +128,62 @@ export function computeCompanyScores(
   };
 }
 
+/**
+ * Recomputes 100% honest author statistics (ZERO fabricated baselines!) and
+ * company scores strictly from published pitches and real Living Thesis claim states.
+ */
 export function recomputeAllMetrics(
   companies: Company[],
   authors: Author[],
-  pitches: Pitch[]
+  pitches: Pitch[],
+  claims: ThesisClaim[]
 ): { companies: Company[]; authors: Author[]; pitches: Pitch[] } {
-  const companyMap = new Map(companies.map((c) => [c.id, c]));
+  const claimsByPitch = new Map<string, ThesisClaim[]>();
+  for (const c of claims) {
+    const arr = claimsByPitch.get(c.pitchId) ?? [];
+    arr.push(c);
+    claimsByPitch.set(c.pitchId, arr);
+  }
 
-  // Refresh return-since-pitch and alpha on every pitch based on current company price
-  const updatedPitches = pitches.map((pitch) => {
-    const co = companyMap.get(pitch.companyId);
-    if (!co || !pitch.priceAtPitch || pitch.priceAtPitch <= 0) return pitch;
-
-    const rawReturnPct = ((co.currentPrice - pitch.priceAtPitch) / pitch.priceAtPitch) * 100;
-    const directionalReturnPct =
-      pitch.stance === 'short' ? -rawReturnPct : rawReturnPct;
-    const alphaPct = directionalReturnPct - pitch.sp500ReturnPct;
-
+  const updatedPitches = pitches.map((p) => {
+    const pitchClaims = claimsByPitch.get(p.id) ?? [];
     return {
-      ...pitch,
-      returnSincePitchPct: round1(directionalReturnPct),
-      alphaPct: round1(alphaPct),
+      ...p,
+      thesisHealth: computeThesisHealth(pitchClaims),
     };
   });
 
-  // Recompute author track record leaderboards from live pitches
+  const publishedPitches = updatedPitches.filter((p) => p.status === 'published');
   const pitchesByAuthor = new Map<string, Pitch[]>();
-  for (const p of updatedPitches) {
+  for (const p of publishedPitches) {
     const arr = pitchesByAuthor.get(p.authorId) ?? [];
     arr.push(p);
     pitchesByAuthor.set(p.authorId, arr);
   }
 
+  // Strictly honest author metrics computed ONLY from tracked published pitches
   const updatedAuthors = authors.map((author) => {
     const list = pitchesByAuthor.get(author.id) ?? [];
-    if (list.length === 0) return author;
+    if (list.length === 0) {
+      return {
+        ...author,
+        pitchCount: 0,
+        hitRatePct: 0,
+        avgReturnPct: 0,
+        avgAlphaPct: 0,
+        bestCallTicker: '',
+        bestCallReturnPct: 0,
+      };
+    }
 
     const hits = list.filter((p) => p.alphaPct > 0).length;
-    const computedHitRate = (hits / list.length) * 100;
-    const computedAvgReturn =
-      list.reduce((sum, p) => sum + p.returnSincePitchPct, 0) / list.length;
-    const computedAvgAlpha =
-      list.reduce((sum, p) => sum + p.alphaPct, 0) / list.length;
-
-    // Blend with verified multi-year baseline for authors with < 5 tracked pitches in store
-    const blendWeight = Math.min(1, list.length / 5);
-    const hitRatePct = round1(
-      author.hitRatePct * (1 - blendWeight) + computedHitRate * blendWeight
-    );
+    const hitRatePct = round1((hits / list.length) * 100);
     const avgReturnPct = round1(
-      author.avgReturnPct * (1 - blendWeight) + computedAvgReturn * blendWeight
+      list.reduce((sum, p) => sum + p.returnSincePitchPct, 0) / list.length
     );
     const avgAlphaPct = round1(
-      author.avgAlphaPct * (1 - blendWeight) + computedAvgAlpha * blendWeight
+      list.reduce((sum, p) => sum + p.alphaPct, 0) / list.length
     );
-
     const best = [...list].sort(
       (a, b) => b.returnSincePitchPct - a.returnSincePitchPct
     )[0];
@@ -221,29 +194,22 @@ export function recomputeAllMetrics(
       hitRatePct,
       avgReturnPct,
       avgAlphaPct,
-      bestCallTicker: best?.companyTicker || author.bestCallTicker,
-      bestCallReturnPct: Math.max(
-        author.bestCallReturnPct,
-        best?.returnSincePitchPct ?? 0
-      ),
+      bestCallTicker: best?.companyTicker ?? '',
+      bestCallReturnPct: best?.returnSincePitchPct ?? 0,
     };
   });
 
   const authorMap = new Map(updatedAuthors.map((a) => [a.id, a]));
   const pitchesByCompany = new Map<string, Pitch[]>();
-  for (const p of updatedPitches) {
+  for (const p of publishedPitches) {
     const arr = pitchesByCompany.get(p.companyId) ?? [];
     arr.push(p);
     pitchesByCompany.set(p.companyId, arr);
   }
 
   const updatedCompanies = companies
-    .map((company) =>
-      computeCompanyScores(
-        company,
-        pitchesByCompany.get(company.id) ?? [],
-        authorMap
-      )
+    .map((co) =>
+      computeCompanyScores(co, pitchesByCompany.get(co.id) ?? [], authorMap)
     )
     .sort((a, b) => b.convictionScore - a.convictionScore);
 

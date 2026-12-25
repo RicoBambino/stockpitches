@@ -1,15 +1,29 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Award, CheckCircle2 } from 'lucide-react';
+import { AlertTriangle, Award, CheckCircle2 } from 'lucide-react';
 import { getAllAuthors } from '@/lib/repository';
 import { formatSignedPct, SITE_URL } from '@/lib/format';
 
 export const metadata: Metadata = {
-  title: 'Top Fund Managers & Stock Pitch Authors — Verified Alpha Leaderboard',
+  title: 'Stock Pitch Authors — Transparent Next-Open Track Records',
   description:
-    'Compare stock-picking funds, independent newsletters, and activist monitors ranked by verified hit rate and excess return (alpha) vs. the S&P 500 since pitch date.',
+    'Honest performance profiles for public equity research authors, measured from next trading day open against IWM/SPY with mandatory sample-size warnings.',
   alternates: { canonical: `${SITE_URL}/authors` },
 };
+
+function SampleBadge({ count }: { count: number }) {
+  if (count >= 15) {
+    return <span className="pill pill-emerald">Established (n={count})</span>;
+  }
+  if (count >= 5) {
+    return <span className="pill pill-amber">Emerging (n={count})</span>;
+  }
+  return (
+    <span className="pill pill-neutral" title="Too few tracked pitches for statistical significance">
+      <AlertTriangle size={11} /> Small sample (n={count})
+    </span>
+  );
+}
 
 export default function AuthorsPage() {
   const authors = getAllAuthors();
@@ -17,14 +31,14 @@ export default function AuthorsPage() {
   return (
     <div className="container page-shell">
       <div style={{ marginBottom: 24 }}>
-        <div className="hero-eyebrow">Verified Track Records</div>
+        <div className="hero-eyebrow">Transparent Track Records</div>
         <h1 className="dossier-title" style={{ marginTop: 4 }}>
-          Fund Managers &amp; Analysts Ranked by Alpha
+          Verified Publishers &amp; Author Profiles
         </h1>
-        <p style={{ color: 'var(--text-secondary)', maxWidth: 720, margin: '8px 0 0' }}>
-          Unlike static pitch directories, StockPitches.com benchmarks every published thesis
-          against the S&amp;P 500 from the exact date it was published so you can see who actually
-          beats the market.
+        <p style={{ color: 'var(--text-secondary)', maxWidth: 740, margin: '8px 0 0' }}>
+          Every author is credited strictly under their real publication name. Returns are measured
+          from the <strong>next trading day&apos;s open</strong> against IWM/SPY, losing pitches
+          remain permanently visible, and small sample sizes are explicitly flagged.
         </p>
       </div>
 
@@ -32,22 +46,18 @@ export default function AuthorsPage() {
         <table className="data-table">
           <thead>
             <tr>
-              <th>#</th>
-              <th>Author / Fund</th>
-              <th>Source Type</th>
-              <th className="num">Tracked Pitches</th>
+              <th>Author / Publisher</th>
+              <th>Type</th>
+              <th>Sample Confidence</th>
               <th className="num">Hit Rate</th>
               <th className="num">Avg Return</th>
-              <th className="num">Avg Alpha vs S&amp;P</th>
-              <th className="num">Best Call</th>
+              <th className="num">Avg Alpha</th>
+              <th className="num">Best Tracked Call</th>
             </tr>
           </thead>
           <tbody>
-            {authors.map((author, i) => (
+            {authors.map((author) => (
               <tr key={author.id}>
-                <td className="mono" style={{ fontWeight: 700, color: 'var(--text-muted)' }}>
-                  {i + 1}
-                </td>
                 <td>
                   <Link
                     href={`/authors/${author.slug}`}
@@ -61,27 +71,61 @@ export default function AuthorsPage() {
                 <td>
                   <span className="pill pill-outline">{author.authorType}</span>
                 </td>
-                <td className="num mono">{author.pitchCount}</td>
+                <td>
+                  <SampleBadge count={author.pitchCount} />
+                </td>
                 <td className="num mono" style={{ fontWeight: 700 }}>
-                  {author.hitRatePct.toFixed(1)}%
+                  {author.pitchCount > 0 ? `${author.hitRatePct.toFixed(1)}%` : '—'}
                 </td>
-                <td className="num mono">{formatSignedPct(author.avgReturnPct)}</td>
-                <td className="num">
-                  <span className="pill pill-emerald mono">
-                    {formatSignedPct(author.avgAlphaPct)} α
-                  </span>
+                <td
+                  className="num mono"
+                  style={{
+                    color:
+                      author.avgReturnPct >= 0
+                        ? 'var(--accent-emerald)'
+                        : 'var(--accent-crimson)',
+                  }}
+                >
+                  {author.pitchCount > 0 ? formatSignedPct(author.avgReturnPct) : '—'}
                 </td>
                 <td className="num">
-                  <Link
-                    href={`/stocks/${author.bestCallTicker.toLowerCase()}`}
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
-                  >
-                    <Award size={13} color="var(--accent-amber)" />
-                    <span className="ticker-badge">{author.bestCallTicker}</span>
-                    <span className="mono" style={{ fontSize: 12, color: 'var(--accent-emerald)', fontWeight: 700 }}>
-                      {formatSignedPct(author.bestCallReturnPct)}
+                  {author.pitchCount > 0 ? (
+                    <span
+                      className={`pill mono ${
+                        author.avgAlphaPct >= 0 ? 'pill-emerald' : 'pill-crimson'
+                      }`}
+                    >
+                      {formatSignedPct(author.avgAlphaPct)} α
                     </span>
-                  </Link>
+                  ) : (
+                    '—'
+                  )}
+                </td>
+                <td className="num">
+                  {author.bestCallTicker ? (
+                    <Link
+                      href={`/stocks/${author.bestCallTicker.toLowerCase()}`}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
+                    >
+                      <Award size={13} color="var(--accent-amber)" />
+                      <span className="ticker-badge">{author.bestCallTicker}</span>
+                      <span
+                        className="mono"
+                        style={{
+                          fontSize: 12,
+                          fontWeight: 700,
+                          color:
+                            author.bestCallReturnPct >= 0
+                              ? 'var(--accent-emerald)'
+                              : 'var(--accent-crimson)',
+                        }}
+                      >
+                        {formatSignedPct(author.bestCallReturnPct)}
+                      </span>
+                    </Link>
+                  ) : (
+                    '—'
+                  )}
                 </td>
               </tr>
             ))}

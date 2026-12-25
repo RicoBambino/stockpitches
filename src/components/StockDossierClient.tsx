@@ -1,56 +1,80 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import {
+  AlertTriangle,
   Bookmark,
+  CheckCircle2,
+  Clock,
   Crown,
   ExternalLink,
   FileText,
   Lock,
+  Quote,
   ShieldAlert,
-  Sparkles,
-  Zap,
+  XCircle,
 } from 'lucide-react';
-import type { Company, Pitch } from '@/lib/types';
-import {
-  formatCurrency,
-  formatDateShort,
-  formatSignedPct,
-} from '@/lib/format';
+import type { ClaimStatus, Company, Pitch, ThesisClaim } from '@/lib/types';
+import { formatCurrency, formatDateShort, formatSignedPct } from '@/lib/format';
 import { usePro } from '@/context/ProContext';
-import { BenchmarkChart } from '@/components/Sparkline';
+import { BenchmarkChart, type AlignedBenchmarkPoint } from '@/components/Sparkline';
+
+function ClaimStatusBadge({ status }: { status: ClaimStatus }) {
+  if (status === 'on_track' || status === 'achieved') {
+    return (
+      <span className="pill pill-emerald">
+        <CheckCircle2 size={12} />
+        {status === 'achieved' ? 'ACHIEVED' : 'ON TRACK'}
+      </span>
+    );
+  }
+  if (status === 'broken') {
+    return (
+      <span className="pill pill-crimson">
+        <XCircle size={12} />
+        BROKEN
+      </span>
+    );
+  }
+  if (status === 'watch') {
+    return (
+      <span className="pill pill-amber">
+        <AlertTriangle size={12} />
+        WATCH
+      </span>
+    );
+  }
+  return (
+    <span className="pill pill-neutral">
+      <Clock size={12} />
+      UNRESOLVED
+    </span>
+  );
+}
 
 export function StockDossierClient({
   company,
   pitches,
+  claims,
+  totalClaimsCount,
+  isProServer,
+  benchmarkSeries,
 }: {
   company: Company;
   pitches: Pitch[];
+  claims: ThesisClaim[];
+  totalClaimsCount: number;
+  isProServer: boolean;
+  benchmarkSeries: AlignedBenchmarkPoint[];
 }) {
-  const { isPro, isWatched, toggleWatchlist, dossierViewsRemaining, recordDossierView, setTier } =
-    usePro();
-  const [unlockedDossier, setUnlockedDossier] = useState(true);
+  const { isWatched, toggleWatchlist } = usePro();
   const watched = isWatched(company.ticker);
-
-  useEffect(() => {
-    let cancelled = false;
-    Promise.resolve().then(() => {
-      if (cancelled) return;
-      const allowed = recordDossierView(company.ticker);
-      setUnlockedDossier(allowed);
-    });
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [company.ticker, isPro]);
-
-  const showFullDossier = isPro || unlockedDossier;
+  const leadPitch = pitches[0];
+  const hiddenClaimsCount = Math.max(0, totalClaimsCount - claims.length);
 
   return (
     <>
-      {/* Action Controls Row inside header */}
       <div
         style={{
           display: 'flex',
@@ -68,34 +92,35 @@ export function StockDossierClient({
             onClick={() => toggleWatchlist(company.ticker)}
           >
             <Bookmark size={14} fill={watched ? 'currentColor' : 'none'} />
-            {watched ? 'Saved to Watchlist (Alerts On)' : 'Add to Watchlist & Alerts'}
+            {watched ? 'In Portfolio Radar (Thesis Alerts On)' : 'Track in Portfolio Radar'}
           </button>
-          <Link href="/best-stocks" className="btn btn-secondary btn-sm">
-            Compare in Best Stocks Leaderboard
+          <Link href="/methodology" className="btn btn-secondary btn-sm">
+            Return &amp; Filing Methodology
           </Link>
         </div>
 
-        {!isPro && (
-          <span className="pill pill-amber">
-            Free Tier · {dossierViewsRemaining} full AI dossiers left this month
-          </span>
+        {!isProServer && hiddenClaimsCount > 0 && (
+          <Link href="/pricing" className="pill pill-amber">
+            Free Preview · {hiddenClaimsCount} more SEC-checked claims in Pro ($19/mo)
+          </Link>
         )}
       </div>
 
-      {/* Two-Column Institutional Dossier Grid */}
       <div className="dossier-main-grid">
         <div>
-          {/* Performance vs S&P 500 Benchmark Chart (Fey / Monarch pattern) */}
+          {/* 1. Real Aligned Daily Benchmark Chart (Zero Synthetic Sine Wave!) */}
           <section className="dossier-card">
-            <h2>Performance vs. S&amp;P 500 Benchmark</h2>
+            <h2>
+              Real Daily Performance vs. {company.benchmarkTicker} (Since T+1 Open)
+            </h2>
             <BenchmarkChart
-              stockSeries={company.sparkline}
+              series={benchmarkSeries}
               stockLabel={`${company.name} (${company.ticker})`}
-              alphaPct={company.avgAlphaPct}
+              benchmarkLabel={company.benchmarkTicker}
             />
           </section>
 
-          {/* Autonomous AI Synthesized Dossier (Metered for Free, Unlimited for Pro) */}
+          {/* 2. Living Thesis Tracker (Core Differentiator) */}
           <section className="dossier-card">
             <div
               style={{
@@ -103,145 +128,187 @@ export function StockDossierClient({
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 gap: 12,
-                marginBottom: 10,
+                marginBottom: 12,
+                flexWrap: 'wrap',
               }}
             >
-              <h2 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Sparkles size={17} color="var(--accent-emerald)" />
-                Autonomous Research Dossier
-              </h2>
-              <span className="pill pill-emerald">Synthesized from {pitches.length} pitches</span>
+              <div>
+                <h2 style={{ margin: 0 }}>Living Thesis Tracker: Is This Pitch Still True?</h2>
+                <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
+                  Falsifiable claims extracted from the pitch and evaluated automatically against
+                  official SEC EDGAR XBRL filings.
+                </div>
+              </div>
+              {leadPitch && (
+                <span
+                  className={`pill ${
+                    leadPitch.thesisHealth === 'broken'
+                      ? 'pill-crimson'
+                      : leadPitch.thesisHealth === 'intact' ||
+                          leadPitch.thesisHealth === 'played_out'
+                        ? 'pill-emerald'
+                        : 'pill-amber'
+                  }`}
+                >
+                  Thesis Health: {leadPitch.thesisHealth.replace('_', ' ').toUpperCase()}
+                </span>
+              )}
             </div>
 
-            <p style={{ margin: '0 0 18px', color: 'var(--text-secondary)', fontSize: 14.5 }}>
-              {company.aiSummary}
-            </p>
-
-            {showFullDossier ? (
-              <>
-                <div className="debate-grid">
-                  <div className="debate-col debate-bull">
-                    <h3 style={{ color: 'var(--accent-emerald)' }}>
-                      Bull Case Consensus ({company.longCount} Long)
-                    </h3>
-                    <ul className="debate-list">
-                      {company.aiBullCase.map((item, i) => (
-                        <li key={i}>{item}</li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <div className="debate-col debate-bear">
-                    <h3 style={{ color: 'var(--accent-crimson)' }}>
-                      Bear Case &amp; Counter-Arguments ({company.shortCount} Short)
-                    </h3>
-                    <ul className="debate-list">
-                      {company.aiBearCase.map((item, i) => (
-                        <li key={i}>{item}</li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: '1fr 1fr',
-                    gap: 16,
-                    marginTop: 16,
-                  }}
-                >
-                  <div className="pillar-box">
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 6,
-                        fontWeight: 700,
-                        fontSize: 13,
-                        marginBottom: 8,
-                      }}
-                    >
-                      <Zap size={14} color="var(--accent-emerald)" />
-                      Key Catalysts Ahead
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {claims.map((claim) => (
+                <div key={claim.id} className="pitch-card" style={{ marginBottom: 0 }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'flex-start',
+                      gap: 12,
+                      marginBottom: 6,
+                    }}
+                  >
+                    <div style={{ fontWeight: 700, fontSize: 14.5 }}>
+                      #{claim.claimOrder}. {claim.statement}
                     </div>
-                    <ul className="debate-list">
-                      {company.aiCatalysts.map((c, i) => (
-                        <li key={i}>{c}</li>
-                      ))}
-                    </ul>
+                    <ClaimStatusBadge status={claim.status} />
                   </div>
 
-                  <div className="pillar-box">
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 6,
-                        fontWeight: 700,
-                        fontSize: 13,
-                        marginBottom: 8,
-                      }}
-                    >
-                      <ShieldAlert size={14} color="var(--accent-crimson)" />
-                      Primary Thesis Risks
+                  {claim.latestEvidenceSummary && (
+                    <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 6 }}>
+                      <strong>SEC Filing Evidence:</strong> {claim.latestEvidenceSummary}
                     </div>
-                    <ul className="debate-list">
-                      {company.aiRisks.map((r, i) => (
-                        <li key={i}>{r}</li>
-                      ))}
-                    </ul>
+                  )}
+
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      flexWrap: 'wrap',
+                      gap: 8,
+                      fontSize: 12,
+                      color: 'var(--text-muted)',
+                    }}
+                  >
+                    <span className="mono">
+                      Type: {claim.claimType}
+                      {claim.latestObservedValue !== null
+                        ? ` · Observed: ${claim.latestObservedValue}`
+                        : ''}
+                      {claim.targetValue !== null && claim.operator
+                        ? ` · Threshold: ${claim.operator} ${claim.targetValue}`
+                        : ''}
+                    </span>
+                    {claim.latestFilingUrl && (
+                      <a
+                        href={claim.latestFilingUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="section-link"
+                        style={{ fontSize: 12 }}
+                      >
+                        Verify SEC Filing ({claim.latestFilingDate ?? 'EDGAR'}){' '}
+                        <ExternalLink size={12} />
+                      </a>
+                    )}
                   </div>
                 </div>
-              </>
-            ) : (
-              <div className="pro-gate-wrap">
-                <div className="debate-grid pro-blur" aria-hidden="true">
-                  <div className="debate-col debate-bull">
-                    <h3>Bull Case Consensus</h3>
-                    <ul className="debate-list">
-                      <li>Full multi-pitch bull synthesis and unit economics moat breakdown.</li>
-                      <li>Capital allocation and reinvestment runway verified against filings.</li>
-                    </ul>
-                  </div>
-                  <div className="debate-col debate-bear">
-                    <h3>Bear Case &amp; Risk Matrix</h3>
-                    <ul className="debate-list">
-                      <li>Key valuation risks, competitive threats, and downside catalysts.</li>
-                    </ul>
-                  </div>
-                </div>
-                <div className="pro-gate-card">
-                  <Lock size={22} color="var(--accent-emerald)" style={{ marginBottom: 8 }} />
-                  <h3 style={{ margin: '0 0 8px' }}>
-                    You&apos;ve used your 3 free AI Research Dossiers this month
-                  </h3>
-                  <p style={{ color: 'var(--text-secondary)', fontSize: 14, margin: '0 0 18px' }}>
-                    Upgrade to StockPitches Pro ($29/mo or $249/yr) for unlimited synthesized
-                    bull/bear dossiers, full Best Stocks rankings, and real-time pitch alerts.
-                  </p>
-                  <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
-                    <Link href="/pricing" className="btn btn-primary">
-                      <Crown size={14} /> Upgrade to Pro
-                    </Link>
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      onClick={() => setTier('pro')}
-                    >
-                      Preview Pro Unlock (Demo)
-                    </button>
-                  </div>
-                </div>
+              ))}
+            </div>
+
+            {/* Server-Side Redacted Pro Gate (hidden claims are NEVER sent in page source) */}
+            {hiddenClaimsCount > 0 && (
+              <div className="pro-gate-card" style={{ marginTop: 16, marginBottom: 0 }}>
+                <Lock size={20} color="var(--accent-emerald)" style={{ marginBottom: 6 }} />
+                <h3 style={{ margin: '0 0 6px', fontSize: 16 }}>
+                  {hiddenClaimsCount} more SEC-evaluated thesis{' '}
+                  {hiddenClaimsCount === 1 ? 'claim' : 'claims'} locked for Pro members
+                </h3>
+                <p style={{ color: 'var(--text-secondary)', fontSize: 13.5, margin: '0 0 14px' }}>
+                  Upgrade to StockPitches Pro ($19/mo or $179/yr) for complete claim-by-claim
+                  filing audits and instant &ldquo;Thesis Broken&rdquo; email alerts.
+                </p>
+                <Link href="/pricing" className="btn btn-primary btn-sm">
+                  <Crown size={14} /> Upgrade to Pro
+                </Link>
               </div>
             )}
           </section>
 
-          {/* Individual Attributed Stock Pitches */}
+          {/* 3. What Changed Since Pitch Open Diff */}
+          {leadPitch && (
+            <section className="dossier-card">
+              <h2>What Changed Since Pitch Open ({leadPitch.entryTradeDate ?? 'Pending'})</h2>
+              <div className="table-card">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Metric</th>
+                      <th className="num">At Pitch Open (T+1)</th>
+                      <th className="num">Latest Verified</th>
+                      <th className="num">Delta / Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>Share Price ({company.currency})</td>
+                      <td className="num mono">
+                        {formatCurrency(leadPitch.priceAtPitch, company.currency)}
+                      </td>
+                      <td className="num mono">
+                        {formatCurrency(company.currentPrice, company.currency)}
+                      </td>
+                      <td
+                        className="num mono"
+                        style={{
+                          fontWeight: 700,
+                          color:
+                            leadPitch.returnSincePitchPct >= 0
+                              ? 'var(--accent-emerald)'
+                              : 'var(--accent-crimson)',
+                        }}
+                      >
+                        {formatSignedPct(leadPitch.returnSincePitchPct)} ({leadPitch.stance.toUpperCase()})
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>Benchmark ({leadPitch.benchmarkTicker})</td>
+                      <td className="num mono">${leadPitch.sp500AtPitch.toFixed(2)}</td>
+                      <td className="num mono">Daily Close</td>
+                      <td className="num mono">
+                        {formatSignedPct(leadPitch.sp500ReturnPct)} (Alpha{' '}
+                        <strong>{formatSignedPct(leadPitch.alphaPct)}</strong>)
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>SEC XBRL Revenue Growth (YoY)</td>
+                      <td className="num mono">Per Filing</td>
+                      <td className="num mono">
+                        {company.revenueGrowthYoyPct !== null
+                          ? formatSignedPct(company.revenueGrowthYoyPct)
+                          : 'N/A (BDC/Financial)'}
+                      </td>
+                      <td className="num mono">Official SEC XBRL</td>
+                    </tr>
+                    <tr>
+                      <td>SEC XBRL Operating Margin</td>
+                      <td className="num mono">Per Filing</td>
+                      <td className="num mono">
+                        {company.operatingMarginPct !== null
+                          ? `${company.operatingMarginPct.toFixed(1)}%`
+                          : 'N/A'}
+                      </td>
+                      <td className="num mono">Official SEC XBRL</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
+
+          {/* 4. Verified Attributed Stock Pitches with Verbatim Quotes */}
           <section className="dossier-card">
-            <h2>
-              Attributed Stock Pitches ({pitches.length})
-            </h2>
+            <h2>Verified Attributed Stock Pitches ({pitches.length})</h2>
             {pitches.map((pitch) => (
               <article key={pitch.id} className="pitch-card">
                 <div className="pitch-card-head">
@@ -259,9 +326,8 @@ export function StockDossierClient({
                         {pitch.stance.toUpperCase()}
                       </span>
                       <span className="pill pill-outline">{pitch.sourceType}</span>
-                      <span className="pill pill-neutral">{pitch.investmentStyle}</span>
                       {pitch.isPaywalledSource && (
-                        <span className="pill pill-amber">Paywalled Source (Summary Only)</span>
+                        <span className="pill pill-amber">Paywalled Publisher (Excerpt Only)</span>
                       )}
                     </div>
                     <h3 className="pitch-card-title">{pitch.title}</h3>
@@ -273,7 +339,8 @@ export function StockDossierClient({
                       >
                         {pitch.authorName} · {pitch.authorFirm}
                       </Link>{' '}
-                      on {formatDateShort(pitch.publishedAt)}
+                      · Published {formatDateShort(pitch.publishedAt)}
+                      {pitch.entryTradeDate ? ` · Measured from ${pitch.entryTradeDate} open` : ''}
                     </div>
                   </div>
                   <a
@@ -282,23 +349,34 @@ export function StockDossierClient({
                     rel="noopener noreferrer"
                     className="btn btn-secondary btn-sm"
                   >
-                    Original Source <ExternalLink size={13} />
+                    Verified Source <ExternalLink size={13} />
                   </a>
                 </div>
 
+                {pitch.supportingQuote && (
+                  <blockquote
+                    style={{
+                      margin: '10px 0',
+                      padding: '10px 14px',
+                      borderLeft: '3px solid var(--accent-emerald)',
+                      background: 'var(--bg-elevated)',
+                      fontSize: 13.5,
+                      color: 'var(--text-primary)',
+                      display: 'flex',
+                      gap: 8,
+                    }}
+                  >
+                    <Quote size={15} color="var(--accent-emerald)" style={{ flexShrink: 0, marginTop: 2 }} />
+                    <span>&ldquo;{pitch.supportingQuote}&rdquo;</span>
+                  </blockquote>
+                )}
+
                 <div className="pitch-metrics-bar mono">
                   <span>
-                    Entry:{' '}
-                    <strong>{formatCurrency(pitch.priceAtPitch, company.currency)}</strong>
+                    T+1 Open: <strong>{formatCurrency(pitch.priceAtPitch, company.currency)}</strong>
                   </span>
-                  {pitch.targetPrice && (
-                    <span>
-                      Target:{' '}
-                      <strong>{formatCurrency(pitch.targetPrice, company.currency)}</strong>
-                    </span>
-                  )}
                   <span>
-                    Return Since Pitch:{' '}
+                    Return:{' '}
                     <strong
                       style={{
                         color:
@@ -311,7 +389,7 @@ export function StockDossierClient({
                     </strong>
                   </span>
                   <span>
-                    S&amp;P 500: <strong>{formatSignedPct(pitch.sp500ReturnPct)}</strong>
+                    {pitch.benchmarkTicker}: <strong>{formatSignedPct(pitch.sp500ReturnPct)}</strong>
                   </span>
                   <span>
                     Alpha:{' '}
@@ -336,118 +414,71 @@ export function StockDossierClient({
           </section>
         </div>
 
-        {/* Right Column: 4-Pillar Conviction Audit + SEC Filings */}
+        {/* Right Column: Official SEC EDGAR Filings & Risks */}
         <aside>
-          <div className="panel-dark" style={{ marginBottom: 18 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div>
-                <div
-                  style={{
-                    fontSize: 11,
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.08em',
-                    color: '#94a3b8',
-                  }}
-                >
-                  StockPitches Conviction Score
-                </div>
-                <div className="mono" style={{ fontSize: 40, fontWeight: 700, color: '#ffffff' }}>
-                  {company.convictionScore.toFixed(1)}
-                  <span style={{ fontSize: 16, color: '#94a3b8' }}>/100</span>
-                </div>
-              </div>
-              <span className="pill pill-emerald">{company.verdict}</span>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 18 }}>
-              {[
-                { label: 'Pitch Consensus (30%)', val: company.consensusScore },
-                { label: 'Author Alpha (25%)', val: company.authorAlphaScore },
-                { label: 'Fundamental Quality (25%)', val: company.qualityScore },
-                { label: 'Valuation Asymmetry (20%)', val: company.valuationScore },
-              ].map((pillar) => (
-                <div key={pillar.label}>
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      fontSize: 12.5,
-                      marginBottom: 4,
-                    }}
-                  >
-                    <span style={{ color: '#cbd5e1' }}>{pillar.label}</span>
-                    <span className="mono" style={{ fontWeight: 700, color: '#ffffff' }}>
-                      {pillar.val}/100
-                    </span>
-                  </div>
-                  <div className="bar-rank-track">
-                    <div
-                      className="bar-rank-fill"
-                      style={{
-                        width: `${pillar.val}%`,
-                        background: pillar.val >= 75 ? '#10b981' : pillar.val >= 55 ? '#f59e0b' : '#f43f5e',
-                      }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* SEC / Official Filings Card */}
           <div className="panel-light" style={{ marginBottom: 18 }}>
             <h3 className="panel-title" style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
               <FileText size={16} color="var(--accent-emerald)" />
-              Verified Filing Highlights
+              Official SEC EDGAR Filings
             </h3>
             <p className="panel-sub">
-              Grounded in SEC EDGAR / official exchange filings.
+              Direct links to public SEC submissions (CIK {company.cik ?? 'N/A'}).
             </p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {company.secHighlights.map((hl, idx) => (
-                <a
-                  key={idx}
-                  href={hl.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{
-                    display: 'block',
-                    padding: 12,
-                    borderRadius: 8,
-                    background: 'var(--bg-elevated)',
-                    border: '1px solid var(--border-hairline)',
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                    <span className="pill pill-outline mono">{hl.filingType}</span>
-                    <span className="mono" style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
-                      {hl.filedAt}
-                    </span>
-                  </div>
-                  <div style={{ fontSize: 13, color: 'var(--text-primary)', lineHeight: 1.45 }}>
-                    {hl.headline}
-                  </div>
-                </a>
-              ))}
+              {company.secHighlights.length === 0 ? (
+                <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
+                  No recent 10-K/10-Q/8-K filings cached yet.
+                </div>
+              ) : (
+                company.secHighlights.map((hl, idx) => (
+                  <a
+                    key={idx}
+                    href={hl.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      display: 'block',
+                      padding: 12,
+                      borderRadius: 8,
+                      background: 'var(--bg-elevated)',
+                      border: '1px solid var(--border-hairline)',
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                      <span className="pill pill-outline mono">{hl.filingType}</span>
+                      <span className="mono" style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+                        {hl.filedAt}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: 13, color: 'var(--text-primary)', lineHeight: 1.45 }}>
+                      {hl.headline}
+                    </div>
+                  </a>
+                ))
+              )}
             </div>
           </div>
 
-          {/* Investment Themes SEO Cross-Links */}
-          <div className="panel-light">
-            <h3 className="panel-title">Related Research Collections</h3>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
-              <Link href={`/sectors/${company.sectorSlug}`} className="pill pill-outline">
-                {company.sector} Pitches →
-              </Link>
-              <Link href={`/countries/${company.countrySlug}`} className="pill pill-outline">
-                {company.country} Stocks →
-              </Link>
-              {company.themes.map((t) => (
-                <Link key={t} href={`/themes/${t}`} className="pill pill-emerald">
-                  #{t}
-                </Link>
+          <div className="panel-light" style={{ marginBottom: 18 }}>
+            <h3 className="panel-title" style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+              <ShieldAlert size={16} color="var(--accent-crimson)" />
+              Key Thesis Risks
+            </h3>
+            <ul className="debate-list" style={{ marginTop: 8 }}>
+              {company.aiRisks.map((r, i) => (
+                <li key={i}>{r}</li>
               ))}
-            </div>
+            </ul>
+          </div>
+
+          <div className="panel-light">
+            <h3 className="panel-title">Spotted an Error?</h3>
+            <p className="panel-sub">
+              Wrong entry date, split adjustment, or attribution? Help keep the record clean.
+            </p>
+            <Link href="/corrections" className="btn btn-secondary btn-sm" style={{ width: '100%' }}>
+              View Corrections Log &amp; Report Issue
+            </Link>
           </div>
         </aside>
       </div>

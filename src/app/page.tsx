@@ -1,6 +1,6 @@
 import React, { Suspense } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Cpu, TrendingUp } from 'lucide-react';
+import { ArrowRight, CheckCircle2, FileCheck2 } from 'lucide-react';
 import {
   getAllAuthors,
   getAllCompanies,
@@ -22,68 +22,65 @@ export default function HomePage() {
 
   return (
     <>
-      {/* Editorial Hero + 4-KPI Strip */}
       <section className="hero-section">
         <div className="container hero-grid">
           <div>
-            <div className="hero-eyebrow">Autonomous Equity Research Database</div>
+            <div className="hero-eyebrow">US &amp; Canadian Small/Mid-Cap Living Theses</div>
             <h1 className="hero-title">
-              Every great stock pitch, scored by alpha &amp; fundamentals.
+              Is this stock pitch&apos;s thesis still true today?
             </h1>
             <p className="hero-subtitle">
-              StockPitches.com continuously ingests public fund manager letters, independent
-              research write-ups, and SEC filings—tracking live return vs. the S&amp;P 500
-              since pitch date so you can focus only on the highest-conviction ideas.
+              StockPitches.com turns verified public stock pitches into testable claims—measured
+              strictly from the next trading day&apos;s open against IWM/SPY and audited against
+              official SEC EDGAR XBRL filings so you know which theses hold up and which broke.
             </p>
             <div className="hero-cta-row">
               <Link href="/best-stocks" className="btn btn-primary">
-                <TrendingUp size={15} />
-                Explore Best Stocks Leaderboard
+                <CheckCircle2 size={15} />
+                Explore Living Theses
               </Link>
-              <Link href="/engine" className="btn btn-secondary">
-                <Cpu size={15} />
-                How the Autonomous Engine Works
+              <Link href="/methodology" className="btn btn-secondary">
+                <FileCheck2 size={15} />
+                Audit Our Methodology
               </Link>
             </div>
           </div>
 
           <div className="kpi-strip">
             <div className="kpi-card">
-              <div className="kpi-label">Tracked Companies</div>
-              <div className="kpi-value mono">{stats.totalCompanies}</div>
-              <div className="kpi-sub">Across {facets.countries.length} global markets</div>
-            </div>
-            <div className="kpi-card">
               <div className="kpi-label">Verified Pitches</div>
               <div className="kpi-value mono">{stats.totalPitches}</div>
-              <div className="kpi-sub">Attributed across {stats.totalAuthors} funds &amp; writers</div>
+              <div className="kpi-sub">100% live HTTP-200 verified sources</div>
             </div>
             <div className="kpi-card">
-              <div className="kpi-label">Avg Pitch Alpha</div>
-              <div
-                className="kpi-value mono"
-                style={{ color: 'var(--accent-emerald)' }}
-              >
-                {formatSignedPct(stats.avgAlpha)}
+              <div className="kpi-label">Tracked Claims</div>
+              <div className="kpi-value mono">{stats.totalClaims}</div>
+              <div className="kpi-sub">Audited via official SEC EDGAR XBRL</div>
+            </div>
+            <div className="kpi-card">
+              <div className="kpi-label">Claims On Track</div>
+              <div className="kpi-value mono" style={{ color: 'var(--accent-emerald)' }}>
+                {stats.intactClaims}
               </div>
-              <div className="kpi-sub">Excess return vs. S&amp;P 500 since pitch</div>
+              <div className="kpi-sub">Confirmed by latest 10-Q / 10-K</div>
             </div>
             <div className="kpi-card">
-              <div className="kpi-label">Strong Conviction</div>
-              <div className="kpi-value mono">{stats.strongConvictionCount}</div>
-              <div className="kpi-sub">Scoring ≥ 80/100 across all 4 pillars</div>
+              <div className="kpi-label">Claims Broken</div>
+              <div className="kpi-value mono" style={{ color: 'var(--accent-crimson)' }}>
+                {stats.brokenClaims}
+              </div>
+              <div className="kpi-sub">Flagged transparently when filings miss</div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Uniswap Explore-inspired Featured Top Conviction Strip */}
       <section className="featured-strip-section">
         <div className="container">
           <div className="section-header-row">
-            <h2 className="section-title">Top Conviction Ideas Right Now</h2>
+            <h2 className="section-title">Featured Verified Small &amp; Mid-Cap Pitches</h2>
             <Link href="/best-stocks" className="section-link">
-              Full Ranked Leaderboard <ArrowRight size={14} />
+              Full Living Theses Tracker <ArrowRight size={14} />
             </Link>
           </div>
 
@@ -103,10 +100,10 @@ export default function HomePage() {
                     </div>
                     <div className="featured-card-name">{co.name}</div>
                     <div className="featured-card-meta">
-                      {co.country} · {co.sector}
+                      {co.exchange} · {co.sector}
                     </div>
                   </div>
-                  <span className="score-pill score-high">{co.convictionScore.toFixed(1)}</span>
+                  <span className="pill pill-outline mono">vs {co.benchmarkTicker}</span>
                 </div>
 
                 <div className="featured-card-bottom">
@@ -125,11 +122,16 @@ export default function HomePage() {
                             : 'var(--accent-crimson)',
                       }}
                     >
-                      {formatSignedPct(co.avgAlphaPct)} avg α · {co.pitchCount}{' '}
+                      {formatSignedPct(co.avgAlphaPct)} α · {co.pitchCount}{' '}
                       {co.pitchCount === 1 ? 'pitch' : 'pitches'}
                     </div>
                   </div>
-                  <Sparkline data={co.sparkline} positive={co.avgAlphaPct >= 0} width={78} height={26} />
+                  <Sparkline
+                    data={co.sparkline}
+                    positive={co.avgAlphaPct >= 0}
+                    width={78}
+                    height={26}
+                  />
                 </div>
               </Link>
             ))}
@@ -137,8 +139,13 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Full Interactive Database Explorer */}
-      <Suspense fallback={<div className="container" style={{ padding: '40px 24px' }}>Loading stock pitches database…</div>}>
+      <Suspense
+        fallback={
+          <div className="container" style={{ padding: '40px 24px' }}>
+            Loading verified stock pitches…
+          </div>
+        }
+      >
         <DatabaseExplorer
           companies={companies}
           pitches={pitches}

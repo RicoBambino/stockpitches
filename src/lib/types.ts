@@ -1,5 +1,29 @@
 export type Stance = 'long' | 'short' | 'watch';
 
+export type PitchStatus = 'pending_review' | 'published' | 'rejected' | 'archived';
+
+export type ThesisHealth =
+  | 'intact'
+  | 'under_pressure'
+  | 'broken'
+  | 'played_out'
+  | 'pending_filings';
+
+export type ClaimType =
+  | 'xbrl_metric'
+  | 'leverage_guardrail'
+  | 'dilution_guardrail'
+  | 'filing_catalyst'
+  | 'insider_alignment'
+  | 'valuation_re_rating';
+
+export type ClaimStatus =
+  | 'on_track'
+  | 'watch'
+  | 'broken'
+  | 'achieved'
+  | 'unresolved';
+
 export type Verdict =
   | 'Strong Conviction'
   | 'High Conviction'
@@ -21,7 +45,8 @@ export type SourceType =
   | 'SEC 13D'
   | 'AI Synthesis';
 
-export type SubscriptionTier = 'free' | 'pro' | 'institutional';
+export type SubscriptionTier = 'free' | 'pro';
+export type UserRole = 'user' | 'admin';
 
 export interface SecHighlight {
   filingType: string;
@@ -29,6 +54,36 @@ export interface SecHighlight {
   headline: string;
   metric?: string;
   url: string;
+}
+
+export interface DailyBar {
+  date: string; // YYYY-MM-DD
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  adjClose: number;
+  volume: number;
+  source?: string;
+}
+
+export interface ThesisClaim {
+  id: string;
+  pitchId: string;
+  companyId: string;
+  claimOrder: number;
+  claimType: ClaimType;
+  statement: string;
+  metricKey: string | null;
+  operator: '>=' | '<=' | '>' | '<' | 'event' | null;
+  targetValue: number | null;
+  deadlineDate: string | null;
+  status: ClaimStatus;
+  latestObservedValue: number | null;
+  latestEvidenceSummary: string | null;
+  latestFilingUrl: string | null;
+  latestFilingDate: string | null;
+  updatedAt: string;
 }
 
 export interface Company {
@@ -45,8 +100,9 @@ export interface Company {
   industry: string;
   cik?: string;
   currency: string;
+  benchmarkTicker: string; // IWM for <$5B small caps, SPY for >=$5B
   currentPrice: number;
-  priceChange1dPct: number;
+  priceChange1dPct: number; // True 1-day close-to-close change
   marketCapUsdM: number;
   peRatio: number | null;
   evEbitda: number | null;
@@ -55,6 +111,10 @@ export interface Company {
   operatingMarginPct: number | null;
   roicPct: number | null;
   netDebtEbitda: number | null;
+  dilutedShares: number | null;
+  ttmRevenueUsdM: number | null;
+  ttmEbitdaUsdM: number | null;
+  ttmFcfUsdM: number | null;
   upsideTargetPct: number | null;
   description: string;
   convictionScore: number;
@@ -70,7 +130,7 @@ export interface Company {
   aiCatalysts: string[];
   aiRisks: string[];
   secHighlights: SecHighlight[];
-  sparkline: number[];
+  sparkline: number[]; // Real daily adjClose points
   pitchCount: number;
   longCount: number;
   shortCount: number;
@@ -101,6 +161,8 @@ export interface Author {
 
 export interface Pitch {
   id: string;
+  slug: string;
+  status: PitchStatus;
   companyId: string;
   companyTicker: string;
   companyName: string;
@@ -115,12 +177,16 @@ export interface Pitch {
   stance: Stance;
   investmentStyle: string;
   publishedAt: string;
-  priceAtPitch: number;
+  supportingQuote: string;
+  entryTradeDate: string | null;
+  priceAtPitch: number; // Next trading day's split-adjusted open
   targetPrice: number | null;
-  sp500AtPitch: number;
+  benchmarkTicker: string;
+  sp500AtPitch: number; // Benchmark next-day open
   returnSincePitchPct: number;
   sp500ReturnPct: number;
   alphaPct: number;
+  thesisHealth: ThesisHealth;
   summary: string;
   bullPoints: string[];
   bearPoints: string[];
@@ -128,6 +194,7 @@ export interface Pitch {
   isPaywalledSource: boolean;
   isAiGenerated: boolean;
   qualityRating: number;
+  claims?: ThesisClaim[];
 }
 
 export interface EngineRun {
@@ -150,6 +217,8 @@ export interface EngineStore {
   companies: Company[];
   authors: Author[];
   pitches: Pitch[];
+  claims: ThesisClaim[];
+  dailyPrices: Record<string, DailyBar[]>;
   engineRuns: EngineRun[];
   lastUpdatedAt: string;
 }
@@ -163,10 +232,14 @@ export interface ScreenerFilters {
   sort?: 'conviction' | 'pitches' | 'alpha' | 'latest' | 'az';
 }
 
-export interface WatchlistEntry {
-  ticker: string;
-  addedAt: string;
-  alertOnNewPitch: boolean;
-  minConvictionAlert: number | null;
-  notes: string;
+export interface UserEntitlement {
+  authenticated: boolean;
+  userId: string | null;
+  email: string | null;
+  fullName: string | null;
+  tier: SubscriptionTier;
+  isPro: boolean;
+  role: UserRole;
+  isAdmin: boolean;
+  hasStripeCustomer: boolean;
 }

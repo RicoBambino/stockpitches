@@ -1,28 +1,29 @@
 import type { Metadata } from 'next';
-import { getAllCompanies } from '@/lib/repository';
+import { getAllCompanies, getAllPitches } from '@/lib/repository';
 import { WatchlistView } from '@/components/WatchlistView';
 
 export const metadata: Metadata = {
-  title: 'Watchlist & Conviction Alerts',
+  title: 'Portfolio Import Radar & Thesis Broken Alerts',
   description:
-    'Track your favorite pitched stocks against the S&P 500, save research notes, and set conviction score alerts.',
+    'Import your stock tickers to immediately flag verified small-cap pitches, short reports, and broken SEC filing thesis claims on stocks you own.',
 };
 
 export default function WatchlistPage() {
   const companies = getAllCompanies({ sort: 'conviction' });
+  const pitches = getAllPitches();
   return (
     <div className="container page-shell">
       <div style={{ marginBottom: 24 }}>
         <div className="hero-eyebrow">Personal Research Desk</div>
         <h1 className="dossier-title" style={{ marginTop: 4 }}>
-          Watchlist &amp; Pitch Alerts
+          Portfolio Import Radar &amp; Alerts
         </h1>
         <p style={{ color: 'var(--text-secondary)', maxWidth: 680, margin: '8px 0 0' }}>
-          Benchmark your saved stock pitches against the S&amp;P 500 and set score thresholds so
-          the autonomous engine notifies you the moment a new fund write-up lands.
+          Paste your holdings to flag active long/short pitches and receive instant alerts when
+          new SEC filings break a tracked pitch&apos;s thesis.
         </p>
       </div>
-      <WatchlistView companies={companies} />
+      <WatchlistView companies={companies} pitches={pitches} />
     </div>
   );
 }

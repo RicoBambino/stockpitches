@@ -58,8 +58,8 @@ export const metadata: Metadata = {
       'Search global stock pitches, track author alpha, and rank the highest-conviction equities automatically.',
   },
   robots: {
-    index: true,
-    follow: true,
+    index: process.env.NEXT_PUBLIC_ALLOW_INDEXING === 'true',
+    follow: process.env.NEXT_PUBLIC_ALLOW_INDEXING === 'true',
   },
 };
 

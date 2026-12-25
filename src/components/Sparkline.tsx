@@ -45,49 +45,57 @@ export function Sparkline({
   );
 }
 
+export interface AlignedBenchmarkPoint {
+  date: string;
+  stockPct: number;
+  benchmarkPct: number;
+}
+
+/**
+ * Renders 100% REAL aligned daily OHLCV cumulative return curves for both the stock
+ * and its real benchmark (`IWM` for small caps, `SPY` for mid/large caps).
+ * Zero synthetic curves or sine waves.
+ */
 export function BenchmarkChart({
-  stockSeries,
+  series,
   stockLabel,
-  alphaPct,
+  benchmarkLabel = 'IWM',
 }: {
-  stockSeries: number[];
+  series: AlignedBenchmarkPoint[];
   stockLabel: string;
-  alphaPct: number;
+  benchmarkLabel?: string;
 }) {
-  if (!stockSeries || stockSeries.length < 2) return null;
+  if (!series || series.length < 2) {
+    return (
+      <div style={{ padding: 20, color: 'var(--text-muted)', fontSize: 13.5 }}>
+        Awaiting daily trading sessions since pitch open to render real benchmark comparison.
+      </div>
+    );
+  }
 
-  const base = stockSeries[0] || 1;
-  const normalizedStock = stockSeries.map((v) => ((v - base) / base) * 100);
-  // Construct realistic S&P 500 trajectory over the same 12-period window (~11% annualized drift)
-  const spTarget = Math.max(4, normalizedStock[normalizedStock.length - 1] - alphaPct);
-  const normalizedSp = stockSeries.map((_, i) => {
-    const progress = i / (stockSeries.length - 1);
-    const wave = Math.sin(i * 0.9) * 1.6;
-    return Number((progress * spTarget + (i === 0 ? 0 : wave)).toFixed(1));
-  });
-
-  const allVals = [...normalizedStock, ...normalizedSp, 0];
-  const min = Math.min(...allVals) - 2;
-  const max = Math.max(...allVals) + 2;
+  const allVals = [...series.map((p) => p.stockPct), ...series.map((p) => p.benchmarkPct), 0];
+  const min = Math.min(...allVals) - 1.5;
+  const max = Math.max(...allVals) + 1.5;
   const range = max - min || 1;
 
   const W = 560;
-  const H = 190;
-  const padX = 36;
+  const H = 195;
+  const padX = 42;
   const padY = 18;
 
-  const toPoints = (series: number[]) =>
+  const toPoints = (getter: (p: AlignedBenchmarkPoint) => number) =>
     series
-      .map((v, i) => {
+      .map((pt, i) => {
         const x = padX + (i / (series.length - 1)) * (W - padX - 12);
-        const y = H - padY - ((v - min) / range) * (H - padY * 2);
+        const y = H - padY - ((getter(pt) - min) / range) * (H - padY * 2);
         return `${x.toFixed(1)},${y.toFixed(1)}`;
       })
       .join(' ');
 
   const zeroY = H - padY - ((0 - min) / range) * (H - padY * 2);
-  const lastStock = normalizedStock[normalizedStock.length - 1];
-  const lastSp = normalizedSp[normalizedSp.length - 1];
+  const firstDate = series[0].date;
+  const last = series[series.length - 1];
+  const alpha = Number((last.stockPct - last.benchmarkPct).toFixed(1));
 
   return (
     <div>
@@ -107,15 +115,15 @@ export function BenchmarkChart({
               style={{
                 width: 10,
                 height: 3,
-                background: '#0e6f55',
+                background: last.stockPct >= 0 ? '#0e6f55' : '#be123c',
                 borderRadius: 2,
                 display: 'inline-block',
               }}
             />
             {stockLabel}{' '}
-            <span className="mono" style={{ color: lastStock >= 0 ? '#0e6f55' : '#be123c' }}>
-              {lastStock >= 0 ? '+' : ''}
-              {lastStock.toFixed(1)}%
+            <span className="mono" style={{ color: last.stockPct >= 0 ? '#0e6f55' : '#be123c' }}>
+              {last.stockPct >= 0 ? '+' : ''}
+              {last.stockPct.toFixed(1)}%
             </span>
           </span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#64748b' }}>
@@ -123,23 +131,21 @@ export function BenchmarkChart({
               style={{
                 width: 10,
                 height: 2,
-                background: '#94a3b8',
+                background: '#64748b',
                 borderRadius: 2,
                 display: 'inline-block',
               }}
             />
-            S&amp;P 500{' '}
+            {benchmarkLabel} (Real Daily){' '}
             <span className="mono">
-              {lastSp >= 0 ? '+' : ''}
-              {lastSp.toFixed(1)}%
+              {last.benchmarkPct >= 0 ? '+' : ''}
+              {last.benchmarkPct.toFixed(1)}%
             </span>
           </span>
         </div>
-        <span
-          className={`pill mono ${alphaPct >= 0 ? 'pill-emerald' : 'pill-crimson'}`}
-        >
-          {alphaPct >= 0 ? '+' : ''}
-          {alphaPct.toFixed(1)}% Alpha vs. S&amp;P 500
+        <span className={`pill mono ${alpha >= 0 ? 'pill-emerald' : 'pill-crimson'}`}>
+          {alpha >= 0 ? '+' : ''}
+          {alpha.toFixed(1)}% vs. {benchmarkLabel}
         </span>
       </div>
 
@@ -147,9 +153,8 @@ export function BenchmarkChart({
         viewBox={`0 0 ${W} ${H}`}
         style={{ width: '100%', height: 'auto', display: 'block' }}
         role="img"
-        aria-label={`${stockLabel} performance compared to S&P 500`}
+        aria-label={`${stockLabel} real daily cumulative return compared to ${benchmarkLabel} since ${firstDate}`}
       >
-        {/* Zero baseline */}
         <line
           x1={padX}
           y1={zeroY}
@@ -168,25 +173,37 @@ export function BenchmarkChart({
           {Math.round(min)}%
         </text>
 
-        {/* S&P 500 benchmark line */}
         <polyline
           fill="none"
-          stroke="#94a3b8"
-          strokeWidth="1.8"
+          stroke="#64748b"
+          strokeWidth="1.7"
           strokeDasharray="3 3"
-          points={toPoints(normalizedSp)}
+          points={toPoints((p) => p.benchmarkPct)}
         />
 
-        {/* Stock trajectory */}
         <polyline
           fill="none"
-          stroke={lastStock >= 0 ? '#0e6f55' : '#be123c'}
+          stroke={last.stockPct >= 0 ? '#0e6f55' : '#be123c'}
           strokeWidth="2.4"
           strokeLinecap="round"
           strokeLinejoin="round"
-          points={toPoints(normalizedStock)}
+          points={toPoints((p) => p.stockPct)}
         />
       </svg>
+
+      <div
+        className="mono"
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          fontSize: 11,
+          color: 'var(--text-muted)',
+          marginTop: 6,
+        }}
+      >
+        <span>Entry Open: {firstDate}</span>
+        <span>Latest Close: {last.date} ({series.length} trading days)</span>
+      </div>
     </div>
   );
 }

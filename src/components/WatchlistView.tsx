@@ -1,191 +1,206 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
-import { Bell, Bookmark, Trash2 } from 'lucide-react';
-import type { Company } from '@/lib/types';
+import { Bell, Bookmark, Trash2, Upload } from 'lucide-react';
+import type { Company, Pitch } from '@/lib/types';
 import { usePro } from '@/context/ProContext';
 import { formatCurrency, formatSignedPct } from '@/lib/format';
-import { BenchmarkChart, Sparkline } from '@/components/Sparkline';
+import { Sparkline } from '@/components/Sparkline';
 
-export function WatchlistView({ companies }: { companies: Company[] }) {
-  const { watchlist, toggleWatchlist, updateWatchlistNote, isPro } = usePro();
+export function WatchlistView({
+  companies,
+  pitches,
+}: {
+  companies: Company[];
+  pitches: Pitch[];
+}) {
+  const { watchlist, toggleWatchlist, importTickers, updateWatchlistNote, isPro } = usePro();
+  const [pasteInput, setPasteInput] = useState('');
+  const [importMsg, setImportMsg] = useState<string | null>(null);
 
   const companyByTicker = new Map(companies.map((c) => [c.ticker.toUpperCase(), c]));
-  const watchedCompanies = watchlist
-    .map((entry) => ({
-      entry,
-      company: companyByTicker.get(entry.ticker.toUpperCase()),
-    }))
-    .filter((item): item is { entry: (typeof watchlist)[number]; company: Company } =>
-      Boolean(item.company)
-    );
-
-  // Average sparkline across watched stocks for Fey-style "Watchlist vs S&P 500" chart
-  const compositeSeries =
-    watchedCompanies.length > 0
-      ? watchedCompanies[0].company.sparkline.map((_, idx) => {
-          const sum = watchedCompanies.reduce((acc, item) => {
-            const base = item.company.sparkline[0] || 1;
-            const cur = item.company.sparkline[idx] ?? base;
-            return acc + (cur / base) * 100;
-          }, 0);
-          return Number((sum / watchedCompanies.length).toFixed(2));
-        })
-      : [];
-
-  const avgWatchlistAlpha =
-    watchedCompanies.length > 0
-      ? watchedCompanies.reduce((sum, item) => sum + item.company.avgAlphaPct, 0) /
-        watchedCompanies.length
-      : 0;
-
-  if (watchedCompanies.length === 0) {
-    return (
-      <div className="panel-light" style={{ textAlign: 'center', padding: 56 }}>
-        <Bookmark size={26} color="var(--text-muted)" style={{ marginBottom: 10 }} />
-        <h2 style={{ margin: '0 0 8px' }}>Your Watchlist is empty</h2>
-        <p style={{ color: 'var(--text-secondary)', margin: '0 0 18px' }}>
-          Click &ldquo;Watch&rdquo; on any stock in the database to track conviction scores, alpha
-          vs. S&amp;P 500, and receive real-time alerts when new fund manager pitches drop.
-        </p>
-        <Link href="/" className="btn btn-primary">
-          Browse Stock Pitches Database
-        </Link>
-      </div>
-    );
+  const pitchesByTicker = new Map<string, Pitch[]>();
+  for (const p of pitches) {
+    const k = p.companyTicker.toUpperCase();
+    const list = pitchesByTicker.get(k) ?? [];
+    list.push(p);
+    pitchesByTicker.set(k, list);
   }
+
+  function handlePortfolioImport(e: React.FormEvent) {
+    e.preventDefault();
+    const tokens = pasteInput.split(/[\s,;\n\r]+/).filter(Boolean);
+    const added = importTickers(tokens);
+    setImportMsg(
+      added > 0
+        ? `Imported ${added} new ${added === 1 ? 'ticker' : 'tickers'} into Portfolio Radar.`
+        : 'All pasted tickers are already in your Portfolio Radar.'
+    );
+    setPasteInput('');
+  }
+
+  const watchedWithData = watchlist.map((entry) => ({
+    entry,
+    company: companyByTicker.get(entry.ticker.toUpperCase()) ?? null,
+    pitches: pitchesByTicker.get(entry.ticker.toUpperCase()) ?? [],
+  }));
 
   return (
     <div className="dossier-main-grid">
-      {/* Left: Fey-inspired Watchlist vs S&P 500 Benchmark + Alert Rules */}
       <div>
+        {/* Portfolio Ticker / CSV Import Radar */}
         <section className="dossier-card">
-          <h2>Watchlist Composite vs. S&amp;P 500</h2>
-          <BenchmarkChart
-            stockSeries={compositeSeries}
-            stockLabel={`Your Watchlist (${watchedCompanies.length} stocks)`}
-            alphaPct={avgWatchlistAlpha}
-          />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+            <Upload size={16} color="var(--accent-emerald)" />
+            <h2 style={{ margin: 0 }}>Portfolio Import Radar</h2>
+          </div>
+          <p style={{ fontSize: 13.5, color: 'var(--text-secondary)', margin: '0 0 12px' }}>
+            Paste your portfolio tickers (comma or newline separated) — no brokerage login
+            required. We immediately flag verified pitches, short reports, and broken thesis
+            claims on stocks you own.
+          </p>
+          <form onSubmit={handlePortfolioImport} style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            <input
+              type="text"
+              className="input-control"
+              style={{ flex: 1, minWidth: 220 }}
+              value={pasteInput}
+              onChange={(e) => setPasteInput(e.target.value)}
+              placeholder="e.g. TPB, SLGN, LKQ, SNDA, SYM"
+              aria-label="Paste portfolio tickers"
+            />
+            <button type="submit" className="btn btn-primary">
+              Scan &amp; Add Tickers
+            </button>
+          </form>
+          {importMsg && (
+            <div style={{ fontSize: 12.5, color: 'var(--accent-emerald)', marginTop: 8, fontWeight: 600 }}>
+              {importMsg}
+            </div>
+          )}
         </section>
 
+        {/* Tracked Equities */}
         <section className="dossier-card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-            <h2 style={{ margin: 0 }}>Tracked Equities &amp; Conviction Alerts</h2>
+            <h2 style={{ margin: 0 }}>Tracked Positions ({watchedWithData.length})</h2>
             <span className={`pill ${isPro ? 'pill-emerald' : 'pill-amber'}`}>
               <Bell size={12} />
-              {isPro ? 'Real-Time Email Alerts Active' : 'Instant Alerts (Pro Feature)'}
+              {isPro ? 'Instant Thesis Broken Alerts Active' : 'Email Alerts in Pro ($19/mo)'}
             </span>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {watchedCompanies.map(({ entry, company }) => (
-              <div key={company.id} className="pitch-card" style={{ marginBottom: 0 }}>
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    gap: 12,
-                    flexWrap: 'wrap',
-                  }}
-                >
-                  <div>
-                    <Link
-                      href={`/stocks/${company.slug}`}
-                      style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 16 }}
-                    >
-                      <span className="ticker-badge">{company.ticker}</span>
-                      {company.name}
-                    </Link>
-                    <div style={{ fontSize: 12.5, color: 'var(--text-muted)', marginTop: 3 }}>
-                      {company.exchange} · {company.country} ·{' '}
-                      <span className="mono">{formatCurrency(company.currentPrice, company.currency)}</span>
-                    </div>
-                  </div>
-
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                    <Sparkline data={company.sparkline} positive={company.avgAlphaPct >= 0} width={68} height={22} />
-                    <span className="score-pill score-high">{company.convictionScore.toFixed(1)}</span>
-                    <span
-                      className="mono"
+          {watchedWithData.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: 32, color: 'var(--text-muted)' }}>
+              <Bookmark size={22} style={{ marginBottom: 8 }} />
+              <div>No tickers tracked yet. Paste your holdings above or click + Watch on the right.</div>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              {watchedWithData.map(({ entry, company, pitches: tickerPitches }) => {
+                const leadPitch = tickerPitches[0];
+                return (
+                  <div key={entry.ticker} className="pitch-card" style={{ marginBottom: 0 }}>
+                    <div
                       style={{
-                        fontWeight: 700,
-                        fontSize: 13,
-                        color:
-                          company.avgAlphaPct >= 0
-                            ? 'var(--accent-emerald)'
-                            : 'var(--accent-crimson)',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: 12,
+                        flexWrap: 'wrap',
                       }}
                     >
-                      {formatSignedPct(company.avgAlphaPct)} α
-                    </span>
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-sm"
-                      onClick={() => toggleWatchlist(company.ticker)}
-                      title="Remove from watchlist"
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
-                </div>
+                      <div>
+                        {company ? (
+                          <Link
+                            href={`/stocks/${company.slug}`}
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 16 }}
+                          >
+                            <span className="ticker-badge">{company.ticker}</span>
+                            {company.name}
+                          </Link>
+                        ) : (
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontWeight: 700 }}>
+                            <span className="ticker-badge">{entry.ticker}</span>
+                            <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
+                              No verified pitch published yet (watching for future pitches)
+                            </span>
+                          </span>
+                        )}
+                        {leadPitch && (
+                          <div style={{ fontSize: 12.5, color: 'var(--text-muted)', marginTop: 4 }}>
+                            Latest: <strong>{leadPitch.stance.toUpperCase()}</strong> by{' '}
+                            {leadPitch.authorFirm} · Thesis:{' '}
+                            <strong>{leadPitch.thesisHealth.replace('_', ' ')}</strong>
+                          </div>
+                        )}
+                      </div>
 
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: '1fr 165px',
-                    gap: 10,
-                    marginTop: 12,
-                  }}
-                >
-                  <input
-                    type="text"
-                    className="input-control"
-                    style={{ height: 36, fontSize: 13 }}
-                    value={entry.notes}
-                    placeholder="Add thesis notes or key catalysts to watch..."
-                    onChange={(e) =>
-                      updateWatchlistNote(
-                        company.ticker,
-                        e.target.value,
-                        entry.minConvictionAlert
-                      )
-                    }
-                  />
-                  <input
-                    type="number"
-                    min={0}
-                    max={100}
-                    className="input-control mono"
-                    style={{ height: 36, fontSize: 13 }}
-                    value={entry.minConvictionAlert ?? ''}
-                    placeholder="Alert ≥ score"
-                    onChange={(e) =>
-                      updateWatchlistNote(
-                        company.ticker,
-                        entry.notes,
-                        e.target.value ? Number(e.target.value) : null
-                      )
-                    }
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                        {company && (
+                          <>
+                            <span className="mono" style={{ fontWeight: 700 }}>
+                              {formatCurrency(company.currentPrice, company.currency)}
+                            </span>
+                            <Sparkline
+                              data={company.sparkline}
+                              positive={company.avgAlphaPct >= 0}
+                              width={66}
+                              height={20}
+                            />
+                            <span
+                              className="mono"
+                              style={{
+                                fontWeight: 700,
+                                fontSize: 12.5,
+                                color:
+                                  company.avgAlphaPct >= 0
+                                    ? 'var(--accent-emerald)'
+                                    : 'var(--accent-crimson)',
+                              }}
+                            >
+                              {formatSignedPct(company.avgAlphaPct)} α
+                            </span>
+                          </>
+                        )}
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-sm"
+                          onClick={() => toggleWatchlist(entry.ticker)}
+                          title="Remove"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    </div>
+
+                    <input
+                      type="text"
+                      className="input-control"
+                      style={{ height: 34, fontSize: 13, marginTop: 10 }}
+                      value={entry.notes}
+                      placeholder="Add personal thesis notes..."
+                      onChange={(e) => updateWatchlistNote(entry.ticker, e.target.value)}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </section>
       </div>
 
-      {/* Right: Quick Add Suggestions */}
       <aside>
         <div className="panel-dark">
-          <h3 className="panel-dark-title">Add High-Conviction Ideas</h3>
-          <p className="panel-dark-sub">One-click add from the autonomous leaderboard</p>
+          <h3 className="panel-dark-title">Verified Small-Cap Coverage</h3>
+          <p className="panel-dark-sub">One-click add to Portfolio Radar</p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {companies
-              .filter((c) => !watchlist.some((w) => w.ticker.toUpperCase() === c.ticker.toUpperCase()))
-              .slice(0, 6)
-              .map((co) => (
+            {companies.map((co) => {
+              const saved = watchlist.some(
+                (w) => w.ticker.toUpperCase() === co.ticker.toUpperCase()
+              );
+              return (
                 <div
                   key={co.id}
                   style={{
@@ -200,18 +215,19 @@ export function WatchlistView({ companies }: { companies: Company[] }) {
                   <div>
                     <div style={{ fontWeight: 700, fontSize: 13.5 }}>{co.name}</div>
                     <div className="mono" style={{ fontSize: 11.5, color: '#94a3b8' }}>
-                      {co.ticker} · Score {co.convictionScore.toFixed(1)}
+                      {co.ticker} · ${co.currentPrice.toFixed(2)} ({formatSignedPct(co.avgAlphaPct)} α)
                     </div>
                   </div>
                   <button
                     type="button"
-                    className="btn btn-emerald btn-sm"
+                    className={`btn btn-sm ${saved ? 'btn-secondary' : 'btn-emerald'}`}
                     onClick={() => toggleWatchlist(co.ticker)}
                   >
-                    + Watch
+                    {saved ? 'Watching' : '+ Watch'}
                   </button>
                 </div>
-              ))}
+              );
+            })}
           </div>
         </div>
       </aside>

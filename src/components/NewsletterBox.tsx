@@ -39,12 +39,12 @@ export function NewsletterBox() {
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
         <Mail size={16} color="var(--accent-emerald)" />
         <h3 className="panel-title" style={{ margin: 0 }}>
-          Weekly Top 5 Pitches
+          Weekly Thesis Check
         </h3>
       </div>
       <p className="panel-sub">
-        Get the 5 highest-conviction stocks surfaced by our autonomous engine every Sunday morning.
-        Free forever.
+        Every Sunday: verified small-cap pitches added this week plus any Living Thesis claims
+        flagged broken or under pressure by SEC filings. Double opt-in; unsubscribe anytime.
       </p>
       {status === 'done' ? (
         <div
@@ -61,9 +61,9 @@ export function NewsletterBox() {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@fund.com"
+            placeholder="you@example.com"
             className="input-control"
-            aria-label="Email address for weekly stock pitches newsletter"
+            aria-label="Email address for Weekly Thesis Check newsletter"
           />
           <button
             type="submit"
@@ -71,7 +71,7 @@ export function NewsletterBox() {
             disabled={status === 'submitting'}
             style={{ width: '100%' }}
           >
-            {status === 'submitting' ? 'Subscribing…' : 'Join Free Digest'}
+            {status === 'submitting' ? 'Sending confirmation…' : 'Join Weekly Thesis Check'}
           </button>
           {status === 'error' && (
             <div style={{ fontSize: 12, color: 'var(--accent-crimson)' }}>{message}</div>

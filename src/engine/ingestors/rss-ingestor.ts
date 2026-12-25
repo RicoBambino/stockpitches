@@ -1,5 +1,7 @@
 import type { Company, Pitch, Stance } from '@/lib/types';
 import { PUBLIC_RESEARCH_FEEDS, type FeedSource } from '@/engine/sources';
+import { matchCompanySafely } from '@/engine/ticker-resolver';
+import { slugify } from '@/lib/format';
 
 interface RawFeedItem {
   title: string;
@@ -31,7 +33,10 @@ function extractTag(block: string, tag: string): string {
 
 function parseRssXml(xml: string): RawFeedItem[] {
   const items: RawFeedItem[] = [];
-  const itemMatches = xml.match(/<item[\s\S]*?<\/item>/gi) ?? xml.match(/<entry[\s\S]*?<\/entry>/gi) ?? [];
+  const itemMatches =
+    xml.match(/<item[\s\S]*?<\/item>/gi) ??
+    xml.match(/<entry[\s\S]*?<\/entry>/gi) ??
+    [];
 
   for (const block of itemMatches.slice(0, 15)) {
     const title = extractTag(block, 'title');
@@ -58,33 +63,20 @@ function parseRssXml(xml: string): RawFeedItem[] {
   return items;
 }
 
-function detectStance(text: string, defaultIsShort: boolean): Stance {
+function detectStance(text: string, isShortPublisher: boolean): Stance {
   const lower = text.toLowerCase();
   if (
-    defaultIsShort ||
-    /\b(short thesis|short pitch|bear case|overvalued|red flag|forensic short|fraud)\b/.test(lower)
+    isShortPublisher ||
+    /\b(short thesis|short pitch|problems at|bear case|red flag|forensic short|fraud)\b/.test(
+      lower
+    )
   ) {
     return 'short';
   }
-  if (/\b(watchlist|monitoring|neutral|passing on)\b/.test(lower)) {
+  if (/\b(watchlist|monitoring|passing on)\b/.test(lower)) {
     return 'watch';
   }
   return 'long';
-}
-
-function matchCompany(item: RawFeedItem, companies: Company[]): Company | null {
-  const haystack = `${item.title} ${item.description.slice(0, 500)}`;
-  for (const company of companies) {
-    const tickerEsc = company.ticker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const tickerPattern = new RegExp(`(\\$${tickerEsc}|\\(${tickerEsc}\\)|\\b${tickerEsc}\\b)`);
-    const shortName = company.name.split(',')[0].replace(/\s+(plc|Inc\.|Corp\.|Ltd\.|N\.V\.|S\.A\.|AB|Group)$/i, '').trim();
-    const namePattern = new RegExp(`\\b${shortName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
-
-    if (tickerPattern.test(haystack) || (shortName.length >= 4 && namePattern.test(haystack))) {
-      return company;
-    }
-  }
-  return null;
 }
 
 async function fetchFeed(feed: FeedSource): Promise<RawFeedItem[]> {
@@ -94,7 +86,7 @@ async function fetchFeed(feed: FeedSource): Promise<RawFeedItem[]> {
     const res = await fetch(feed.rssUrl, {
       signal: controller.signal,
       headers: {
-        'User-Agent': 'StockPitches.com Autonomous Research Bot/1.0 (+https://stockpitches.com/engine)',
+        'User-Agent': 'StockPitches.com Research Bot/2.0 (+https://stockpitches.com/methodology)',
         Accept: 'application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8',
       },
       cache: 'no-store',
@@ -126,12 +118,13 @@ export async function ingestPublicRssFeeds(
     PUBLIC_RESEARCH_FEEDS.map(async (feed) => {
       const items = await fetchFeed(feed);
       if (items.length === 0) {
-        logs.push(`RSS [${feed.name}]: unreachable or 0 new items (skipped gracefully)`);
+        logs.push(`RSS [${feed.authorFirm}]: 0 items fetched (skipped gracefully)`);
         return;
       }
+
       let matched = 0;
       for (const item of items) {
-        const company = matchCompany(item, companies);
+        const company = matchCompanySafely(item.title, item.description, companies);
         if (!company) continue;
         pitchesDiscovered += 1;
         if (existingUrls.has(item.link)) continue;
@@ -140,51 +133,56 @@ export async function ingestPublicRssFeeds(
 
         const stance = detectStance(
           `${item.title} ${item.description}`,
-          feed.authorSlug === 'forensic-short-desk'
+          feed.authorSlug === 'the-bear-cave'
         );
         const publishedIso = Number.isNaN(Date.parse(item.pubDate))
           ? new Date().toISOString()
           : new Date(item.pubDate).toISOString();
 
-        const summary =
-          item.description.length > 40
-            ? `${item.description.slice(0, 260).trim()}${item.description.length > 260 ? '…' : ''}`
-            : `Newly ingested ${stance} research pitch on ${company.name} (${company.ticker}) from ${feed.name}.`;
+        const quote = item.description.slice(0, 240).trim();
+        const id = `p-rss-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
         newPitches.push({
-          id: `p-rss-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          id,
+          slug: slugify(`${company.ticker}-${feed.authorSlug}-${publishedIso.slice(0, 10)}-${id.slice(-4)}`),
+          status: 'pending_review', // Human-in-the-loop review required before publishing!
           companyId: company.id,
           companyTicker: company.ticker,
           companyName: company.name,
-          authorId: `auth-${feed.authorSlug}`,
+          authorId: feed.authorId,
           authorSlug: feed.authorSlug,
           authorName: feed.authorName,
           authorFirm: feed.authorFirm,
           title: item.title,
           canonicalUrl: item.link,
-          sourceName: feed.name,
+          sourceName: feed.authorFirm,
           sourceType: feed.sourceType,
           stance,
           investmentStyle: feed.defaultStyle,
           publishedAt: publishedIso,
-          priceAtPitch: company.currentPrice,
-          targetPrice: company.upsideTargetPct
-            ? Number((company.currentPrice * (1 + company.upsideTargetPct / 100)).toFixed(2))
-            : null,
-          sp500AtPitch: 6015,
+          supportingQuote: quote,
+          entryTradeDate: null,
+          priceAtPitch: 0,
+          targetPrice: null,
+          benchmarkTicker: company.benchmarkTicker,
+          sp500AtPitch: 0,
           returnSincePitchPct: 0,
           sp500ReturnPct: 0,
           alphaPct: 0,
-          summary,
-          bullPoints: company.aiBullCase.slice(0, 2),
-          bearPoints: company.aiBearCase.slice(0, 1),
-          catalysts: company.aiCatalysts.slice(0, 1),
+          thesisHealth: 'pending_filings',
+          summary: quote || `Pending human review: ${item.title}`,
+          bullPoints: [],
+          bearPoints: [],
+          catalysts: [],
           isPaywalledSource: feed.isPaywalled,
           isAiGenerated: false,
-          qualityRating: 8.4,
+          qualityRating: 8.0,
         });
       }
-      logs.push(`RSS [${feed.name}]: scanned ${items.length} posts, matched ${matched} new pitches`);
+
+      logs.push(
+        `RSS [${feed.authorFirm}]: scanned ${items.length} posts, queued ${matched} pending_review pitches`
+      );
     })
   );
 

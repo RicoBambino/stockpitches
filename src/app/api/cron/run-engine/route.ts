@@ -1,12 +1,16 @@
 import { NextResponse } from 'next/server';
 import { runAutonomousEngine } from '@/engine/run-pipeline';
 
+/**
+ * FAIL-CLOSED cron protection:
+ * Rejects all requests unless CRON_SECRET is set and matches `Authorization: Bearer <CRON_SECRET>`.
+ */
 function isAuthorizedCron(req: Request): boolean {
   const secret = process.env.CRON_SECRET;
-  // Allow local/dev triggers when CRON_SECRET is unset or placeholder
-  if (!secret || secret.startsWith('replace-with')) return true;
-  const authHeader = req.headers.get('authorization');
-  return authHeader === `Bearer ${secret}`;
+  if (!secret || secret.length < 16 || secret.startsWith('replace-with')) {
+    return false;
+  }
+  return req.headers.get('authorization') === `Bearer ${secret}`;
 }
 
 export async function GET(req: Request) {

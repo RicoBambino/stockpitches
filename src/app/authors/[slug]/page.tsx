@@ -19,7 +19,7 @@ export async function generateMetadata({
   if (!author) return { title: 'Author Not Found' };
   return {
     title: `${author.firm} (${author.name}) Stock Pitches & Track Record`,
-    description: `Browse ${author.pitchCount} tracked stock pitches by ${author.name} (${author.firm}). Hit rate ${author.hitRatePct.toFixed(1)}%, avg alpha ${formatSignedPct(author.avgAlphaPct)} vs S&P 500.`,
+    description: `Browse ${author.pitchCount} verified stock pitches by ${author.name} (${author.firm}). Measured from next trading day open against IWM/SPY benchmark.`,
     alternates: { canonical: `${SITE_URL}/authors/${author.slug}` },
   };
 }
@@ -33,6 +33,7 @@ export default async function AuthorDetailPage({
   const author = getAuthorBySlug(slug);
   if (!author) notFound();
   const pitches = getPitchesForAuthor(author.id);
+  const lowSample = author.pitchCount < 10;
 
   return (
     <div className="container page-shell">
@@ -47,7 +48,14 @@ export default async function AuthorDetailPage({
       <header className="dossier-header-card">
         <div className="dossier-header-top">
           <div>
-            <span className="pill pill-outline">{author.authorType}</span>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              <span className="pill pill-outline">{author.authorType}</span>
+              {lowSample && (
+                <span className="pill pill-amber">
+                  Small sample (n = {author.pitchCount})
+                </span>
+              )}
+            </div>
             <h1 className="dossier-title">{author.firm}</h1>
             <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 8 }}>{author.name}</div>
             <p style={{ margin: 0, color: 'var(--text-secondary)', maxWidth: 680 }}>{author.bio}</p>
@@ -66,16 +74,30 @@ export default async function AuthorDetailPage({
 
         <div className="dossier-metrics-grid" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
           <div className="stat-cell">
-            <div className="stat-cell-label">Hit Rate (Beat S&amp;P)</div>
+            <div className="stat-cell-label">Hit Rate (Beat Bench)</div>
             <div className="stat-cell-val mono">{author.hitRatePct.toFixed(1)}%</div>
           </div>
           <div className="stat-cell">
-            <div className="stat-cell-label">Average Return</div>
-            <div className="stat-cell-val mono">{formatSignedPct(author.avgReturnPct)}</div>
+            <div className="stat-cell-label">Average Return (T+1 Open)</div>
+            <div
+              className="stat-cell-val mono"
+              style={{
+                color:
+                  author.avgReturnPct >= 0 ? 'var(--accent-emerald)' : 'var(--accent-crimson)',
+              }}
+            >
+              {formatSignedPct(author.avgReturnPct)}
+            </div>
           </div>
           <div className="stat-cell">
-            <div className="stat-cell-label">Avg Alpha vs. S&amp;P</div>
-            <div className="stat-cell-val mono" style={{ color: 'var(--accent-emerald)' }}>
+            <div className="stat-cell-label">Avg Alpha vs. Benchmark</div>
+            <div
+              className="stat-cell-val mono"
+              style={{
+                color:
+                  author.avgAlphaPct >= 0 ? 'var(--accent-emerald)' : 'var(--accent-crimson)',
+              }}
+            >
               {formatSignedPct(author.avgAlphaPct)}
             </div>
           </div>
@@ -89,7 +111,7 @@ export default async function AuthorDetailPage({
       </header>
 
       <section className="dossier-card">
-        <h2>Tracked Stock Pitches ({pitches.length})</h2>
+        <h2>Verified Stock Pitches ({pitches.length})</h2>
         {pitches.map((pitch) => (
           <article key={pitch.id} className="pitch-card">
             <div className="pitch-card-head">
@@ -117,11 +139,22 @@ export default async function AuthorDetailPage({
                   <Link href={`/stocks/${pitch.companyTicker.toLowerCase()}`}>{pitch.title}</Link>
                 </h3>
               </div>
-              <span
-                className={`pill mono ${pitch.alphaPct >= 0 ? 'pill-emerald' : 'pill-crimson'}`}
-              >
-                {formatSignedPct(pitch.alphaPct)} α
-              </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span
+                  className={`pill mono ${pitch.alphaPct >= 0 ? 'pill-emerald' : 'pill-crimson'}`}
+                >
+                  {formatSignedPct(pitch.alphaPct)} α
+                </span>
+                <a
+                  href={pitch.canonicalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-ghost btn-sm"
+                  title="Read original pitch"
+                >
+                  <ExternalLink size={13} />
+                </a>
+              </div>
             </div>
             <p style={{ margin: '8px 0 0', color: 'var(--text-secondary)', fontSize: 14 }}>
               {pitch.summary}

@@ -1,88 +1,91 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import type { SubscriptionTier, WatchlistEntry } from '@/lib/types';
+import type { UserEntitlement } from '@/lib/types';
+
+export interface WatchlistEntry {
+  ticker: string;
+  addedAt: string;
+  alertOnThesisBroken: boolean;
+  notes: string;
+}
 
 interface ProContextValue {
-  tier: SubscriptionTier;
+  entitlement: UserEntitlement;
   isPro: boolean;
-  setTier: (tier: SubscriptionTier) => void;
+  authenticated: boolean;
+  signOut: () => Promise<void>;
   watchlist: WatchlistEntry[];
   isWatched: (ticker: string) => boolean;
   toggleWatchlist: (ticker: string) => void;
-  updateWatchlistNote: (ticker: string, notes: string, minConvictionAlert: number | null) => void;
-  dossierViewsRemaining: number;
-  recordDossierView: (ticker: string) => boolean;
+  importTickers: (tickers: string[]) => number;
+  updateWatchlistNote: (ticker: string, notes: string) => void;
 }
 
+const DEFAULT_ENTITLEMENT: UserEntitlement = {
+  authenticated: false,
+  userId: null,
+  email: null,
+  fullName: null,
+  tier: 'free',
+  isPro: false,
+  role: 'user',
+  isAdmin: false,
+  hasStripeCustomer: false,
+};
+
 const ProContext = createContext<ProContextValue | null>(null);
+const STORAGE_WATCHLIST = 'stockpitches_watchlist_v2';
 
-const STORAGE_TIER = 'stockpitches_tier_v1';
-const STORAGE_WATCHLIST = 'stockpitches_watchlist_v1';
-const STORAGE_VIEWS = 'stockpitches_dossier_views_v1';
-const FREE_DOSSIER_LIMIT = 3;
-
-const DEFAULT_WATCHLIST: WatchlistEntry[] = [
-  {
-    ticker: 'WISE',
-    addedAt: '2026-12-18T14:00:00Z',
-    alertOnNewPitch: true,
-    minConvictionAlert: 90,
-    notes: 'Monitoring US primary listing update & Wise Platform bank ramp.',
-  },
-  {
-    ticker: 'CSU',
-    addedAt: '2026-12-15T10:30:00Z',
-    alertOnNewPitch: true,
-    minConvictionAlert: 88,
-    notes: 'Track annual M&A capital deployment pace.',
-  },
-  {
-    ticker: 'EVO',
-    addedAt: '2026-12-20T09:15:00Z',
-    alertOnNewPitch: true,
-    minConvictionAlert: 85,
-    notes: 'Deep value buyback yield >6.5%. Watch Asia sequential recovery.',
-  },
-];
-
+/**
+ * Hydrates user auth & Pro tier strictly from server-verified `/api/auth/me`
+ * (backed by Supabase Auth JWT cookie + Postgres `stockpitches.profiles`).
+ * Zero localStorage tier spoofing and zero fake Pro unlock buttons.
+ */
 export function ProProvider({ children }: { children: React.ReactNode }) {
-  const [tier, setTierState] = useState<SubscriptionTier>('free');
-  const [watchlist, setWatchlist] = useState<WatchlistEntry[]>(DEFAULT_WATCHLIST);
-  const [viewedTickers, setViewedTickers] = useState<string[]>([]);
+  const [entitlement, setEntitlement] = useState<UserEntitlement>(DEFAULT_ENTITLEMENT);
+  const [watchlist, setWatchlist] = useState<WatchlistEntry[]>([]);
 
   useEffect(() => {
     let cancelled = false;
+
+    fetch('/api/auth/me', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : DEFAULT_ENTITLEMENT))
+      .then((data: UserEntitlement) => {
+        if (!cancelled && data && typeof data.authenticated === 'boolean') {
+          setEntitlement(data);
+        }
+      })
+      .catch(() => {
+        // Keep anonymous entitlement on network error
+      });
+
     Promise.resolve().then(() => {
       if (cancelled) return;
       try {
-        const savedTier = localStorage.getItem(STORAGE_TIER) as SubscriptionTier | null;
-        if (savedTier === 'free' || savedTier === 'pro' || savedTier === 'institutional') {
-          setTierState(savedTier);
-        }
-        const savedWl = localStorage.getItem(STORAGE_WATCHLIST);
-        if (savedWl) {
-          const parsed = JSON.parse(savedWl);
+        const saved = localStorage.getItem(STORAGE_WATCHLIST);
+        if (saved) {
+          const parsed = JSON.parse(saved);
           if (Array.isArray(parsed)) setWatchlist(parsed);
         }
-        const savedViews = localStorage.getItem(STORAGE_VIEWS);
-        if (savedViews) {
-          const parsed = JSON.parse(savedViews);
-          if (Array.isArray(parsed)) setViewedTickers(parsed);
-        }
       } catch {
-        // Ignore storage errors in private browsing
+        // Ignore storage errors
       }
     });
+
     return () => {
       cancelled = true;
     };
   }, []);
 
-  const setTier = (next: SubscriptionTier) => {
-    setTierState(next);
+  const signOut = async () => {
+    await fetch('/api/auth/signout', { method: 'POST' });
+    setEntitlement(DEFAULT_ENTITLEMENT);
+  };
+
+  const persist = (next: WatchlistEntry[]) => {
     try {
-      localStorage.setItem(STORAGE_TIER, next);
+      localStorage.setItem(STORAGE_WATCHLIST, JSON.stringify(next));
     } catch {
       // ignore
     }
@@ -101,74 +104,69 @@ export function ProProvider({ children }: { children: React.ReactNode }) {
             {
               ticker: sym,
               addedAt: new Date().toISOString(),
-              alertOnNewPitch: true,
-              minConvictionAlert: 85,
+              alertOnThesisBroken: true,
               notes: '',
             },
             ...prev,
           ];
-      try {
-        localStorage.setItem(STORAGE_WATCHLIST, JSON.stringify(next));
-      } catch {
-        // ignore
-      }
+      persist(next);
       return next;
     });
   };
 
-  const updateWatchlistNote = (
-    ticker: string,
-    notes: string,
-    minConvictionAlert: number | null
-  ) => {
+  const importTickers = (tickers: string[]): number => {
+    const clean = Array.from(
+      new Set(
+        tickers
+          .map((t) => t.trim().toUpperCase().replace(/[^A-Z0-9.-]/g, ''))
+          .filter((t) => t.length >= 1 && t.length <= 8)
+      )
+    );
+    let added = 0;
+    setWatchlist((prev) => {
+      const existing = new Set(prev.map((w) => w.ticker.toUpperCase()));
+      const additions: WatchlistEntry[] = [];
+      for (const sym of clean) {
+        if (!existing.has(sym)) {
+          added += 1;
+          additions.push({
+            ticker: sym,
+            addedAt: new Date().toISOString(),
+            alertOnThesisBroken: true,
+            notes: 'Imported via Portfolio Radar',
+          });
+        }
+      }
+      const next = [...additions, ...prev];
+      persist(next);
+      return next;
+    });
+    return added;
+  };
+
+  const updateWatchlistNote = (ticker: string, notes: string) => {
     const sym = ticker.toUpperCase();
     setWatchlist((prev) => {
       const next = prev.map((item) =>
-        item.ticker.toUpperCase() === sym
-          ? { ...item, notes, minConvictionAlert }
-          : item
+        item.ticker.toUpperCase() === sym ? { ...item, notes } : item
       );
-      try {
-        localStorage.setItem(STORAGE_WATCHLIST, JSON.stringify(next));
-      } catch {
-        // ignore
-      }
+      persist(next);
       return next;
     });
   };
-
-  const recordDossierView = (ticker: string) => {
-    if (tier !== 'free') return true;
-    const sym = ticker.toUpperCase();
-    if (viewedTickers.includes(sym)) return true;
-    if (viewedTickers.length >= FREE_DOSSIER_LIMIT) return false;
-    const next = [...viewedTickers, sym];
-    setViewedTickers(next);
-    try {
-      localStorage.setItem(STORAGE_VIEWS, JSON.stringify(next));
-    } catch {
-      // ignore
-    }
-    return true;
-  };
-
-  const isPro = tier === 'pro' || tier === 'institutional';
-  const dossierViewsRemaining = isPro
-    ? 999
-    : Math.max(0, FREE_DOSSIER_LIMIT - viewedTickers.length);
 
   return (
     <ProContext.Provider
       value={{
-        tier,
-        isPro,
-        setTier,
+        entitlement,
+        isPro: entitlement.isPro,
+        authenticated: entitlement.authenticated,
+        signOut,
         watchlist,
         isWatched,
         toggleWatchlist,
+        importTickers,
         updateWatchlistNote,
-        dossierViewsRemaining,
-        recordDossierView,
       }}
     >
       {children}

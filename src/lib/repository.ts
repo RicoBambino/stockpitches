@@ -1,26 +1,43 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  SEED_AUTHORS,
-  SEED_COMPANIES,
-  SEED_ENGINE_RUNS,
-  SEED_PITCHES,
-} from '@/data/seed-data';
-import type { Author, Company, EngineRun, EngineStore, Pitch, ScreenerFilters } from '@/lib/types';
+  VERIFIED_AUTHORS,
+  VERIFIED_COMPANIES,
+  VERIFIED_PITCHES,
+  VERIFIED_THESIS_CLAIMS,
+} from '@/data/verified-seed';
+import type {
+  Author,
+  Company,
+  DailyBar,
+  EngineRun,
+  EngineStore,
+  Pitch,
+  ScreenerFilters,
+  ThesisClaim,
+} from '@/lib/types';
 import { recomputeAllMetrics } from '@/engine/scorer';
+import { buildAlignedBenchmarkSeries } from '@/engine/returns';
 
 const STORE_PATH = path.join(process.cwd(), 'data', 'engine-store.json');
 
 let memoryStore: EngineStore | null = null;
 
 function buildDefaultStore(): EngineStore {
-  const computed = recomputeAllMetrics(SEED_COMPANIES, SEED_AUTHORS, SEED_PITCHES);
+  const computed = recomputeAllMetrics(
+    VERIFIED_COMPANIES,
+    VERIFIED_AUTHORS,
+    VERIFIED_PITCHES,
+    VERIFIED_THESIS_CLAIMS
+  );
   return {
     companies: computed.companies,
     authors: computed.authors,
     pitches: computed.pitches,
-    engineRuns: [...SEED_ENGINE_RUNS],
-    lastUpdatedAt: SEED_ENGINE_RUNS[0]?.completedAt || new Date().toISOString(),
+    claims: VERIFIED_THESIS_CLAIMS,
+    dailyPrices: {},
+    engineRuns: [],
+    lastUpdatedAt: '2026-12-24T00:00:00Z',
   };
 }
 
@@ -31,12 +48,16 @@ export function loadEngineStore(): EngineStore {
       const raw = fs.readFileSync(STORE_PATH, 'utf-8');
       const parsed = JSON.parse(raw) as EngineStore;
       if (parsed?.companies?.length && parsed?.pitches?.length) {
-        memoryStore = parsed;
-        return parsed;
+        memoryStore = {
+          ...parsed,
+          claims: parsed.claims ?? VERIFIED_THESIS_CLAIMS,
+          dailyPrices: parsed.dailyPrices ?? {},
+        };
+        return memoryStore;
       }
     }
   } catch {
-    // Fall back to computed seed store
+    // Fall back to verified seed
   }
   memoryStore = buildDefaultStore();
   return memoryStore;
@@ -51,7 +72,7 @@ export function saveEngineStore(store: EngineStore): void {
     }
     fs.writeFileSync(STORE_PATH, JSON.stringify(store, null, 2), 'utf-8');
   } catch {
-    // Read-only serverless filesystems (like Vercel runtime) keep memoryStore updated cleanly
+    // Serverless read-only fs keeps memoryStore updated
   }
 }
 
@@ -100,7 +121,9 @@ export function getAllCompanies(filters: ScreenerFilters = {}): Company[] {
 
   switch (filters.sort) {
     case 'pitches':
-      list.sort((a, b) => b.pitchCount - a.pitchCount || b.convictionScore - a.convictionScore);
+      list.sort(
+        (a, b) => b.pitchCount - a.pitchCount || b.convictionScore - a.convictionScore
+      );
       break;
     case 'alpha':
       list.sort((a, b) => b.avgAlphaPct - a.avgAlphaPct);
@@ -135,15 +158,60 @@ export function getCompanyBySlugOrTicker(slugOrTicker: string): Company | null {
   );
 }
 
-export function getPitchesForCompany(companyId: string): Pitch[] {
+/**
+ * Returns strictly human-reviewed `published` pitches for public display.
+ */
+export function getAllPitches(): Pitch[] {
   const store = loadEngineStore();
+  const claimsByPitch = new Map<string, ThesisClaim[]>();
+  for (const c of store.claims) {
+    const arr = claimsByPitch.get(c.pitchId) ?? [];
+    arr.push(c);
+    claimsByPitch.set(c.pitchId, arr);
+  }
   return store.pitches
+    .filter((p) => p.status === 'published')
+    .map((p) => ({
+      ...p,
+      claims: (claimsByPitch.get(p.id) ?? []).sort((a, b) => a.claimOrder - b.claimOrder),
+    }));
+}
+
+export function getPendingPitches(): Pitch[] {
+  return loadEngineStore().pitches.filter((p) => p.status === 'pending_review');
+}
+
+export function getPitchesForCompany(companyId: string): Pitch[] {
+  return getAllPitches()
     .filter((p) => p.companyId === companyId)
     .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
 }
 
-export function getAllPitches(): Pitch[] {
-  return loadEngineStore().pitches;
+export function getClaimsForCompany(companyId: string): ThesisClaim[] {
+  return loadEngineStore()
+    .claims.filter((c) => c.companyId === companyId)
+    .sort((a, b) => a.claimOrder - b.claimOrder);
+}
+
+export function getDailyBars(ticker: string): DailyBar[] {
+  return loadEngineStore().dailyPrices[ticker] ?? [];
+}
+
+export function getAlignedCompanyBenchmarkSeries(company: Company) {
+  const pitches = getPitchesForCompany(company.id);
+  const earliestEntry =
+    pitches
+      .map((p) => p.entryTradeDate)
+      .filter((d): d is string => Boolean(d))
+      .sort()[0] ?? null;
+
+  const stockBars = getDailyBars(company.ticker);
+  const benchBars =
+    getDailyBars(company.benchmarkTicker).length > 0
+      ? getDailyBars(company.benchmarkTicker)
+      : getDailyBars('IWM');
+
+  return buildAlignedBenchmarkSeries(earliestEntry, stockBars, benchBars);
 }
 
 export function getAllAuthors(): Author[] {
@@ -152,11 +220,13 @@ export function getAllAuthors(): Author[] {
 
 export function getAuthorBySlug(slug: string): Author | null {
   const normalized = decodeURIComponent(slug).toLowerCase();
-  return loadEngineStore().authors.find((a) => a.slug.toLowerCase() === normalized) ?? null;
+  return (
+    loadEngineStore().authors.find((a) => a.slug.toLowerCase() === normalized) ?? null
+  );
 }
 
 export function getPitchesForAuthor(authorId: string): Pitch[] {
-  return loadEngineStore().pitches.filter((p) => p.authorId === authorId);
+  return getAllPitches().filter((p) => p.authorId === authorId);
 }
 
 export function getEngineRuns(): EngineRun[] {
@@ -165,8 +235,14 @@ export function getEngineRuns(): EngineRun[] {
 
 export function getTaxonomyFacets() {
   const store = loadEngineStore();
-  const countries = new Map<string, { name: string; slug: string; code: string; count: number; pitches: number }>();
-  const sectors = new Map<string, { name: string; slug: string; count: number; pitches: number }>();
+  const countries = new Map<
+    string,
+    { name: string; slug: string; code: string; count: number; pitches: number }
+  >();
+  const sectors = new Map<
+    string,
+    { name: string; slug: string; count: number; pitches: number }
+  >();
   const themes = new Map<string, { slug: string; count: number }>();
 
   for (const co of store.companies) {
@@ -207,14 +283,19 @@ export function getTaxonomyFacets() {
 
 export function getPlatformStats() {
   const store = loadEngineStore();
+  const published = getAllPitches();
   const totalCompanies = store.companies.length;
-  const totalPitches = store.pitches.length;
+  const totalPitches = published.length;
   const totalAuthors = store.authors.length;
+  const totalClaims = store.claims.length;
+  const intactClaims = store.claims.filter(
+    (c) => c.status === 'on_track' || c.status === 'achieved'
+  ).length;
+  const brokenClaims = store.claims.filter((c) => c.status === 'broken').length;
   const avgAlpha =
     totalPitches > 0
-      ? Math.round(
-          (store.pitches.reduce((s, p) => s + p.alphaPct, 0) / totalPitches) * 10
-        ) / 10
+      ? Math.round((published.reduce((s, p) => s + p.alphaPct, 0) / totalPitches) * 10) /
+        10
       : 0;
   const strongConvictionCount = store.companies.filter(
     (c) => c.verdict === 'Strong Conviction'
@@ -224,6 +305,9 @@ export function getPlatformStats() {
     totalCompanies,
     totalPitches,
     totalAuthors,
+    totalClaims,
+    intactClaims,
+    brokenClaims,
     avgAlpha,
     strongConvictionCount,
     lastUpdatedAt: store.lastUpdatedAt,
