@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ExternalLink } from 'lucide-react';
 import { getAllAuthors, getAuthorBySlug, getPitchesForAuthor } from '@/lib/repository';
-import { formatDateShort, formatSignedPct, SITE_URL } from '@/lib/format';
+import { formatDateShort, formatSignedPct, SITE_URL, withReferralUtm } from '@/lib/format';
 
 export function generateStaticParams() {
   return getAllAuthors().map((a) => ({ slug: a.slug }));
@@ -62,7 +62,7 @@ export default async function AuthorDetailPage({
           </div>
           {author.websiteUrl && (
             <a
-              href={author.websiteUrl}
+              href={withReferralUtm(author.websiteUrl)}
               target="_blank"
               rel="noopener noreferrer"
               className="btn btn-secondary"
@@ -146,7 +146,7 @@ export default async function AuthorDetailPage({
                   {formatSignedPct(pitch.alphaPct)} α
                 </span>
                 <a
-                  href={pitch.canonicalUrl}
+                  href={withReferralUtm(pitch.canonicalUrl)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn btn-ghost btn-sm"
@@ -162,6 +162,29 @@ export default async function AuthorDetailPage({
           </article>
         ))}
       </section>
+
+      <div
+        className="panel-light"
+        style={{
+          marginTop: 20,
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: 12,
+          fontSize: 13,
+          color: 'var(--text-secondary)',
+        }}
+      >
+        <span>
+          <strong>Are you {author.name} ({author.firm})?</strong> StockPitches.com is an independent
+          research index sending referral traffic to your publication. Claim this profile, update
+          attribution, or request removal within 24 hours.
+        </span>
+        <Link href="/terms#author-removal" className="btn btn-secondary btn-sm">
+          Claim Profile or Request Removal
+        </Link>
+      </div>
     </div>
   );
 }

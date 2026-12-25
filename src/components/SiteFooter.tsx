@@ -66,6 +66,7 @@ export function SiteFooter() {
               <li><Link href="/methodology">Return &amp; Thesis Methodology</Link></li>
               <li><Link href="/corrections">Public Corrections Log</Link></li>
               <li><Link href="/disclaimer">Financial Research Disclaimer</Link></li>
+              <li><Link href="/terms#author-removal">Author Claim &amp; Removal / DMCA</Link></li>
               <li><Link href="/terms">Terms of Service</Link></li>
               <li><Link href="/privacy">Privacy Policy</Link></li>
             </ul>

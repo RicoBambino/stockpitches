@@ -11,6 +11,31 @@ export function slugify(input: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
+/**
+ * Appends `utm_source=stockpitches.com&utm_medium=referral` to outbound publisher
+ * and author links so Substack/blog writers see free referral traffic in their analytics.
+ * Leaves SEC EDGAR and internal links untouched.
+ */
+export function withReferralUtm(rawUrl: string): string {
+  if (!rawUrl || !rawUrl.startsWith('http')) return rawUrl;
+  try {
+    const parsed = new URL(rawUrl);
+    const host = parsed.hostname.toLowerCase();
+    if (host.endsWith('sec.gov') || host.endsWith('stockpitches.com')) {
+      return rawUrl;
+    }
+    if (!parsed.searchParams.has('utm_source')) {
+      parsed.searchParams.set('utm_source', 'stockpitches.com');
+    }
+    if (!parsed.searchParams.has('utm_medium')) {
+      parsed.searchParams.set('utm_medium', 'referral');
+    }
+    return parsed.toString();
+  } catch {
+    return rawUrl;
+  }
+}
+
 export function formatCurrency(
   value: number,
   currency: string = 'USD',

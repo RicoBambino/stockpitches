@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-25T17:22:57.984Z",
+  "generatedAt": "2026-12-25T17:38:54.256Z",
   "pocCostUsdPerMonth": 0,
-  "totalCompanies": 30,
-  "totalPublishedPitches": 26,
-  "totalPendingReviewPitches": 6,
+  "totalCompanies": 61,
+  "totalPublishedPitches": 65,
+  "totalPendingReviewPitches": 4,
   "totalPaywalledPitchesFlagged": 5,
-  "totalForm4Trades": 111,
+  "totalForm4Trades": 158,
   "feedsTelemetry": [
     {
       "feedId": "feed-yavb",
@@ -24,7 +24,7 @@
       "paywallTier": "freemium",
       "httpStatus": 200,
       "postsScanned": 20,
-      "pitchesMatched": 5,
+      "pitchesMatched": 3,
       "paywalledPostsFlagged": 0
     },
     {
@@ -34,7 +34,7 @@
       "paywallTier": "free",
       "httpStatus": 200,
       "postsScanned": 25,
-      "pitchesMatched": 5,
+      "pitchesMatched": 3,
       "paywalledPostsFlagged": 0
     },
     {
@@ -45,7 +45,7 @@
       "httpStatus": 200,
       "postsScanned": 20,
       "pitchesMatched": 3,
-      "paywalledPostsFlagged": 19
+      "paywalledPostsFlagged": 14
     },
     {
       "feedId": "feed-fuzzy-panda",
@@ -54,7 +54,7 @@
       "paywallTier": "free",
       "httpStatus": 200,
       "postsScanned": 10,
-      "pitchesMatched": 5,
+      "pitchesMatched": 3,
       "paywalledPostsFlagged": 0
     },
     {
@@ -185,6 +185,327 @@
       "httpStatus": 200,
       "postsScanned": 20,
       "pitchesMatched": 0,
+      "paywalledPostsFlagged": 0
+    },
+    {
+      "feedId": "feed-idea-brunch",
+      "authorFirm": "Sunday's Idea Brunch",
+      "rssUrl": "https://www.readideabrunch.com/feed",
+      "paywallTier": "freemium",
+      "httpStatus": 200,
+      "postsScanned": 20,
+      "pitchesMatched": 1,
+      "paywalledPostsFlagged": 0
+    },
+    {
+      "feedId": "feed-stock-spinoff-investing",
+      "authorFirm": "Stock Spinoff Investing",
+      "rssUrl": "https://www.stockspinoffinvesting.com/feed",
+      "paywallTier": "freemium",
+      "httpStatus": 200,
+      "postsScanned": 30,
+      "pitchesMatched": 3,
+      "paywalledPostsFlagged": 0
+    },
+    {
+      "feedId": "feed-triple-s",
+      "authorFirm": "Triple S Special Situations",
+      "rssUrl": "https://triplesinvesting.substack.com/feed",
+      "paywallTier": "free",
+      "httpStatus": 200,
+      "postsScanned": 20,
+      "pitchesMatched": 3,
+      "paywalledPostsFlagged": 0
+    },
+    {
+      "feedId": "feed-mikro-kap",
+      "authorFirm": "The Mikro Kap",
+      "rssUrl": "https://www.mikro-kap.com/feed/",
+      "paywallTier": "free",
+      "httpStatus": 200,
+      "postsScanned": 20,
+      "pitchesMatched": 0,
+      "paywalledPostsFlagged": 0
+    },
+    {
+      "feedId": "feed-hidden-gems-investing",
+      "authorFirm": "Hidden Gems Investing",
+      "rssUrl": "https://www.hiddengemsinvesting.com/feed",
+      "paywallTier": "freemium",
+      "httpStatus": 200,
+      "postsScanned": 20,
+      "pitchesMatched": 3,
+      "paywalledPostsFlagged": 0
+    },
+    {
+      "feedId": "feed-value-punks",
+      "authorFirm": "Value Punks",
+      "rssUrl": "https://valuepunks.substack.com/feed",
+      "paywallTier": "freemium",
+      "httpStatus": 200,
+      "postsScanned": 20,
+      "pitchesMatched": 3,
+      "paywalledPostsFlagged": 0
+    },
+    {
+      "feedId": "feed-sleep-well-investments",
+      "authorFirm": "Sleep Well Investments",
+      "rssUrl": "https://www.sleepwellinvestments.com/feed",
+      "paywallTier": "freemium",
+      "httpStatus": 200,
+      "postsScanned": 20,
+      "pitchesMatched": 3,
+      "paywalledPostsFlagged": 0
+    },
+    {
+      "feedId": "feed-elevator-pitches",
+      "authorFirm": "Elevator Pitches",
+      "rssUrl": "https://elevatorpitches.substack.com/feed",
+      "paywallTier": "freemium",
+      "httpStatus": 200,
+      "postsScanned": 20,
+      "pitchesMatched": 0,
+      "paywalledPostsFlagged": 0
+    },
+    {
+      "feedId": "feed-mr-market-miscalculates",
+      "authorFirm": "Mr Market Miscalculates",
+      "rssUrl": "https://mrmarketmiscalculates.substack.com/feed",
+      "paywallTier": "free",
+      "httpStatus": 200,
+      "postsScanned": 20,
+      "pitchesMatched": 0,
+      "paywalledPostsFlagged": 0
+    },
+    {
+      "feedId": "feed-one-foot-hurdle",
+      "authorFirm": "One Foot Hurdle",
+      "rssUrl": "https://1foothurdle.substack.com/feed",
+      "paywallTier": "free",
+      "httpStatus": 200,
+      "postsScanned": 11,
+      "pitchesMatched": 0,
+      "paywalledPostsFlagged": 0
+    },
+    {
+      "feedId": "feed-value-degen",
+      "authorFirm": "Value Degen's Substack",
+      "rssUrl": "https://unemployedvaluedegen.substack.com/feed",
+      "paywallTier": "freemium",
+      "httpStatus": 200,
+      "postsScanned": 20,
+      "pitchesMatched": 3,
+      "paywalledPostsFlagged": 0
+    },
+    {
+      "feedId": "feed-herb-greenberg",
+      "authorFirm": "Herb Greenberg | On the Street",
+      "rssUrl": "https://www.herbgreenberg.com/feed",
+      "paywallTier": "freemium",
+      "httpStatus": 200,
+      "postsScanned": 20,
+      "pitchesMatched": 0,
+      "paywalledPostsFlagged": 1
+    },
+    {
+      "feedId": "feed-petition",
+      "authorFirm": "PETITION",
+      "rssUrl": "https://www.petition11.com/feed",
+      "paywallTier": "freemium",
+      "httpStatus": 200,
+      "postsScanned": 20,
+      "pitchesMatched": 3,
+      "paywalledPostsFlagged": 0
+    },
+    {
+      "feedId": "feed-accrued-interest",
+      "authorFirm": "Accrued Interest",
+      "rssUrl": "https://www.accruedint.com/feed",
+      "paywallTier": "freemium",
+      "httpStatus": 200,
+      "postsScanned": 20,
+      "pitchesMatched": 3,
+      "paywalledPostsFlagged": 0
+    },
+    {
+      "feedId": "feed-intrinsic-investing",
+      "authorFirm": "Intrinsic Investing",
+      "rssUrl": "https://www.intrinsicinvesting.com/feed",
+      "paywallTier": "free",
+      "httpStatus": 403,
+      "postsScanned": 0,
+      "pitchesMatched": 0,
+      "paywalledPostsFlagged": 0,
+      "error": "HTTP 403"
+    },
+    {
+      "feedId": "feed-deep-fundamental",
+      "authorFirm": "Deep Fundamental Research",
+      "rssUrl": "https://deepfundamental.substack.com/feed",
+      "paywallTier": "free",
+      "httpStatus": 200,
+      "postsScanned": 9,
+      "pitchesMatched": 2,
+      "paywalledPostsFlagged": 0
+    },
+    {
+      "feedId": "feed-kontra-investments",
+      "authorFirm": "Kontra Investments",
+      "rssUrl": "https://kontrainvest.substack.com/feed",
+      "paywallTier": "free",
+      "httpStatus": 200,
+      "postsScanned": 20,
+      "pitchesMatched": 3,
+      "paywalledPostsFlagged": 0
+    },
+    {
+      "feedId": "feed-unlearning-cfa",
+      "authorFirm": "UnlearningCFA",
+      "rssUrl": "https://unlearningcfa.substack.com/feed",
+      "paywallTier": "free",
+      "httpStatus": 200,
+      "postsScanned": 20,
+      "pitchesMatched": 3,
+      "paywalledPostsFlagged": 0
+    },
+    {
+      "feedId": "feed-philosopher-investor",
+      "authorFirm": "The Philosopher Investor",
+      "rssUrl": "https://philosopherinvestor.substack.com/feed",
+      "paywallTier": "free",
+      "httpStatus": 200,
+      "postsScanned": 20,
+      "pitchesMatched": 3,
+      "paywalledPostsFlagged": 0
+    },
+    {
+      "feedId": "feed-consolidated-rock",
+      "authorFirm": "Consolidated Rock",
+      "rssUrl": "https://www.consolidatedrock.com/feed",
+      "paywallTier": "freemium",
+      "httpStatus": 200,
+      "postsScanned": 20,
+      "pitchesMatched": 0,
+      "paywalledPostsFlagged": 2
+    },
+    {
+      "feedId": "feed-koneko-research",
+      "authorFirm": "Koneko Research",
+      "rssUrl": "https://www.konekoresearch.com/feed",
+      "paywallTier": "free",
+      "httpStatus": 200,
+      "postsScanned": 20,
+      "pitchesMatched": 0,
+      "paywalledPostsFlagged": 0
+    },
+    {
+      "feedId": "feed-wolf-of-harcourt",
+      "authorFirm": "The Wolf of Harcourt Street",
+      "rssUrl": "https://www.thewolfofharcourtstreet.com/feed",
+      "paywallTier": "free",
+      "httpStatus": 200,
+      "postsScanned": 20,
+      "pitchesMatched": 3,
+      "paywalledPostsFlagged": 0
+    },
+    {
+      "feedId": "feed-undiscovered-compounders",
+      "authorFirm": "Undiscovered Compounders",
+      "rssUrl": "https://www.undiscoveredcompounders.com/feed",
+      "paywallTier": "freemium",
+      "httpStatus": 200,
+      "postsScanned": 20,
+      "pitchesMatched": 0,
+      "paywalledPostsFlagged": 1
+    },
+    {
+      "feedId": "feed-kairos-research",
+      "authorFirm": "Kairos Research",
+      "rssUrl": "https://kairosresearch.substack.com/feed",
+      "paywallTier": "free",
+      "httpStatus": 200,
+      "postsScanned": 20,
+      "pitchesMatched": 1,
+      "paywalledPostsFlagged": 0
+    },
+    {
+      "feedId": "feed-pound-the-rock",
+      "authorFirm": "Pound the Rock Investing",
+      "rssUrl": "https://poundtherockinvesting.substack.com/feed",
+      "paywallTier": "free",
+      "httpStatus": 200,
+      "postsScanned": 20,
+      "pitchesMatched": 3,
+      "paywalledPostsFlagged": 0
+    },
+    {
+      "feedId": "feed-base-hit-investing",
+      "authorFirm": "Base Hit Investing",
+      "rssUrl": "https://basehitinvesting.substack.com/feed",
+      "paywallTier": "free",
+      "httpStatus": 200,
+      "postsScanned": 20,
+      "pitchesMatched": 2,
+      "paywalledPostsFlagged": 0
+    },
+    {
+      "feedId": "feed-beating-the-tide",
+      "authorFirm": "Beating The Tide",
+      "rssUrl": "https://www.beatingthetide.com/feed",
+      "paywallTier": "freemium",
+      "httpStatus": 200,
+      "postsScanned": 20,
+      "pitchesMatched": 1,
+      "paywalledPostsFlagged": 5
+    },
+    {
+      "feedId": "feed-eagle-point-capital",
+      "authorFirm": "Eagle Point Capital",
+      "rssUrl": "https://eaglepointcapital.substack.com/feed",
+      "paywallTier": "free",
+      "httpStatus": 200,
+      "postsScanned": 20,
+      "pitchesMatched": 1,
+      "paywalledPostsFlagged": 0
+    },
+    {
+      "feedId": "feed-eloy-fernandez",
+      "authorFirm": "Eloy Fernández Deep Research",
+      "rssUrl": "https://eloyfernandez.substack.com/feed",
+      "paywallTier": "free",
+      "httpStatus": 200,
+      "postsScanned": 20,
+      "pitchesMatched": 0,
+      "paywalledPostsFlagged": 0
+    },
+    {
+      "feedId": "feed-market-sentiment",
+      "authorFirm": "Market Sentiment",
+      "rssUrl": "https://www.marketsentiment.co/feed",
+      "paywallTier": "freemium",
+      "httpStatus": 200,
+      "postsScanned": 20,
+      "pitchesMatched": 3,
+      "paywalledPostsFlagged": 0
+    },
+    {
+      "feedId": "feed-hard-assets",
+      "authorFirm": "Hard Assets - Inflation Hedge",
+      "rssUrl": "https://hardassetmemo.substack.com/feed",
+      "paywallTier": "freemium",
+      "httpStatus": 200,
+      "postsScanned": 20,
+      "pitchesMatched": 1,
+      "paywalledPostsFlagged": 0
+    },
+    {
+      "feedId": "feed-from-100k-to-1m",
+      "authorFirm": "From $100K to $1M",
+      "rssUrl": "https://www.from100kto1m.com/feed",
+      "paywallTier": "free",
+      "httpStatus": 200,
+      "postsScanned": 20,
+      "pitchesMatched": 3,
       "paywalledPostsFlagged": 0
     }
   ],

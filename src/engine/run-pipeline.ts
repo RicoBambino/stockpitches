@@ -115,19 +115,19 @@ export async function runAutonomousEngine(
   const logs: string[] = [];
 
   try {
-    // 1. Harvest all 18 verified public RSS/Atom feeds against the 10,000+ SEC EDGAR issuer universe
+    // 1. Harvest all 50 verified public RSS/Atom feeds against the 10,000+ SEC EDGAR issuer universe
     const rssResult = await ingestPublicRssFeeds(
       store.companies,
       existingUrls,
       store.authors,
-      { maxNewPerFeed: 5, maxNewCompaniesTotal: 35 }
+      { maxNewPerFeed: 3, maxNewCompaniesTotal: 55 }
     );
     logs.push(...rssResult.logs);
 
     const candidateCompanies = [...store.companies, ...rssResult.newCompanies];
     const candidateAuthors = [...store.authors, ...rssResult.newAuthors];
 
-    // 2. Fetch TRUE 2Y daily OHLCV bars for all tracked + newly harvested tickers + 6 core benchmarks
+    // 2. Fetch TRUE daily OHLCV bars (latest ~275 trading days = 1Y+) for all tracked + newly harvested tickers + 6 core benchmarks
     const provider = getActiveMarketProvider();
     const fromDate = new Date(Date.now() - 400 * 86_400_000).toISOString().slice(0, 10);
     const dailyPrices: Record<string, DailyBar[]> = { ...store.dailyPrices };
@@ -138,15 +138,15 @@ export async function runAutonomousEngine(
     );
     let pricesUpdated = 0;
 
-    await runInBatches(tickersToFetch, 8, 120, async (ticker) => {
+    await runInBatches(tickersToFetch, 8, 100, async (ticker) => {
       const bars = await provider.fetchDailyHistory(ticker, fromDate);
       if (bars.length >= 2) {
-        dailyPrices[ticker] = bars;
+        dailyPrices[ticker] = bars.slice(-275);
         pricesUpdated += 1;
       }
     });
     logs.push(
-      `Market Data [${provider.name}]: refreshed 2Y daily OHLCV for ${pricesUpdated}/${tickersToFetch.length} symbols (incl. ${coreBenchmarkTickers.join(', ')})`
+      `Market Data [${provider.name}]: refreshed 1Y+ daily OHLCV for ${pricesUpdated}/${tickersToFetch.length} symbols (incl. ${coreBenchmarkTickers.join(', ')})`
     );
 
     // Filter out any newly discovered company that failed to resolve valid market price history

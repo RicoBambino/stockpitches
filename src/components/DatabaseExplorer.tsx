@@ -19,6 +19,7 @@ import {
   formatMarketCap,
   formatSignedPct,
   THEME_DESCRIPTIONS,
+  withReferralUtm,
 } from '@/lib/format';
 import { usePro } from '@/context/ProContext';
 import { Sparkline } from '@/components/Sparkline';
@@ -454,7 +455,7 @@ export function DatabaseExplorer({
                                     {formatSignedPct(pitch.alphaPct)} α
                                   </span>
                                   <a
-                                    href={pitch.canonicalUrl}
+                                    href={withReferralUtm(pitch.canonicalUrl)}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="btn btn-ghost btn-sm"

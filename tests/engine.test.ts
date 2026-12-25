@@ -346,4 +346,14 @@ describe('SEC universe ticker extractor (harvester safety)', () => {
       extractIssuerFromPost('What Could (BE) Next For Small Caps?', '', miniUniverse)
     ).toBeNull();
   });
+
+  it('appends utm_source=stockpitches.com to publisher URLs while leaving sec.gov untouched', async () => {
+    const { withReferralUtm } = await import('@/lib/format');
+    expect(withReferralUtm('https://www.yetanothervalueblog.com/p/tpb')).toBe(
+      'https://www.yetanothervalueblog.com/p/tpb?utm_source=stockpitches.com&utm_medium=referral'
+    );
+    expect(withReferralUtm('https://www.sec.gov/Archives/edgar/data/1290677/doc.htm')).toBe(
+      'https://www.sec.gov/Archives/edgar/data/1290677/doc.htm'
+    );
+  });
 });

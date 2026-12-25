@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import type { ClaimStatus, Company, DailyBar, InsiderTrade, Pitch, ThesisClaim } from '@/lib/types';
 import type { DossierAccessState } from '@/lib/meter';
-import { formatCurrency, formatDateShort, formatSignedPct } from '@/lib/format';
+import { formatCurrency, formatDateShort, formatSignedPct, withReferralUtm } from '@/lib/format';
 import { usePro } from '@/context/ProContext';
 import { BenchmarkChart } from '@/components/Sparkline';
 
@@ -647,12 +647,13 @@ export function StockDossierClient({
                     </div>
                   </div>
                   <a
-                    href={pitch.canonicalUrl}
+                    href={withReferralUtm(pitch.canonicalUrl)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="btn btn-secondary btn-sm"
                   >
-                    Verified Source <ExternalLink size={13} />
+                    {pitch.isPaywalledSource ? 'Read on Publisher' : 'Verified Source'}{' '}
+                    <ExternalLink size={13} />
                   </a>
                 </div>
 

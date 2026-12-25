@@ -28,9 +28,23 @@ export default function TermsPage() {
         </p>
         <h2>3. Attribution &amp; Third-Party Links</h2>
         <p style={{ color: 'var(--text-secondary)' }}>
-          StockPitches.com links directly to third-party publishers and displays only brief
-          identifying excerpts and factual metadata. All copyrights in original articles remain
-          with their respective authors and publishers.
+          StockPitches.com operates as an independent financial research index and performance
+          tracker. We link directly to third-party publishers (with referral attribution parameters)
+          and display only factual metadata, public-domain SEC filing data, and brief identifying
+          excerpts. We never bypass paywalls or republish full third-party articles. All copyrights
+          in original articles remain solely with their respective authors and publishers, and
+          listing on StockPitches.com does not imply endorsement or affiliation.
+        </p>
+        <h2 id="author-removal">4. Author Profile Claims &amp; 24-Hour Removal / DMCA Policy</h2>
+        <p style={{ color: 'var(--text-secondary)' }}>
+          Are you a newsletter author, fund manager, or publisher listed on StockPitches.com? You
+          can claim your profile, update attribution details, or request immediate removal of your
+          publication&apos;s excerpts and RSS feed at any time by emailing{' '}
+          <a href="mailto:editorial@stockpitches.com" className="section-link">
+            editorial@stockpitches.com
+          </a>{' '}
+          with the subject line <code>Author Removal / DMCA</code> and the relevant URL(s). We
+          honor verified author opt-out and DMCA takedown requests within <strong>24 hours</strong>.
         </p>
       </div>
     </div>
