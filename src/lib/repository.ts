@@ -163,18 +163,7 @@ export function getCompanyBySlugOrTicker(slugOrTicker: string): Company | null {
  */
 export function getAllPitches(): Pitch[] {
   const store = loadEngineStore();
-  const claimsByPitch = new Map<string, ThesisClaim[]>();
-  for (const c of store.claims) {
-    const arr = claimsByPitch.get(c.pitchId) ?? [];
-    arr.push(c);
-    claimsByPitch.set(c.pitchId, arr);
-  }
-  return store.pitches
-    .filter((p) => p.status === 'published')
-    .map((p) => ({
-      ...p,
-      claims: (claimsByPitch.get(p.id) ?? []).sort((a, b) => a.claimOrder - b.claimOrder),
-    }));
+  return store.pitches.filter((p) => p.status === 'published');
 }
 
 export function getPendingPitches(): Pitch[] {
