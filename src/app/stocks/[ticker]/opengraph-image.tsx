@@ -65,9 +65,15 @@ export default async function StockOpenGraphImage({
             fontSize: 28,
           }}
         >
-          <div>Last Close: {price}</div>
-          <div style={{ color: (co?.avgAlphaPct ?? 0) >= 0 ? '#34d399' : '#fb7185', fontWeight: 700 }}>
-            Alpha vs. {bench}: {alpha}
+          <div style={{ display: 'flex' }}>{`Last Close: ${price || 'N/A'}`}</div>
+          <div
+            style={{
+              display: 'flex',
+              color: (co?.avgAlphaPct ?? 0) >= 0 ? '#34d399' : '#fb7185',
+              fontWeight: 700,
+            }}
+          >
+            {`Alpha vs. ${bench}: ${alpha}`}
           </div>
         </div>
       </div>
