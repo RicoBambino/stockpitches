@@ -81,14 +81,14 @@ export function PricingCards() {
       >
         <div>
           <span className="pill pill-emerald" style={{ marginBottom: 6 }}>
-            Founding Member Rate · First 100 Subscribers
+            Founding Reader Pass · First 100 Members
           </span>
           <div style={{ fontSize: 18, fontWeight: 700, color: '#ffffff' }}>
-            Lock in StockPitches Pro for $129/year ($10.75/mo — locked for life)
+            Lock in Unlimited Access for $39/year ($3.25/mo — locked for life)
           </div>
           <div style={{ fontSize: 13.5, color: '#94a3b8' }}>
-            Full Living Thesis claim tracking, &ldquo;Thesis Broken&rdquo; SEC filing alerts,
-            Portfolio Radar, CSV exports, and Pro API access.
+            Unlimited Decision Dossiers, full SEC XBRL Living Thesis scorecards, Form 4 insider
+            buy/sell radar, Thesis Broken alerts, and Pro API access.
           </div>
         </div>
         <button
@@ -101,8 +101,8 @@ export function PricingCards() {
           {loadingPlan === 'founding'
             ? 'Opening Checkout…'
             : authenticated
-              ? 'Claim Founding Rate — $129/yr'
-              : 'Sign In to Claim $129/yr'}
+              ? 'Claim Founding Pass — $39/yr'
+              : 'Sign In to Claim $39/yr'}
         </button>
       </div>
 
@@ -114,14 +114,14 @@ export function PricingCards() {
             className={`billing-toggle-btn ${!annual ? 'billing-toggle-btn-active' : ''}`}
             onClick={() => setAnnual(false)}
           >
-            Monthly ($19/mo)
+            Monthly ($7/mo)
           </button>
           <button
             type="button"
             className={`billing-toggle-btn ${annual ? 'billing-toggle-btn-active' : ''}`}
             onClick={() => setAnnual(true)}
           >
-            Annual ($179/yr · Save 21%)
+            Annual ($59/yr · Save 30%)
           </button>
         </div>
       </div>
@@ -147,7 +147,7 @@ export function PricingCards() {
         {/* Free Tier */}
         <div className="pricing-card">
           <div>
-            <div style={{ fontWeight: 700, fontSize: 16 }}>Free Directory</div>
+            <div style={{ fontWeight: 700, fontSize: 16 }}>Free Reader</div>
             <div className="pricing-price">
               $0
               <span style={{ fontSize: 15, fontFamily: 'var(--font-sans)', color: 'var(--text-muted)' }}>
@@ -155,14 +155,14 @@ export function PricingCards() {
               </span>
             </div>
             <p style={{ fontSize: 13.5, color: 'var(--text-secondary)', margin: 0 }}>
-              Verified small- and mid-cap stock pitch search &amp; transparent performance tracking.
+              Try full Decision Dossiers before paying a cent — no credit card required.
             </p>
             <ul className="pricing-features">
               {[
-                'Search every human-verified stock pitch & verbatim excerpt',
-                'Direct attribution links to original public sources',
+                '2 full Showcase Dossiers always open (TPB & SNDA)',
+                '2 free metered dossier unlocks every 30 days on any stock',
+                'Full pitch directory search & verbatim source excerpts',
                 'Next-trading-day open returns vs. real IWM / SPY benchmarks',
-                'Preview Claim #1 on every Living Thesis tracker',
                 'Visible losing pitches & author sample-size transparency',
                 'Free Weekly "Thesis Check" email digest (double opt-in)',
               ].map((feat) => (
@@ -173,33 +173,33 @@ export function PricingCards() {
               ))}
             </ul>
           </div>
-          <Link href="/" className="btn btn-secondary" style={{ width: '100%' }}>
-            Browse Free Directory
+          <Link href="/stocks/tpb" className="btn btn-secondary" style={{ width: '100%' }}>
+            Read Full TPB Showcase Free
           </Link>
         </div>
 
-        {/* Pro Tier */}
+        {/* Reader Pass (Pro) Tier */}
         <div className="pricing-card pricing-card-featured">
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontWeight: 700, fontSize: 16 }}>StockPitches Pro</span>
-              <span className="pill pill-emerald">Living Thesis Edge</span>
+              <span style={{ fontWeight: 700, fontSize: 16 }}>Reader Pass (Pro)</span>
+              <span className="pill pill-emerald">Less Than One Coffee</span>
             </div>
             <div className="pricing-price" style={{ color: '#ffffff' }}>
-              {annual ? '$179' : '$19'}
+              {annual ? '$59' : '$7'}
               <span style={{ fontSize: 15, fontFamily: 'var(--font-sans)', color: '#94a3b8' }}>
-                {annual ? ' / year ($14.92/mo)' : ' / month'}
+                {annual ? ' / year ($4.92/mo)' : ' / month'}
               </span>
             </div>
             <p style={{ fontSize: 13.5, color: '#cbd5e1', margin: 0 }}>
-              Built for active fundamental investors who want to know when a pitch&apos;s thesis breaks.
+              Unlimited access to every verified Decision Dossier, SEC filing check, and insider signal.
             </p>
             <ul className="pricing-features" style={{ color: '#e2e8f0' }}>
               {[
-                'Full Living Thesis Tracker (all 3–5 SEC XBRL-checked claims)',
-                'Instant "Thesis Broken" & Watchlist pitch email alerts',
-                'Full "What Changed Since Pitch Open" fundamental diffs',
-                'Portfolio CSV / Ticker Import Radar',
+                'Unlimited Decision Dossiers & all 3–5 SEC XBRL thesis claims',
+                'Full SEC Form 4 open-market insider buy & sell tracker',
+                'Complete SEC valuation ratios (P/E, EV/EBITDA, P/NAV, FCF Yield)',
+                'Instant "Thesis Broken" & Watchlist email alerts',
                 'Unlimited Living Theses Leaderboard & 1-click CSV exports',
                 'Authenticated Pro JSON API & AI-agent key access included',
               ].map((feat) => (
@@ -234,7 +234,7 @@ export function PricingCards() {
               {loadingPlan === 'pro'
                 ? 'Opening Checkout…'
                 : authenticated
-                  ? `Start Pro — ${annual ? '$179/yr' : '$19/mo'}`
+                  ? `Start Reader Pass — ${annual ? '$59/yr' : '$7/mo'}`
                   : 'Sign In to Subscribe'}
             </button>
           )}

@@ -113,7 +113,7 @@ export function SiteHeader({ topMovers }: { topMovers: Company[] }) {
             ) : (
               <Link href="/pricing" className="btn btn-primary btn-sm">
                 <Sparkles size={14} />
-                Pro — $19/mo
+                Reader Pass — $7/mo
               </Link>
             )}
           </div>

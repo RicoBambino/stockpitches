@@ -469,15 +469,44 @@ export function DatabaseExplorer({
 
                           <div className="expanded-footer">
                             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                              <span className="pill pill-outline mono">
-                                EV/EBITDA {co.evEbitda ? `${co.evEbitda}x` : 'N/A'}
-                              </span>
-                              <span className="pill pill-outline mono">
-                                ROIC {co.roicPct ? `${co.roicPct}%` : 'N/A'}
-                              </span>
-                              <span className="pill pill-outline mono">
-                                FCF Yield {co.fcfYieldPct ? `${co.fcfYieldPct}%` : 'N/A'}
-                              </span>
+                              {co.industry.toLowerCase().includes('bdc') ? (
+                                <>
+                                  {co.priceToBook !== null && co.priceToBook !== undefined && (
+                                    <span className="pill pill-outline mono">
+                                      P/NAV {co.priceToBook.toFixed(2)}x
+                                    </span>
+                                  )}
+                                  {co.peRatio !== null && (
+                                    <span className="pill pill-outline mono">
+                                      P/E {co.peRatio.toFixed(1)}x
+                                    </span>
+                                  )}
+                                </>
+                              ) : (
+                                <>
+                                  {co.evEbitda !== null && (
+                                    <span className="pill pill-outline mono">
+                                      EV/EBITDA {co.evEbitda.toFixed(1)}x
+                                    </span>
+                                  )}
+                                  {co.peRatio !== null && (
+                                    <span className="pill pill-outline mono">
+                                      P/E {co.peRatio.toFixed(1)}x
+                                    </span>
+                                  )}
+                                  {co.fcfYieldPct !== null && (
+                                    <span className="pill pill-outline mono">
+                                      FCF Yield {co.fcfYieldPct.toFixed(1)}%
+                                    </span>
+                                  )}
+                                </>
+                              )}
+                              {(co.insiderTradeCount ?? 0) > 0 && (
+                                <span className="pill pill-emerald mono">
+                                  {co.insiderTradeCount} Form 4 Insider{' '}
+                                  {co.insiderTradeCount === 1 ? 'Filing' : 'Filings'}
+                                </span>
+                              )}
                             </div>
 
                             <div style={{ display: 'flex', gap: 8 }}>

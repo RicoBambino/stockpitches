@@ -21,10 +21,10 @@ export default function TermsPage() {
         </p>
         <h2>2. Subscriptions, Renewals &amp; Cancellation</h2>
         <p style={{ color: 'var(--text-secondary)' }}>
-          Paid Pro memberships are billed monthly ($19/mo) or annually ($179/yr, or $129/yr for
-          Founding Members) via Stripe. You may cancel or modify your subscription at any time
-          through the Stripe Billing Portal on the Pricing page; access continues through the end
-          of your paid billing period.
+          Paid Reader Pass (Pro) memberships are billed monthly ($7/mo) or annually ($59/yr, or
+          $39/yr for Founding Members) via Stripe. You may cancel or modify your subscription at
+          any time through the Stripe Billing Portal on the Pricing page; access continues through
+          the end of your paid billing period.
         </p>
         <h2>3. Attribution &amp; Third-Party Links</h2>
         <p style={{ color: 'var(--text-secondary)' }}>

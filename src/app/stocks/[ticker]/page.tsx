@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { cookies } from 'next/headers';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -10,6 +11,11 @@ import {
   getPitchesForCompany,
 } from '@/lib/repository';
 import { getServerEntitlement } from '@/lib/auth';
+import {
+  evaluateDossierAccess,
+  METER_COOKIE_NAME,
+  verifyMeterCookie,
+} from '@/lib/meter';
 import {
   formatCurrency,
   formatMarketCap,
@@ -32,8 +38,8 @@ export async function generateMetadata({
   const company = getCompanyBySlugOrTicker(ticker);
   if (!company) return { title: 'Stock Not Found' };
 
-  const title = `${company.name} (${company.ticker}) Stock Pitches & Living Thesis Tracker`;
-  const description = `Verified public stock pitches on ${company.name} (${company.ticker}), next-day-open return vs. ${company.benchmarkTicker}, and live SEC EDGAR XBRL thesis tracking.`;
+  const title = `${company.name} (${company.ticker}) Stock Pitch, Living Thesis & SEC Form 4 Radar`;
+  const description = `Verified public stock pitch on ${company.name} (${company.ticker}), next-day-open return vs. ${company.benchmarkTicker}, SEC XBRL valuation ratios, Form 4 insider buys/sells, and Living Thesis check.`;
 
   return {
     title,
@@ -43,28 +49,42 @@ export async function generateMetadata({
   };
 }
 
-async function GatedStockDossierSection({
-  companyId,
-}: {
-  companyId: string;
-}) {
+async function GatedStockDossierSection({ companyId }: { companyId: string }) {
   const company = getCompanyBySlugOrTicker(companyId);
   if (!company) return null;
 
-  const entitlement = await getServerEntitlement();
+  const [entitlement, cookieStore] = await Promise.all([
+    getServerEntitlement(),
+    cookies(),
+  ]);
+  const unlockedSlugs = verifyMeterCookie(cookieStore.get(METER_COOKIE_NAME)?.value);
+  const access = evaluateDossierAccess({
+    isPro: entitlement.isPro,
+    slug: company.slug,
+    unlockedSlugs,
+  });
+
   const pitches = getPitchesForCompany(company.id);
   const allClaims = getClaimsForCompany(company.id);
+  const allInsiderTrades = company.insiderTrades ?? [];
   const benchmarkSeries = getAlignedCompanyBenchmarkSeries(company);
-  // STRICT SERVER-SIDE GATING: Free users only receive Claim #1; Claims #2+ are never serialized to client
-  const visibleClaims = entitlement.isPro ? allClaims : allClaims.slice(0, 1);
+
+  // STRICT SERVER-SIDE REDACTION: Never serialize locked claims or Form 4 rows to client
+  const visibleClaims = access.hasFullAccess ? allClaims : allClaims.slice(0, 1);
+  const visibleInsiders = access.hasFullAccess ? allInsiderTrades : [];
+  const safeCompany = access.hasFullAccess
+    ? company
+    : { ...company, insiderTrades: undefined };
 
   return (
     <StockDossierClient
-      company={company}
+      company={safeCompany}
       pitches={pitches}
       claims={visibleClaims}
       totalClaimsCount={allClaims.length}
-      isProServer={entitlement.isPro}
+      insiderTrades={visibleInsiders}
+      totalInsiderTradesCount={allInsiderTrades.length}
+      accessState={access}
       benchmarkSeries={benchmarkSeries}
     />
   );
@@ -78,6 +98,8 @@ export default async function StockDetailPage({
   const { ticker } = await params;
   const company = getCompanyBySlugOrTicker(ticker);
   if (!company) notFound();
+
+  const isBdc = company.industry.toLowerCase().includes('bdc');
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -146,29 +168,49 @@ export default async function StockDetailPage({
 
         <div className="dossier-metrics-grid" style={{ gridTemplateColumns: 'repeat(5, 1fr)' }}>
           <div className="stat-cell">
-            <div className="stat-cell-label">Est. Market Cap</div>
+            <div className="stat-cell-label">Market Cap</div>
             <div className="stat-cell-val mono">{formatMarketCap(company.marketCapUsdM)}</div>
           </div>
           <div className="stat-cell">
-            <div className="stat-cell-label">SEC Revenue (TTM)</div>
+            <div className="stat-cell-label">{isBdc ? 'Price / NAV' : 'P/E (SEC XBRL)'}</div>
             <div className="stat-cell-val mono">
-              {company.ttmRevenueUsdM ? `$${company.ttmRevenueUsdM.toLocaleString()}M` : 'See Filing'}
+              {isBdc
+                ? company.priceToBook !== null && company.priceToBook !== undefined
+                  ? `${company.priceToBook.toFixed(2)}x`
+                  : '—'
+                : company.peRatio !== null
+                  ? `${company.peRatio.toFixed(1)}x`
+                  : company.priceToBook !== null && company.priceToBook !== undefined
+                    ? `${company.priceToBook.toFixed(2)}x P/B`
+                    : '—'}
             </div>
           </div>
           <div className="stat-cell">
-            <div className="stat-cell-label">SEC Rev Growth YoY</div>
+            <div className="stat-cell-label">{isBdc ? 'P/E (NII)' : 'EV / EBITDA'}</div>
             <div className="stat-cell-val mono">
-              {company.revenueGrowthYoyPct !== null
-                ? formatSignedPct(company.revenueGrowthYoyPct)
-                : '—'}
+              {isBdc
+                ? company.peRatio !== null
+                  ? `${company.peRatio.toFixed(1)}x`
+                  : company.evEbitda !== null
+                    ? `${company.evEbitda.toFixed(1)}x`
+                    : '—'
+                : company.evEbitda !== null
+                  ? `${company.evEbitda.toFixed(1)}x`
+                  : '—'}
             </div>
           </div>
           <div className="stat-cell">
-            <div className="stat-cell-label">SEC Op Margin</div>
+            <div className="stat-cell-label">{isBdc ? 'ROIC / Yield' : 'FCF Yield'}</div>
             <div className="stat-cell-val mono">
-              {company.operatingMarginPct !== null
-                ? `${company.operatingMarginPct.toFixed(1)}%`
-                : '—'}
+              {isBdc
+                ? company.roicPct !== null
+                  ? `${company.roicPct.toFixed(1)}%`
+                  : '—'
+                : company.fcfYieldPct !== null
+                  ? `${company.fcfYieldPct.toFixed(1)}%`
+                  : company.roicPct !== null
+                    ? `${company.roicPct.toFixed(1)}% ROIC`
+                    : '—'}
             </div>
           </div>
           <div className="stat-cell">
@@ -189,7 +231,7 @@ export default async function StockDetailPage({
       <Suspense
         fallback={
           <div className="panel-light" style={{ padding: 28, color: 'var(--text-muted)' }}>
-            Loading Living Thesis claims &amp; daily benchmark performance…
+            Loading Decision Dossier, SEC XBRL claims &amp; Form 4 insider radar…
           </div>
         }
       >

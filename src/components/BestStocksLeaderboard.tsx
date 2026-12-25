@@ -215,16 +215,16 @@ export function BestStocksLeaderboard({
         <div className="pro-gate-card" style={{ marginTop: 24 }}>
           <Lock size={22} color="var(--accent-emerald)" style={{ marginBottom: 8 }} />
           <h3 style={{ margin: '0 0 8px' }}>
-            {hiddenCount} more Living Theses gated server-side for Pro subscribers
+            {hiddenCount} more Living Theses unlocked with Reader Pass
           </h3>
           <p style={{ color: 'var(--text-secondary)', fontSize: 14, margin: '0 0 18px' }}>
-            Sign in and upgrade to StockPitches Pro ($19/mo or $179/yr; $129/yr Founding) to
-            unlock every tracked thesis, SEC filing claim audit, CSV export, and &ldquo;Thesis
+            Start a Reader Pass ($7/mo or $59/yr; $39/yr Founding) to unlock every tracked thesis,
+            full SEC XBRL claim audits, Form 4 insider buys/sells, CSV exports, and &ldquo;Thesis
             Broken&rdquo; email alerts.
           </p>
           <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
             <Link href="/pricing" className="btn btn-primary">
-              <Crown size={14} /> View Pro Plans ($19/mo)
+              <Crown size={14} /> Unlock All for $7/mo
             </Link>
             <Link href="/login" className="btn btn-secondary">
               Sign In

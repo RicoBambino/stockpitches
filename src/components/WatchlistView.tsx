@@ -87,7 +87,7 @@ export function WatchlistView({
             <h2 style={{ margin: 0 }}>Tracked Positions ({watchedWithData.length})</h2>
             <span className={`pill ${isPro ? 'pill-emerald' : 'pill-amber'}`}>
               <Bell size={12} />
-              {isPro ? 'Instant Thesis Broken Alerts Active' : 'Email Alerts in Pro ($19/mo)'}
+              {isPro ? 'Instant Thesis Broken Alerts Active' : 'Email Alerts in Reader Pass ($7/mo)'}
             </span>
           </div>
 

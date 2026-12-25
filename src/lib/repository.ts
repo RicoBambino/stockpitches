@@ -78,7 +78,11 @@ export function saveEngineStore(store: EngineStore): void {
 
 export function getAllCompanies(filters: ScreenerFilters = {}): Company[] {
   const store = loadEngineStore();
-  let list = [...store.companies];
+  let list = store.companies.map((c) => ({
+    ...c,
+    insiderTradeCount: c.insiderTrades?.length ?? 0,
+    insiderTrades: undefined,
+  }));
 
   if (filters.q && filters.q.trim()) {
     const q = filters.q.trim().toLowerCase();

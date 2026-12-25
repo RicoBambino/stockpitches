@@ -2,7 +2,11 @@ import { ingestPublicRssFeeds } from '@/engine/ingestors/rss-ingestor';
 import { getActiveMarketProvider } from '@/engine/market-provider';
 import { computeNextOpenReturn, computeOneDayChangePct } from '@/engine/returns';
 import { recomputeAllMetrics } from '@/engine/scorer';
-import { evaluateThesisClaim, fetchSecXbrlSnapshot } from '@/engine/thesis-evaluator';
+import {
+  computeValuationRatios,
+  evaluateThesisClaim,
+  fetchSecXbrlSnapshot,
+} from '@/engine/thesis-evaluator';
 import { loadEngineStore, saveEngineStore } from '@/lib/repository';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
 import type { DailyBar, EngineRun } from '@/lib/types';
@@ -43,8 +47,9 @@ export async function runAutonomousEngine(
       `Market Data [${provider.name}]: refreshed daily OHLCV for ${pricesUpdated}/${tickersToFetch.length} symbols (incl. IWM & SPY)`
     );
 
-    // 3. Fetch official SEC EDGAR XBRL & recent filings + evaluate Living Thesis Claims
+    // 3. Fetch official SEC EDGAR XBRL, Form 4 insider trades & recent filings + compute valuation ratios
     let secUpdated = 0;
+    let totalForm4Trades = 0;
     const xbrlByCompany = new Map<string, Awaited<ReturnType<typeof fetchSecXbrlSnapshot>>>();
 
     const updatedCompaniesBase = await Promise.all(
@@ -53,34 +58,52 @@ export async function runAutonomousEngine(
         const latestBar = bars[bars.length - 1];
         const true1dChange = computeOneDayChangePct(bars);
         const sparkline = bars.slice(-30).map((b) => Number(b.adjClose.toFixed(2)));
+        const livePrice = latestBar ? Number(latestBar.adjClose.toFixed(2)) : co.currentPrice;
 
         let next = {
           ...co,
-          currentPrice: latestBar ? Number(latestBar.adjClose.toFixed(2)) : co.currentPrice,
+          currentPrice: livePrice,
           priceChange1dPct: bars.length >= 2 ? true1dChange : co.priceChange1dPct,
           sparkline: sparkline.length >= 2 ? sparkline : co.sparkline,
           updatedAt: new Date().toISOString(),
         };
 
         if (co.cik) {
-          const snap = await fetchSecXbrlSnapshot(co.cik);
+          const snap = await fetchSecXbrlSnapshot(co.cik, co.id);
           xbrlByCompany.set(co.id, snap);
-          if (snap.recentFilings.length > 0 || snap.revenueUsdM !== null) {
+          if (snap.recentFilings.length > 0 || snap.revenueUsdM !== null || snap.equityUsdM !== null) {
             secUpdated += 1;
+            totalForm4Trades += snap.insiderTrades.length;
+            const ratios = computeValuationRatios(livePrice, next.marketCapUsdM, snap);
             next = {
               ...next,
+              marketCapUsdM: ratios.marketCapUsdM,
+              enterpriseValueUsdM: ratios.enterpriseValueUsdM,
+              cashUsdM: snap.cashUsdM,
+              totalDebtUsdM: snap.totalDebtUsdM,
+              priceToBook: ratios.priceToBook,
+              peRatio: ratios.peRatio,
+              evEbitda: ratios.evEbitda,
+              fcfYieldPct: ratios.fcfYieldPct,
+              roicPct: ratios.roicPct,
+              netDebtEbitda: ratios.netDebtEbitda,
               ttmRevenueUsdM: snap.revenueUsdM ?? next.ttmRevenueUsdM,
+              ttmEbitdaUsdM: snap.ebitdaUsdM ?? next.ttmEbitdaUsdM,
+              ttmFcfUsdM: snap.fcfUsdM ?? next.ttmFcfUsdM,
               revenueGrowthYoyPct: snap.revenueGrowthYoyPct ?? next.revenueGrowthYoyPct,
               operatingMarginPct: snap.operatingMarginPct ?? next.operatingMarginPct,
               dilutedShares: snap.dilutedShares ?? next.dilutedShares,
               secHighlights: snap.recentFilings.length ? snap.recentFilings : next.secHighlights,
+              insiderTrades: snap.insiderTrades,
             };
           }
         }
         return next;
       })
     );
-    logs.push(`SEC EDGAR XBRL: refreshed filings & financial facts for ${secUpdated} issuers`);
+    logs.push(
+      `SEC EDGAR XBRL & Form 4: refreshed financials for ${secUpdated} issuers and parsed ${totalForm4Trades} open-market insider trades`
+    );
 
     // 4. Evaluate every Living Thesis Claim against real SEC EDGAR XBRL facts
     let claimsEvaluated = 0;
@@ -323,6 +346,24 @@ export async function runAutonomousEngine(
       );
       if (priceRows.length > 0) {
         await supabaseAdmin.from('daily_prices').upsert(priceRows);
+      }
+
+      const insiderRows = recomputed.companies.flatMap((c) =>
+        (c.insiderTrades ?? []).map((t) => ({
+          id: t.id,
+          company_id: t.companyId,
+          insider_name: t.insiderName,
+          insider_role: t.insiderRole,
+          transaction_date: t.transactionDate,
+          transaction_type: t.transactionType,
+          shares: t.shares,
+          value_usd: t.valueUsd,
+          filing_url: t.filingUrl,
+          accession_number: t.accessionNumber,
+        }))
+      );
+      if (insiderRows.length > 0) {
+        await supabaseAdmin.from('insider_trades').upsert(insiderRows);
       }
 
       await supabaseAdmin.from('engine_runs').upsert({

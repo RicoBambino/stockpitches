@@ -6,7 +6,17 @@ import {
   computeOneDayChangePct,
   splitAdjustedOpen,
 } from '@/engine/returns';
-import { computeThesisHealth, evaluateThesisClaim } from '@/engine/thesis-evaluator';
+import {
+  computeThesisHealth,
+  computeValuationRatios,
+  evaluateThesisClaim,
+} from '@/engine/thesis-evaluator';
+import { parseForm4Xml } from '@/engine/form4-ingestor';
+import {
+  evaluateDossierAccess,
+  signMeterSlugs,
+  verifyMeterCookie,
+} from '@/lib/meter';
 import { PUBLIC_RESEARCH_FEEDS } from '@/engine/sources';
 import {
   VERIFIED_AUTHORS,
@@ -214,5 +224,91 @@ describe('Source & data provenance integrity', () => {
       expect(pitch.canonicalUrl.includes('stockpitches.com')).toBe(false);
       expect((pitch.supportingQuote ?? '').trim().length).toBeGreaterThan(20);
     }
+  });
+});
+
+describe('SEC Form 4 XML parser & valuation ratios', () => {
+  it('parses open-market Form 4 purchases & sales while ignoring grants/withholdings', () => {
+    const sampleXml = `
+      <ownershipDocument>
+        <reportingOwner>
+          <reportingOwnerId><rptOwnerName>Jane Doe</rptOwnerName></reportingOwnerId>
+          <reportingOwnerRelationship>
+            <isOfficer>1</isOfficer>
+            <officerTitle>Chief Financial Officer &amp; EVP</officerTitle>
+          </reportingOwnerRelationship>
+        </reportingOwner>
+        <nonDerivativeTable>
+          <nonDerivativeTransaction>
+            <transactionDate><value>2026-12-18</value></transactionDate>
+            <transactionCoding><transactionCode>P</transactionCode></transactionCoding>
+            <transactionAmounts>
+              <transactionShares><value>10000</value></transactionShares>
+              <transactionPricePerShare><value>19.50</value><footnoteId id="F1"/></transactionPricePerShare>
+            </transactionAmounts>
+          </nonDerivativeTransaction>
+          <nonDerivativeTransaction>
+            <transactionDate><value>2026-12-18</value></transactionDate>
+            <transactionCoding><transactionCode>A</transactionCode></transactionCoding>
+            <transactionAmounts>
+              <transactionShares><value>5000</value></transactionShares>
+              <transactionPricePerShare><value>0</value></transactionPricePerShare>
+            </transactionAmounts>
+          </nonDerivativeTransaction>
+        </nonDerivativeTable>
+      </ownershipDocument>`;
+    const trades = parseForm4Xml(sampleXml, 'co-lkq', '0001-26-000001', 'https://sec.gov/form4');
+    expect(trades).toHaveLength(1);
+    expect(trades[0].transactionType).toBe('buy');
+    expect(trades[0].insiderRole).toBe('Chief Financial Officer & EVP');
+    expect(trades[0].pricePerShare).toBe(19.5);
+    expect(trades[0].valueUsd).toBe(195000);
+  });
+
+  it('computes accurate P/E, P/NAV, EV/EBITDA, FCF Yield, ROIC, and Net Debt/EBITDA', () => {
+    const ratios = computeValuationRatios(20, 1000, {
+      dilutedShares: 50_000_000, // $1,000M mcap
+      operatingIncomeUsdM: 120,
+      netIncomeUsdM: 100,
+      ebitdaUsdM: 150,
+      fcfUsdM: 80,
+      cashUsdM: 100,
+      totalDebtUsdM: 400, // EV = 1,300M; netDebt = 300M
+      equityUsdM: 800,
+    });
+    expect(ratios.marketCapUsdM).toBe(1000);
+    expect(ratios.enterpriseValueUsdM).toBe(1300);
+    expect(ratios.peRatio).toBe(10);
+    expect(ratios.priceToBook).toBe(1.25);
+    expect(ratios.evEbitda).toBe(8.7);
+    expect(ratios.fcfYieldPct).toBe(8);
+    expect(ratios.netDebtEbitda).toBe(2);
+    expect(ratios.roicPct).toBeCloseTo(8.6, 1);
+  });
+});
+
+describe('HMAC-signed metered paywall', () => {
+  it('verifies valid signed meter cookies and rejects tampered values', () => {
+    const signed = signMeterSlugs(['lkq', 'slgn']);
+    expect(verifyMeterCookie(signed)).toEqual(['lkq', 'slgn']);
+    expect(verifyMeterCookie('lkq,slgn,whf|deadbeef')).toEqual([]);
+    expect(verifyMeterCookie(undefined)).toEqual([]);
+  });
+
+  it('grants permanent showcase access to TPB/SNDA and enforces 2-read limit on other tickers', () => {
+    expect(
+      evaluateDossierAccess({ isPro: false, slug: 'tpb', unlockedSlugs: ['lkq', 'slgn'] })
+        .accessMode
+    ).toBe('showcase');
+    expect(
+      evaluateDossierAccess({ isPro: false, slug: 'whf', unlockedSlugs: ['lkq'] }).accessMode
+    ).toBe('metered_available');
+    expect(
+      evaluateDossierAccess({ isPro: false, slug: 'whf', unlockedSlugs: ['lkq', 'slgn'] })
+        .accessMode
+    ).toBe('paywalled');
+    expect(
+      evaluateDossierAccess({ isPro: true, slug: 'whf', unlockedSlugs: ['lkq', 'slgn'] }).accessMode
+    ).toBe('pro');
   });
 });

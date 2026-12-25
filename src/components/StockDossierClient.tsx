@@ -1,9 +1,12 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   AlertTriangle,
+  ArrowDownRight,
+  ArrowUpRight,
   Bookmark,
   CheckCircle2,
   Clock,
@@ -13,9 +16,13 @@ import {
   Lock,
   Quote,
   ShieldAlert,
+  Sparkles,
+  Unlock,
+  Users,
   XCircle,
 } from 'lucide-react';
-import type { ClaimStatus, Company, Pitch, ThesisClaim } from '@/lib/types';
+import type { ClaimStatus, Company, InsiderTrade, Pitch, ThesisClaim } from '@/lib/types';
+import type { DossierAccessState } from '@/lib/meter';
 import { formatCurrency, formatDateShort, formatSignedPct } from '@/lib/format';
 import { usePro } from '@/context/ProContext';
 import { BenchmarkChart, type AlignedBenchmarkPoint } from '@/components/Sparkline';
@@ -53,25 +60,71 @@ function ClaimStatusBadge({ status }: { status: ClaimStatus }) {
   );
 }
 
+function formatUsdCompact(val: number): string {
+  if (!val) return '—';
+  if (val >= 1_000_000) return `$${(val / 1_000_000).toFixed(2)}M`;
+  if (val >= 1_000) return `$${(val / 1_000).toFixed(0)}K`;
+  return `$${val.toLocaleString()}`;
+}
+
 export function StockDossierClient({
   company,
   pitches,
   claims,
   totalClaimsCount,
-  isProServer,
+  insiderTrades,
+  totalInsiderTradesCount,
+  accessState,
   benchmarkSeries,
 }: {
   company: Company;
   pitches: Pitch[];
   claims: ThesisClaim[];
   totalClaimsCount: number;
-  isProServer: boolean;
+  insiderTrades: InsiderTrade[];
+  totalInsiderTradesCount: number;
+  accessState: DossierAccessState;
   benchmarkSeries: AlignedBenchmarkPoint[];
 }) {
+  const router = useRouter();
   const { isWatched, toggleWatchlist } = usePro();
+  const [unlocking, setUnlocking] = useState(false);
+  const [unlockError, setUnlockError] = useState<string | null>(null);
+
   const watched = isWatched(company.ticker);
   const leadPitch = pitches[0];
   const hiddenClaimsCount = Math.max(0, totalClaimsCount - claims.length);
+  const isLocked = !accessState.hasFullAccess;
+  const isBdc = company.industry.toLowerCase().includes('bdc');
+
+  async function handleFreeMeterUnlock() {
+    setUnlocking(true);
+    setUnlockError(null);
+    try {
+      const res = await fetch('/api/meter/unlock', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ slug: company.slug }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setUnlockError(data.error || 'Could not unlock dossier right now.');
+        return;
+      }
+      router.refresh();
+    } catch {
+      setUnlockError('Network error while unlocking.');
+    } finally {
+      setUnlocking(false);
+    }
+  }
+
+  const insiderBuyTotal = insiderTrades
+    .filter((t) => t.transactionType === 'buy')
+    .reduce((sum, t) => sum + t.valueUsd, 0);
+  const insiderSellTotal = insiderTrades
+    .filter((t) => t.transactionType === 'sell')
+    .reduce((sum, t) => sum + t.valueUsd, 0);
 
   return (
     <>
@@ -99,9 +152,33 @@ export function StockDossierClient({
           </Link>
         </div>
 
-        {!isProServer && hiddenClaimsCount > 0 && (
+        {accessState.accessMode === 'showcase' && (
+          <span className="pill pill-emerald">
+            <Sparkles size={12} /> Open Showcase Dossier — 100% Unlocked Free
+          </span>
+        )}
+        {accessState.accessMode === 'metered_unlocked' && (
+          <span className="pill pill-emerald">
+            <Unlock size={12} /> Unlocked Free ({accessState.remainingFreeReads} of{' '}
+            {accessState.freeLimit} free reads left)
+          </span>
+        )}
+        {accessState.accessMode === 'metered_available' && (
+          <button
+            type="button"
+            className="btn btn-emerald btn-sm"
+            disabled={unlocking}
+            onClick={handleFreeMeterUnlock}
+          >
+            <Unlock size={13} />
+            {unlocking
+              ? 'Unlocking…'
+              : `Unlock Full Dossier Free (${accessState.remainingFreeReads}/${accessState.freeLimit} left)`}
+          </button>
+        )}
+        {accessState.accessMode === 'paywalled' && (
           <Link href="/pricing" className="pill pill-amber">
-            Free Preview · {hiddenClaimsCount} more SEC-checked claims in Pro ($19/mo)
+            Free reads used · Unlimited Reader Pass ($7/mo)
           </Link>
         )}
       </div>
@@ -216,26 +293,225 @@ export function StockDossierClient({
               ))}
             </div>
 
-            {/* Server-Side Redacted Pro Gate (hidden claims are NEVER sent in page source) */}
-            {hiddenClaimsCount > 0 && (
+            {/* Server-Side Metered / Reader Pass Gate */}
+            {isLocked && (hiddenClaimsCount > 0 || totalInsiderTradesCount > 0) && (
               <div className="pro-gate-card" style={{ marginTop: 16, marginBottom: 0 }}>
                 <Lock size={20} color="var(--accent-emerald)" style={{ marginBottom: 6 }} />
                 <h3 style={{ margin: '0 0 6px', fontSize: 16 }}>
-                  {hiddenClaimsCount} more SEC-evaluated thesis{' '}
-                  {hiddenClaimsCount === 1 ? 'claim' : 'claims'} locked for Pro members
+                  {hiddenClaimsCount > 0
+                    ? `${hiddenClaimsCount} more SEC-evaluated ${
+                        hiddenClaimsCount === 1 ? 'claim' : 'claims'
+                      }`
+                    : 'Full Decision Dossier'}
+                  {totalInsiderTradesCount > 0
+                    ? ` + ${totalInsiderTradesCount} SEC Form 4 insider ${
+                        totalInsiderTradesCount === 1 ? 'trade' : 'trades'
+                      }`
+                    : ''}{' '}
+                  inside full dossier
                 </h3>
-                <p style={{ color: 'var(--text-secondary)', fontSize: 13.5, margin: '0 0 14px' }}>
-                  Upgrade to StockPitches Pro ($19/mo or $179/yr) for complete claim-by-claim
-                  filing audits and instant &ldquo;Thesis Broken&rdquo; email alerts.
-                </p>
-                <Link href="/pricing" className="btn btn-primary btn-sm">
-                  <Crown size={14} /> Upgrade to Pro
-                </Link>
+
+                {accessState.accessMode === 'metered_available' ? (
+                  <>
+                    <p style={{ color: 'var(--text-secondary)', fontSize: 13.5, margin: '0 0 14px' }}>
+                      You have <strong>{accessState.remainingFreeReads} of {accessState.freeLimit}</strong>{' '}
+                      free dossier reads left this month — unlock {company.ticker} now with zero
+                      card required, or get unlimited access with Reader Pass ($7/mo).
+                    </p>
+                    <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        className="btn btn-emerald btn-sm"
+                        disabled={unlocking}
+                        onClick={handleFreeMeterUnlock}
+                      >
+                        <Unlock size={14} />
+                        {unlocking ? 'Unlocking Dossier…' : `Unlock ${company.ticker} Free (1 of ${accessState.remainingFreeReads} left)`}
+                      </button>
+                      <Link href="/pricing" className="btn btn-secondary btn-sm">
+                        <Crown size={14} /> Reader Pass — $7/mo
+                      </Link>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <p style={{ color: 'var(--text-secondary)', fontSize: 13.5, margin: '0 0 14px' }}>
+                      You&apos;ve used both free metered dossier reads this month. Start a Reader
+                      Pass ($7/mo or $59/yr; $39/yr Founding) for unlimited SEC claim audits, Form 4
+                      insider activity, and Thesis Broken alerts.
+                    </p>
+                    <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
+                      <Link href="/pricing" className="btn btn-primary btn-sm">
+                        <Crown size={14} /> Unlock Unlimited — $7/mo
+                      </Link>
+                      <Link href="/stocks/tpb" className="btn btn-secondary btn-sm">
+                        View Free TPB Showcase
+                      </Link>
+                    </div>
+                  </>
+                )}
+
+                {unlockError && (
+                  <div style={{ fontSize: 12.5, color: 'var(--accent-crimson)', marginTop: 10 }}>
+                    {unlockError}
+                  </div>
+                )}
               </div>
             )}
           </section>
 
-          {/* 3. What Changed Since Pitch Open Diff */}
+          {/* 3. SEC Form 4 Open-Market Insider Activity */}
+          <section className="dossier-card">
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 12,
+                marginBottom: 12,
+                flexWrap: 'wrap',
+              }}
+            >
+              <div>
+                <h2 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <Users size={18} color="var(--accent-emerald)" />
+                  SEC Form 4 Open-Market Insider Activity
+                </h2>
+                <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
+                  Verified direct open-market buys (Code P) &amp; sales (Code S) parsed from SEC
+                  EDGAR Form 4 XML filings.
+                </div>
+              </div>
+              {accessState.hasFullAccess && insiderTrades.length > 0 && (
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  {insiderBuyTotal > 0 && (
+                    <span className="pill pill-emerald mono">
+                      Buys: {formatUsdCompact(insiderBuyTotal)}
+                    </span>
+                  )}
+                  {insiderSellTotal > 0 && (
+                    <span className="pill pill-crimson mono">
+                      Sells: {formatUsdCompact(insiderSellTotal)}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {isLocked ? (
+              <div
+                style={{
+                  padding: '16px 18px',
+                  borderRadius: 10,
+                  background: 'var(--bg-elevated)',
+                  border: '1px dashed var(--border-strong)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 12,
+                  flexWrap: 'wrap',
+                }}
+              >
+                <div style={{ fontSize: 13.5, color: 'var(--text-secondary)' }}>
+                  <Lock size={14} style={{ verticalAlign: 'middle', marginRight: 6 }} />
+                  <strong>{totalInsiderTradesCount}</strong> verified open-market SEC Form 4 insider{' '}
+                  {totalInsiderTradesCount === 1 ? 'filing' : 'filings'} parsed for {company.ticker}.
+                </div>
+                {accessState.accessMode === 'metered_available' ? (
+                  <button
+                    type="button"
+                    className="btn btn-emerald btn-sm"
+                    disabled={unlocking}
+                    onClick={handleFreeMeterUnlock}
+                  >
+                    <Unlock size={13} /> Unlock Free
+                  </button>
+                ) : (
+                  <Link href="/pricing" className="btn btn-primary btn-sm">
+                    Unlock with Reader Pass ($7/mo)
+                  </Link>
+                )}
+              </div>
+            ) : insiderTrades.length === 0 ? (
+              <div style={{ fontSize: 13.5, color: 'var(--text-muted)' }}>
+                No open-market Form 4 purchases or sales found in the most recent SEC filings.
+              </div>
+            ) : (
+              <div className="table-card">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Insider &amp; Role</th>
+                      <th>Type</th>
+                      <th className="num">Shares</th>
+                      <th className="num">Price</th>
+                      <th className="num">Value</th>
+                      <th className="num">Filing</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {insiderTrades.map((trade) => (
+                      <tr key={trade.id}>
+                        <td className="mono" style={{ fontSize: 12.5 }}>
+                          {trade.transactionDate}
+                        </td>
+                        <td>
+                          <div style={{ fontWeight: 700, fontSize: 13 }}>{trade.insiderName}</div>
+                          <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+                            {trade.insiderRole}
+                          </div>
+                        </td>
+                        <td>
+                          <span
+                            className={`pill ${
+                              trade.transactionType === 'buy' ? 'pill-emerald' : 'pill-crimson'
+                            }`}
+                          >
+                            {trade.transactionType === 'buy' ? (
+                              <ArrowUpRight size={11} />
+                            ) : (
+                              <ArrowDownRight size={11} />
+                            )}
+                            {trade.transactionType.toUpperCase()}
+                          </span>
+                        </td>
+                        <td className="num mono">{trade.shares.toLocaleString()}</td>
+                        <td className="num mono">
+                          {trade.pricePerShare ? `$${trade.pricePerShare.toFixed(2)}` : '—'}
+                        </td>
+                        <td
+                          className="num mono"
+                          style={{
+                            fontWeight: 700,
+                            color:
+                              trade.transactionType === 'buy'
+                                ? 'var(--accent-emerald)'
+                                : 'var(--accent-crimson)',
+                          }}
+                        >
+                          {formatUsdCompact(trade.valueUsd)}
+                        </td>
+                        <td className="num">
+                          <a
+                            href={trade.filingUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="btn btn-ghost btn-sm"
+                            title="Open official SEC Form 4"
+                          >
+                            Form 4 <ExternalLink size={12} />
+                          </a>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          {/* 4. What Changed Since Pitch Open + SEC XBRL Valuation Snapshot */}
           {leadPitch && (
             <section className="dossier-card">
               <h2>What Changed Since Pitch Open ({leadPitch.entryTradeDate ?? 'Pending'})</h2>
@@ -246,7 +522,7 @@ export function StockDossierClient({
                       <th>Metric</th>
                       <th className="num">At Pitch Open (T+1)</th>
                       <th className="num">Latest Verified</th>
-                      <th className="num">Delta / Status</th>
+                      <th className="num">Delta / Source</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -281,32 +557,54 @@ export function StockDossierClient({
                       </td>
                     </tr>
                     <tr>
-                      <td>SEC XBRL Revenue Growth (YoY)</td>
-                      <td className="num mono">Per Filing</td>
+                      <td>{isBdc ? 'Price / NAV (Book Value)' : 'EV / EBITDA & P/E'}</td>
+                      <td className="num mono">SEC XBRL + Live Price</td>
                       <td className="num mono">
-                        {company.revenueGrowthYoyPct !== null
-                          ? formatSignedPct(company.revenueGrowthYoyPct)
-                          : 'N/A (BDC/Financial)'}
+                        {isBdc
+                          ? company.priceToBook !== null && company.priceToBook !== undefined
+                            ? `${company.priceToBook.toFixed(2)}x P/NAV`
+                            : '—'
+                          : `${company.evEbitda !== null ? `${company.evEbitda.toFixed(1)}x EV/EB` : '—'} · ${
+                              company.peRatio !== null ? `${company.peRatio.toFixed(1)}x P/E` : '—'
+                            }`}
                       </td>
                       <td className="num mono">Official SEC XBRL</td>
                     </tr>
                     <tr>
-                      <td>SEC XBRL Operating Margin</td>
-                      <td className="num mono">Per Filing</td>
+                      <td>Balance Sheet Leverage (Net Debt / EBITDA)</td>
+                      <td className="num mono">Latest 10-Q / 10-K</td>
                       <td className="num mono">
-                        {company.operatingMarginPct !== null
-                          ? `${company.operatingMarginPct.toFixed(1)}%`
-                          : 'N/A'}
+                        {company.netDebtEbitda !== null
+                          ? company.netDebtEbitda < 0
+                            ? 'Net Cash'
+                            : `${company.netDebtEbitda.toFixed(1)}x`
+                          : '—'}
                       </td>
-                      <td className="num mono">Official SEC XBRL</td>
+                      <td className="num mono">
+                        {company.roicPct !== null ? `ROIC ${company.roicPct.toFixed(1)}%` : 'SEC XBRL'}
+                      </td>
                     </tr>
+                    {company.revenueGrowthYoyPct !== null && (
+                      <tr>
+                        <td>SEC XBRL Revenue Growth (YoY)</td>
+                        <td className="num mono">Per Filing</td>
+                        <td className="num mono">
+                          {formatSignedPct(company.revenueGrowthYoyPct)}
+                        </td>
+                        <td className="num mono">
+                          {company.operatingMarginPct !== null
+                            ? `Op Mgn ${company.operatingMarginPct.toFixed(1)}%`
+                            : 'Official SEC XBRL'}
+                        </td>
+                      </tr>
+                    )}
                   </tbody>
                 </table>
               </div>
             </section>
           )}
 
-          {/* 4. Verified Attributed Stock Pitches with Verbatim Quotes */}
+          {/* 5. Verified Attributed Stock Pitches with Verbatim Quotes */}
           <section className="dossier-card">
             <h2>Verified Attributed Stock Pitches ({pitches.length})</h2>
             {pitches.map((pitch) => (
@@ -414,7 +712,7 @@ export function StockDossierClient({
           </section>
         </div>
 
-        {/* Right Column: Official SEC EDGAR Filings & Risks */}
+        {/* Right Column: Official SEC EDGAR Filings, Bull vs Bear & Corrections */}
         <aside>
           <div className="panel-light" style={{ marginBottom: 18 }}>
             <h3 className="panel-title" style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
@@ -462,7 +760,7 @@ export function StockDossierClient({
           <div className="panel-light" style={{ marginBottom: 18 }}>
             <h3 className="panel-title" style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
               <ShieldAlert size={16} color="var(--accent-crimson)" />
-              Key Thesis Risks
+              Steelmanned Bear Risks (&ldquo;How You Lose&rdquo;)
             </h3>
             <ul className="debate-list" style={{ marginTop: 8 }}>
               {company.aiRisks.map((r, i) => (

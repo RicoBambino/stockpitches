@@ -86,6 +86,20 @@ export interface ThesisClaim {
   updatedAt: string;
 }
 
+export interface InsiderTrade {
+  id: string;
+  companyId: string;
+  insiderName: string;
+  insiderRole: string;
+  transactionDate: string; // YYYY-MM-DD
+  transactionType: 'buy' | 'sell';
+  shares: number;
+  pricePerShare: number | null;
+  valueUsd: number;
+  filingUrl: string;
+  accessionNumber: string;
+}
+
 export interface Company {
   id: string;
   ticker: string;
@@ -104,6 +118,10 @@ export interface Company {
   currentPrice: number;
   priceChange1dPct: number; // True 1-day close-to-close change
   marketCapUsdM: number;
+  enterpriseValueUsdM?: number | null;
+  cashUsdM?: number | null;
+  totalDebtUsdM?: number | null;
+  priceToBook?: number | null; // Also serves as Price/NAV for BDCs
   peRatio: number | null;
   evEbitda: number | null;
   fcfYieldPct: number | null;
@@ -130,6 +148,8 @@ export interface Company {
   aiCatalysts: string[];
   aiRisks: string[];
   secHighlights: SecHighlight[];
+  insiderTrades?: InsiderTrade[];
+  insiderTradeCount?: number;
   sparkline: number[]; // Real daily adjClose points
   pitchCount: number;
   longCount: number;
