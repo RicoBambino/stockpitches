@@ -1,0 +1,228 @@
+{
+  "generatedAt": "2026-12-25T17:22:57.984Z",
+  "pocCostUsdPerMonth": 0,
+  "totalCompanies": 30,
+  "totalPublishedPitches": 26,
+  "totalPendingReviewPitches": 6,
+  "totalPaywalledPitchesFlagged": 5,
+  "totalForm4Trades": 111,
+  "feedsTelemetry": [
+    {
+      "feedId": "feed-yavb",
+      "authorFirm": "Yet Another Value Blog",
+      "rssUrl": "https://www.yetanothervalueblog.com/feed",
+      "paywallTier": "freemium",
+      "httpStatus": 200,
+      "postsScanned": 20,
+      "pitchesMatched": 3,
+      "paywalledPostsFlagged": 0
+    },
+    {
+      "feedId": "feed-value-dont-lie",
+      "authorFirm": "Value Don't Lie",
+      "rssUrl": "https://www.valuedontlie.com/feed",
+      "paywallTier": "freemium",
+      "httpStatus": 200,
+      "postsScanned": 20,
+      "pitchesMatched": 5,
+      "paywalledPostsFlagged": 0
+    },
+    {
+      "feedId": "feed-clark-street-value",
+      "authorFirm": "Clark Street Value",
+      "rssUrl": "https://clarkstreetvalue.blogspot.com/feeds/posts/default?alt=rss",
+      "paywallTier": "free",
+      "httpStatus": 200,
+      "postsScanned": 25,
+      "pitchesMatched": 5,
+      "paywalledPostsFlagged": 0
+    },
+    {
+      "feedId": "feed-the-bear-cave",
+      "authorFirm": "The Bear Cave",
+      "rssUrl": "https://thebearcave.substack.com/feed",
+      "paywallTier": "paywalled",
+      "httpStatus": 200,
+      "postsScanned": 20,
+      "pitchesMatched": 3,
+      "paywalledPostsFlagged": 19
+    },
+    {
+      "feedId": "feed-fuzzy-panda",
+      "authorFirm": "Fuzzy Panda Research",
+      "rssUrl": "https://fuzzypandaresearch.com/feed/",
+      "paywallTier": "free",
+      "httpStatus": 200,
+      "postsScanned": 10,
+      "pitchesMatched": 5,
+      "paywalledPostsFlagged": 0
+    },
+    {
+      "feedId": "feed-hindenburg",
+      "authorFirm": "Hindenburg Research",
+      "rssUrl": "https://hindenburgresearch.com/feed/",
+      "paywallTier": "free",
+      "httpStatus": 200,
+      "postsScanned": 10,
+      "pitchesMatched": 3,
+      "paywalledPostsFlagged": 0
+    },
+    {
+      "feedId": "feed-overlooked-alpha",
+      "authorFirm": "Overlooked Alpha",
+      "rssUrl": "https://www.overlookedalpha.com/feed",
+      "paywallTier": "freemium",
+      "httpStatus": 200,
+      "postsScanned": 20,
+      "pitchesMatched": 0,
+      "paywalledPostsFlagged": 0
+    },
+    {
+      "feedId": "feed-compounding-quality",
+      "authorFirm": "Compounding Quality",
+      "rssUrl": "https://www.compoundingquality.net/feed",
+      "paywallTier": "freemium",
+      "httpStatus": 200,
+      "postsScanned": 20,
+      "pitchesMatched": 0,
+      "paywalledPostsFlagged": 0
+    },
+    {
+      "feedId": "feed-tsoh",
+      "authorFirm": "TSOH Investment Research",
+      "rssUrl": "https://thescienceofhitting.com/feed",
+      "paywallTier": "paywalled",
+      "httpStatus": 200,
+      "postsScanned": 20,
+      "pitchesMatched": 1,
+      "paywalledPostsFlagged": 20
+    },
+    {
+      "feedId": "feed-mbi-deep-dives",
+      "authorFirm": "MBI Deep Dives",
+      "rssUrl": "https://www.mbi-deepdives.com/feed",
+      "paywallTier": "paywalled",
+      "httpStatus": 200,
+      "postsScanned": 15,
+      "pitchesMatched": 0,
+      "paywalledPostsFlagged": 15
+    },
+    {
+      "feedId": "feed-stock-analysis-comp",
+      "authorFirm": "Stock Analysis Compilation",
+      "rssUrl": "https://stockanalysiscompilation.substack.com/feed",
+      "paywallTier": "freemium",
+      "httpStatus": 200,
+      "postsScanned": 20,
+      "pitchesMatched": 0,
+      "paywalledPostsFlagged": 0
+    },
+    {
+      "feedId": "feed-value-and-opportunity",
+      "authorFirm": "Value and Opportunity",
+      "rssUrl": "https://valueandopportunity.com/feed/",
+      "paywallTier": "free",
+      "httpStatus": 200,
+      "postsScanned": 10,
+      "pitchesMatched": 0,
+      "paywalledPostsFlagged": 0
+    },
+    {
+      "feedId": "feed-continuous-compounding",
+      "authorFirm": "Continuous Compounding",
+      "rssUrl": "https://continuouscompounding.substack.com/feed",
+      "paywallTier": "freemium",
+      "httpStatus": 200,
+      "postsScanned": 20,
+      "pitchesMatched": 0,
+      "paywalledPostsFlagged": 5
+    },
+    {
+      "feedId": "feed-altay-capital",
+      "authorFirm": "Altay Capital",
+      "rssUrl": "https://altaycap.substack.com/feed",
+      "paywallTier": "freemium",
+      "httpStatus": 200,
+      "postsScanned": 20,
+      "pitchesMatched": 0,
+      "paywalledPostsFlagged": 0
+    },
+    {
+      "feedId": "feed-sweet-stocks",
+      "authorFirm": "Sweet Stocks",
+      "rssUrl": "https://sweetstocks.substack.com/feed",
+      "paywallTier": "freemium",
+      "httpStatus": 200,
+      "postsScanned": 20,
+      "pitchesMatched": 0,
+      "paywalledPostsFlagged": 0
+    },
+    {
+      "feedId": "feed-canadian-value-stocks",
+      "authorFirm": "Canadian Value Stocks",
+      "rssUrl": "https://canadianvaluestocks.substack.com/feed",
+      "paywallTier": "freemium",
+      "httpStatus": 200,
+      "postsScanned": 20,
+      "pitchesMatched": 0,
+      "paywalledPostsFlagged": 0
+    },
+    {
+      "feedId": "feed-asian-century-stocks",
+      "authorFirm": "Asian Century Stocks",
+      "rssUrl": "https://www.asiancenturystocks.com/feed",
+      "paywallTier": "paywalled",
+      "httpStatus": 200,
+      "postsScanned": 20,
+      "pitchesMatched": 0,
+      "paywalledPostsFlagged": 20
+    },
+    {
+      "feedId": "feed-libertyrpf",
+      "authorFirm": "Liberty's Highlights",
+      "rssUrl": "https://www.libertyrpf.com/feed",
+      "paywallTier": "freemium",
+      "httpStatus": 200,
+      "postsScanned": 20,
+      "pitchesMatched": 0,
+      "paywalledPostsFlagged": 0
+    }
+  ],
+  "flaggedRestrictedSources": [
+    {
+      "name": "Value Investors Club (VIC)",
+      "url": "https://valueinvestorsclub.com",
+      "status": "login_or_delay_gated",
+      "costOption": "Free (45–90d public delay, manual curation) or Member Application",
+      "notes": "Requires login/guest account for 45-day archive; do not scrape behind login walls without permission."
+    },
+    {
+      "name": "Special Situation Investments",
+      "url": "https://www.specialsituationinvestments.com",
+      "status": "blocked_403",
+      "costOption": "Publisher syndication / RSS allowlist request ($0)",
+      "notes": "Cloudflare/WAF returns HTTP 403 to automated server fetches."
+    },
+    {
+      "name": "Culper Research",
+      "url": "https://culperresearch.com",
+      "status": "blocked_403",
+      "costOption": "Direct publisher email alerts / manual curation ($0)",
+      "notes": "WAF returns HTTP 403 to headless RSS requests."
+    },
+    {
+      "name": "Seeking Alpha",
+      "url": "https://seekingalpha.com",
+      "status": "paid_only",
+      "costOption": "Affiliate / Link-only attribution or licensed API",
+      "notes": "Hard paywall + anti-bot terms; never scrape full article text."
+    },
+    {
+      "name": "SumZero",
+      "url": "https://sumzero.com",
+      "status": "paid_only",
+      "costOption": "Institutional partnership / buy-side membership",
+      "notes": "Closed buy-side research network; cannot harvest publicly."
+    }
+  ]
+}

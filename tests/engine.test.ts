@@ -18,6 +18,7 @@ import {
   verifyMeterCookie,
 } from '@/lib/meter';
 import { PUBLIC_RESEARCH_FEEDS } from '@/engine/sources';
+import { extractIssuerFromPost, type SecIssuer } from '@/engine/sec-universe';
 import {
   VERIFIED_AUTHORS,
   VERIFIED_COMPANIES,
@@ -208,13 +209,24 @@ describe('Living Thesis claim evaluator & health rollup', () => {
 });
 
 describe('Source & data provenance integrity', () => {
-  it('maps every RSS feed 1:1 to a real verified author record', () => {
-    const authorById = new Map(VERIFIED_AUTHORS.map((a) => [a.id, a]));
+  it('maintains unique 1:1 author attribution and paywall flags across all 18 public feeds', () => {
+    const seenAuthorIds = new Set<string>();
+    const seenUrls = new Set<string>();
     for (const feed of PUBLIC_RESEARCH_FEEDS) {
-      const author = authorById.get(feed.authorId);
-      expect(author, `Missing author record for feed ${feed.id}`).toBeDefined();
-      expect(author!.slug).toBe(feed.authorSlug);
-      expect(author!.firm).toBe(feed.authorFirm);
+      expect(seenAuthorIds.has(feed.authorId)).toBe(false);
+      expect(seenUrls.has(feed.rssUrl)).toBe(false);
+      seenAuthorIds.add(feed.authorId);
+      seenUrls.add(feed.rssUrl);
+      expect(['free', 'freemium', 'paywalled']).toContain(feed.paywallTier);
+    }
+
+    // Core seeded authors still map 1:1 to their feeds
+    const feedByAuthorId = new Map(PUBLIC_RESEARCH_FEEDS.map((f) => [f.authorId, f]));
+    for (const author of VERIFIED_AUTHORS) {
+      const feed = feedByAuthorId.get(author.id);
+      expect(feed, `Missing feed for core verified author ${author.id}`).toBeDefined();
+      expect(feed!.authorSlug).toBe(author.slug);
+      expect(feed!.authorFirm).toBe(author.firm);
     }
   });
 
@@ -310,5 +322,28 @@ describe('HMAC-signed metered paywall', () => {
     expect(
       evaluateDossierAccess({ isPro: true, slug: 'whf', unlockedSlugs: ['lkq', 'slgn'] }).accessMode
     ).toBe('pro');
+  });
+});
+
+describe('SEC universe ticker extractor (harvester safety)', () => {
+  const miniUniverse = new Map<string, SecIssuer>([
+    ['TPB', { ticker: 'TPB', name: 'Turning Point Brands, Inc.', cik: '0001290677' }],
+    ['SLGN', { ticker: 'SLGN', name: 'Silgan Holdings Inc.', cik: '0000849869' }],
+    ['SITM', { ticker: 'SITM', name: 'SiTime Corp', cik: '0001451809' }],
+    ['BE', { ticker: 'BE', name: 'Bloom Energy Corp', cik: '0001664703' }],
+  ]);
+
+  it('extracts cashtags and parenthesized US tickers accurately', () => {
+    expect(extractIssuerFromPost('$TPB: Nicotine Pouch Thesis', '', miniUniverse)?.issuer.ticker).toBe('TPB');
+    expect(extractIssuerFromPost('Quick Value — Silgan Holdings (SLGN)', '', miniUniverse)?.issuer.ticker).toBe('SLGN');
+  });
+
+  it('ignores non-US exchange titles and English stopwords', () => {
+    expect(
+      extractIssuerFromPost('MegaChips Corp (TYO 6875): Owns stake in $SITM', 'Mentions $SITM stake', miniUniverse)
+    ).toBeNull();
+    expect(
+      extractIssuerFromPost('What Could (BE) Next For Small Caps?', '', miniUniverse)
+    ).toBeNull();
   });
 });

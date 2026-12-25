@@ -21,11 +21,11 @@ import {
   Users,
   XCircle,
 } from 'lucide-react';
-import type { ClaimStatus, Company, InsiderTrade, Pitch, ThesisClaim } from '@/lib/types';
+import type { ClaimStatus, Company, DailyBar, InsiderTrade, Pitch, ThesisClaim } from '@/lib/types';
 import type { DossierAccessState } from '@/lib/meter';
 import { formatCurrency, formatDateShort, formatSignedPct } from '@/lib/format';
 import { usePro } from '@/context/ProContext';
-import { BenchmarkChart, type AlignedBenchmarkPoint } from '@/components/Sparkline';
+import { BenchmarkChart } from '@/components/Sparkline';
 
 function ClaimStatusBadge({ status }: { status: ClaimStatus }) {
   if (status === 'on_track' || status === 'achieved') {
@@ -75,7 +75,8 @@ export function StockDossierClient({
   insiderTrades,
   totalInsiderTradesCount,
   accessState,
-  benchmarkSeries,
+  stockBars,
+  benchmarkBarsMap,
 }: {
   company: Company;
   pitches: Pitch[];
@@ -84,7 +85,8 @@ export function StockDossierClient({
   insiderTrades: InsiderTrade[];
   totalInsiderTradesCount: number;
   accessState: DossierAccessState;
-  benchmarkSeries: AlignedBenchmarkPoint[];
+  stockBars: DailyBar[];
+  benchmarkBarsMap: Record<string, DailyBar[]>;
 }) {
   const router = useRouter();
   const { isWatched, toggleWatchlist } = usePro();
@@ -185,15 +187,18 @@ export function StockDossierClient({
 
       <div className="dossier-main-grid">
         <div>
-          {/* 1. Real Aligned Daily Benchmark Chart (Zero Synthetic Sine Wave!) */}
+          {/* 1. Interactive Multi-Timeframe & Multi-Benchmark Chart (Mobbin Fey + Perplexity + Monarch) */}
           <section className="dossier-card">
             <h2>
-              Real Daily Performance vs. {company.benchmarkTicker} (Since T+1 Open)
+              Performance &amp; Benchmark Comparison ({company.ticker})
             </h2>
             <BenchmarkChart
-              series={benchmarkSeries}
+              stockTicker={company.ticker}
               stockLabel={`${company.name} (${company.ticker})`}
-              benchmarkLabel={company.benchmarkTicker}
+              stockBars={stockBars}
+              benchmarkBarsMap={benchmarkBarsMap}
+              primaryBenchmark={company.benchmarkTicker}
+              entryTradeDate={leadPitch?.entryTradeDate ?? null}
             />
           </section>
 

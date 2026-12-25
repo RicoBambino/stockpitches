@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "engine:run": "tsx src/engine/cli.ts"
+    "engine:run": "tsx src/engine/cli.ts",
+    "engine:harvest": "tsx src/engine/cli.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

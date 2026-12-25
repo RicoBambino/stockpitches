@@ -1,19 +1,36 @@
+import type { AuthorType, SourceType, Stance } from '@/lib/types';
+
 export interface FeedSource {
   id: string;
   authorId: string;
   authorSlug: string;
   authorName: string;
   authorFirm: string;
+  authorType: AuthorType;
+  bio: string;
   rssUrl: string;
   websiteUrl: string;
-  sourceType: 'Fund Letter' | 'Write-up' | 'Interview';
+  twitterHandle?: string;
+  sourceType: SourceType;
   defaultStyle: string;
+  defaultStance: Stance;
+  paywallTier: 'free' | 'freemium' | 'paywalled';
   isPaywalled: boolean;
 }
 
+export interface RestrictedSourceNote {
+  name: string;
+  url: string;
+  status: 'blocked_403' | 'login_or_delay_gated' | 'no_public_rss' | 'paid_only';
+  costOption: string;
+  notes: string;
+}
+
 /**
- * Verified public equity research RSS feeds.
- * STRICT RULE: Every feed maps 1:1 to its true author and publisher record in `stockpitches.authors`.
+ * 18 verified HTTP-200 public equity research RSS/Atom feeds ($0 PoC cost).
+ * STRICT RULE: Every feed maps 1:1 to its true author and publisher record.
+ * Paywalled/freemium feeds are explicitly flagged (`paywallTier`) and ONLY store
+ * factual metadata + public preview excerpt + direct attribution link (never bypass paywalls).
  */
 export const PUBLIC_RESEARCH_FEEDS: FeedSource[] = [
   {
@@ -22,10 +39,15 @@ export const PUBLIC_RESEARCH_FEEDS: FeedSource[] = [
     authorSlug: 'yet-another-value-blog',
     authorName: 'Andrew Walker',
     authorFirm: 'Yet Another Value Blog',
+    authorType: 'Newsletter',
+    bio: 'Fundamental value research blog and podcast covering US & global small/mid-cap equities, event-driven setups, and guest fund manager stock pitches.',
     rssUrl: 'https://www.yetanothervalueblog.com/feed',
     websiteUrl: 'https://www.yetanothervalueblog.com',
+    twitterHandle: '@AndrewRangeley',
     sourceType: 'Write-up',
     defaultStyle: 'Special Situations',
+    defaultStance: 'long',
+    paywallTier: 'freemium',
     isPaywalled: false,
   },
   {
@@ -34,10 +56,14 @@ export const PUBLIC_RESEARCH_FEEDS: FeedSource[] = [
     authorSlug: 'value-dont-lie',
     authorName: "Value Don't Lie",
     authorFirm: "Value Don't Lie",
+    authorType: 'Newsletter',
+    bio: 'Independent equity research publication publishing Quick Value analyses on US small- and mid-cap spin-offs, turnarounds, and cash-generative value equities.',
     rssUrl: 'https://www.valuedontlie.com/feed',
     websiteUrl: 'https://www.valuedontlie.com',
     sourceType: 'Write-up',
     defaultStyle: 'Deep Value',
+    defaultStance: 'long',
+    paywallTier: 'freemium',
     isPaywalled: false,
   },
   {
@@ -46,10 +72,14 @@ export const PUBLIC_RESEARCH_FEEDS: FeedSource[] = [
     authorSlug: 'clark-street-value',
     authorName: 'Clark Street Value',
     authorFirm: 'Clark Street Value',
+    authorType: 'Independent Analyst',
+    bio: 'Long-running independent special-situations blog covering US small-cap spin-offs, BDCs trading at discounts to NAV, strategic reviews, and restructurings.',
     rssUrl: 'https://clarkstreetvalue.blogspot.com/feeds/posts/default?alt=rss',
     websiteUrl: 'https://clarkstreetvalue.blogspot.com',
     sourceType: 'Write-up',
     defaultStyle: 'Special Situations',
+    defaultStance: 'long',
+    paywallTier: 'free',
     isPaywalled: false,
   },
   {
@@ -58,10 +88,281 @@ export const PUBLIC_RESEARCH_FEEDS: FeedSource[] = [
     authorSlug: 'the-bear-cave',
     authorName: 'Edwin Dorsey',
     authorFirm: 'The Bear Cave',
+    authorType: 'Newsletter',
+    bio: 'Investigative short-side equity research publication examining corporate governance, customer concentration, accounting practices, and promotional narratives.',
     rssUrl: 'https://thebearcave.substack.com/feed',
     websiteUrl: 'https://thebearcave.substack.com',
+    twitterHandle: '@StockJabber',
     sourceType: 'Write-up',
     defaultStyle: 'Short Ideas & Debate',
+    defaultStance: 'short',
+    paywallTier: 'paywalled',
     isPaywalled: true,
+  },
+  {
+    id: 'feed-fuzzy-panda',
+    authorId: 'auth-fuzzy-panda',
+    authorSlug: 'fuzzy-panda-research',
+    authorName: 'Fuzzy Panda Research',
+    authorFirm: 'Fuzzy Panda Research',
+    authorType: 'Independent Analyst',
+    bio: 'Public investigative activist short-selling research firm publishing deep forensic reports on US-listed equities.',
+    rssUrl: 'https://fuzzypandaresearch.com/feed/',
+    websiteUrl: 'https://fuzzypandaresearch.com',
+    sourceType: 'Write-up',
+    defaultStyle: 'Short Ideas & Debate',
+    defaultStance: 'short',
+    paywallTier: 'free',
+    isPaywalled: false,
+  },
+  {
+    id: 'feed-hindenburg',
+    authorId: 'auth-hindenburg',
+    authorSlug: 'hindenburg-research',
+    authorName: 'Hindenburg Research',
+    authorFirm: 'Hindenburg Research',
+    authorType: 'Independent Analyst',
+    bio: 'Forensic financial research publisher specializing in investigative short reports and accounting red flags.',
+    rssUrl: 'https://hindenburgresearch.com/feed/',
+    websiteUrl: 'https://hindenburgresearch.com',
+    sourceType: 'Write-up',
+    defaultStyle: 'Short Ideas & Debate',
+    defaultStance: 'short',
+    paywallTier: 'free',
+    isPaywalled: false,
+  },
+  {
+    id: 'feed-overlooked-alpha',
+    authorId: 'auth-overlooked-alpha',
+    authorSlug: 'overlooked-alpha',
+    authorName: 'Vince Martin',
+    authorFirm: 'Overlooked Alpha',
+    authorType: 'Newsletter',
+    bio: 'Long and short fundamental equity research covering underfollowed US small- and mid-cap stocks.',
+    rssUrl: 'https://www.overlookedalpha.com/feed',
+    websiteUrl: 'https://www.overlookedalpha.com',
+    sourceType: 'Write-up',
+    defaultStyle: 'Small & Mid-Cap Gems',
+    defaultStance: 'long',
+    paywallTier: 'freemium',
+    isPaywalled: false,
+  },
+  {
+    id: 'feed-compounding-quality',
+    authorId: 'auth-compounding-quality',
+    authorSlug: 'compounding-quality',
+    authorName: 'Pieter Slegers',
+    authorFirm: 'Compounding Quality',
+    authorType: 'Newsletter',
+    bio: 'Quality-investing publication focused on capital-light compounders with durable competitive moats and high ROIC.',
+    rssUrl: 'https://www.compoundingquality.net/feed',
+    websiteUrl: 'https://www.compoundingquality.net',
+    sourceType: 'Write-up',
+    defaultStyle: 'Quality Compounders',
+    defaultStance: 'long',
+    paywallTier: 'freemium',
+    isPaywalled: false,
+  },
+  {
+    id: 'feed-tsoh',
+    authorId: 'auth-tsoh',
+    authorSlug: 'tsoh-investment-research',
+    authorName: 'Alex Morris',
+    authorFirm: 'TSOH Investment Research',
+    authorType: 'Newsletter',
+    bio: 'Long-term fundamental equity research covering durable consumer, media, retail, and technology compounders.',
+    rssUrl: 'https://thescienceofhitting.com/feed',
+    websiteUrl: 'https://thescienceofhitting.com',
+    sourceType: 'Write-up',
+    defaultStyle: 'Quality Compounders',
+    defaultStance: 'long',
+    paywallTier: 'paywalled',
+    isPaywalled: true,
+  },
+  {
+    id: 'feed-mbi-deep-dives',
+    authorId: 'auth-mbi-deep-dives',
+    authorSlug: 'mbi-deep-dives',
+    authorName: 'MBI Deep Dives',
+    authorFirm: 'MBI Deep Dives',
+    authorType: 'Newsletter',
+    bio: 'In-depth business breakdowns analyzing competitive dynamics, unit economics, and management execution.',
+    rssUrl: 'https://www.mbi-deepdives.com/feed',
+    websiteUrl: 'https://www.mbi-deepdives.com',
+    sourceType: 'Write-up',
+    defaultStyle: 'Quality Compounders',
+    defaultStance: 'long',
+    paywallTier: 'paywalled',
+    isPaywalled: true,
+  },
+  {
+    id: 'feed-stock-analysis-comp',
+    authorId: 'auth-stock-analysis-comp',
+    authorSlug: 'stock-analysis-compilation',
+    authorName: 'Stock Analysis Compilation',
+    authorFirm: 'Stock Analysis Compilation',
+    authorType: 'Fund Letter',
+    bio: 'Weekly compilation surfacing single-stock theses from quarterly hedge fund investor letters.',
+    rssUrl: 'https://stockanalysiscompilation.substack.com/feed',
+    websiteUrl: 'https://stockanalysiscompilation.substack.com',
+    sourceType: 'Fund Letter',
+    defaultStyle: 'Deep Value',
+    defaultStance: 'long',
+    paywallTier: 'freemium',
+    isPaywalled: false,
+  },
+  {
+    id: 'feed-value-and-opportunity',
+    authorId: 'auth-value-and-opportunity',
+    authorSlug: 'value-and-opportunity',
+    authorName: 'Value and Opportunity',
+    authorFirm: 'Value and Opportunity',
+    authorType: 'Independent Analyst',
+    bio: 'Independent European & North American special-situations and deep-value equity research blog.',
+    rssUrl: 'https://valueandopportunity.com/feed/',
+    websiteUrl: 'https://valueandopportunity.com',
+    sourceType: 'Write-up',
+    defaultStyle: 'Deep Value',
+    defaultStance: 'long',
+    paywallTier: 'free',
+    isPaywalled: false,
+  },
+  {
+    id: 'feed-continuous-compounding',
+    authorId: 'auth-continuous-compounding',
+    authorSlug: 'continuous-compounding',
+    authorName: 'Continuous Compounding',
+    authorFirm: 'Continuous Compounding',
+    authorType: 'Newsletter',
+    bio: 'Independent small-cap and micro-cap equity research covering overlooked global compounders.',
+    rssUrl: 'https://continuouscompounding.substack.com/feed',
+    websiteUrl: 'https://continuouscompounding.substack.com',
+    sourceType: 'Write-up',
+    defaultStyle: 'Small & Mid-Cap Gems',
+    defaultStance: 'long',
+    paywallTier: 'freemium',
+    isPaywalled: false,
+  },
+  {
+    id: 'feed-altay-capital',
+    authorId: 'auth-altay-capital',
+    authorSlug: 'altay-capital',
+    authorName: 'Altay Capital',
+    authorFirm: 'Altay Capital',
+    authorType: 'Newsletter',
+    bio: 'Deep-value and net-net small-cap equity research covering US, Canadian, and Japanese equities.',
+    rssUrl: 'https://altaycap.substack.com/feed',
+    websiteUrl: 'https://altaycap.substack.com',
+    sourceType: 'Write-up',
+    defaultStyle: 'Deep Value',
+    defaultStance: 'long',
+    paywallTier: 'freemium',
+    isPaywalled: false,
+  },
+  {
+    id: 'feed-sweet-stocks',
+    authorId: 'auth-sweet-stocks',
+    authorSlug: 'sweet-stocks',
+    authorName: 'Sweet Stocks',
+    authorFirm: 'Sweet Stocks',
+    authorType: 'Newsletter',
+    bio: 'Fundamental small- and mid-cap equity pitches focusing on mispriced cash-flow growth.',
+    rssUrl: 'https://sweetstocks.substack.com/feed',
+    websiteUrl: 'https://sweetstocks.substack.com',
+    sourceType: 'Write-up',
+    defaultStyle: 'Small & Mid-Cap Gems',
+    defaultStance: 'long',
+    paywallTier: 'freemium',
+    isPaywalled: false,
+  },
+  {
+    id: 'feed-canadian-value-stocks',
+    authorId: 'auth-canadian-value-stocks',
+    authorSlug: 'canadian-value-stocks',
+    authorName: 'Canadian Value Stocks',
+    authorFirm: 'Canadian Value Stocks',
+    authorType: 'Newsletter',
+    bio: 'Independent equity research covering Canadian TSX, TSXV, and North American small-cap value stocks.',
+    rssUrl: 'https://canadianvaluestocks.substack.com/feed',
+    websiteUrl: 'https://canadianvaluestocks.substack.com',
+    sourceType: 'Write-up',
+    defaultStyle: 'Small & Mid-Cap Gems',
+    defaultStance: 'long',
+    paywallTier: 'freemium',
+    isPaywalled: false,
+  },
+  {
+    id: 'feed-asian-century-stocks',
+    authorId: 'auth-asian-century-stocks',
+    authorSlug: 'asian-century-stocks',
+    authorName: 'Michael Fritzell',
+    authorFirm: 'Asian Century Stocks',
+    authorType: 'Newsletter',
+    bio: 'Deep-dive equity research on Asian and US-listed ADR value and compounder equities.',
+    rssUrl: 'https://www.asiancenturystocks.com/feed',
+    websiteUrl: 'https://www.asiancenturystocks.com',
+    sourceType: 'Write-up',
+    defaultStyle: 'Deep Value',
+    defaultStance: 'long',
+    paywallTier: 'paywalled',
+    isPaywalled: true,
+  },
+  {
+    id: 'feed-libertyrpf',
+    authorId: 'auth-libertyrpf',
+    authorSlug: 'libertys-highlights',
+    authorName: 'LibertyRPF',
+    authorFirm: "Liberty's Highlights",
+    authorType: 'Newsletter',
+    bio: 'Curated tech, industrial, and quality-compounder research notes and podcast synthesis.',
+    rssUrl: 'https://www.libertyrpf.com/feed',
+    websiteUrl: 'https://www.libertyrpf.com',
+    sourceType: 'Write-up',
+    defaultStyle: 'Quality Compounders',
+    defaultStance: 'long',
+    paywallTier: 'freemium',
+    isPaywalled: false,
+  },
+];
+
+/**
+ * Transparent registry of restricted / paywalled / bot-blocked sources we DO NOT scrape
+ * without authorization — surfaced in Harvest Reports so the operator can evaluate options.
+ */
+export const FLAGGED_RESTRICTED_SOURCES: RestrictedSourceNote[] = [
+  {
+    name: 'Value Investors Club (VIC)',
+    url: 'https://valueinvestorsclub.com',
+    status: 'login_or_delay_gated',
+    costOption: 'Free (45–90d public delay, manual curation) or Member Application',
+    notes: 'Requires login/guest account for 45-day archive; do not scrape behind login walls without permission.',
+  },
+  {
+    name: 'Special Situation Investments',
+    url: 'https://www.specialsituationinvestments.com',
+    status: 'blocked_403',
+    costOption: 'Publisher syndication / RSS allowlist request ($0)',
+    notes: 'Cloudflare/WAF returns HTTP 403 to automated server fetches.',
+  },
+  {
+    name: 'Culper Research',
+    url: 'https://culperresearch.com',
+    status: 'blocked_403',
+    costOption: 'Direct publisher email alerts / manual curation ($0)',
+    notes: 'WAF returns HTTP 403 to headless RSS requests.',
+  },
+  {
+    name: 'Seeking Alpha',
+    url: 'https://seekingalpha.com',
+    status: 'paid_only',
+    costOption: 'Affiliate / Link-only attribution or licensed API',
+    notes: 'Hard paywall + anti-bot terms; never scrape full article text.',
+  },
+  {
+    name: 'SumZero',
+    url: 'https://sumzero.com',
+    status: 'paid_only',
+    costOption: 'Institutional partnership / buy-side membership',
+    notes: 'Closed buy-side research network; cannot harvest publicly.',
   },
 ];

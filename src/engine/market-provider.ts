@@ -84,17 +84,26 @@ async function fetchEodhdDaily(
     }));
 }
 
+export const CORE_BENCHMARKS = [
+  { ticker: 'IWM', label: 'Russell 2000 (Small Cap)', color: '#2563eb' },
+  { ticker: 'SPY', label: 'S&P 500', color: '#7c3aed' },
+  { ticker: 'QQQ', label: 'Nasdaq-100', color: '#d97706' },
+  { ticker: 'DIA', label: 'Dow Jones 30', color: '#0891b2' },
+  { ticker: 'VTI', label: 'Total US Market', color: '#db2777' },
+  { ticker: 'EWC', label: 'MSCI Canada', color: '#ea580c' },
+] as const;
+
 /**
  * Non-commercial development bootstrap ONLY (used strictly when neither TIINGO_API_KEY
- * nor EODHD_API_KEY is configured; fetches TRUE daily OHLCV bars `interval=1d&range=6mo`).
+ * nor EODHD_API_KEY is configured; fetches TRUE daily OHLCV bars `interval=1d&range=2y`).
  */
 async function fetchDevBootstrapDaily(ticker: string): Promise<DailyBar[]> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 5000);
+  const timeout = setTimeout(() => controller.abort(), 6000);
   try {
     const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(
       ticker
-    )}?interval=1d&range=6mo`;
+    )}?interval=1d&range=2y`;
     const res = await fetch(url, {
       signal: controller.signal,
       headers: { 'User-Agent': 'Mozilla/5.0 (compatible; StockPitchesDevBootstrap/2.0)' },
@@ -131,6 +140,53 @@ async function fetchDevBootstrapDaily(ticker: string): Promise<DailyBar[]> {
           adjClose: Number(adjClose.toFixed(4)),
           volume: Number(q?.volume?.[i] ?? 0),
           source: 'dev-bootstrap',
+        });
+      }
+    }
+    return bars;
+  } catch {
+    return [];
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+/**
+ * Fetches latest 1-day 5-minute intraday session bars for the `1D` chart view.
+ */
+export async function fetchIntradayOneDay(ticker: string): Promise<DailyBar[]> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
+  try {
+    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(
+      ticker
+    )}?interval=5m&range=1d`;
+    const res = await fetch(url, {
+      signal: controller.signal,
+      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; StockPitchesDevBootstrap/2.0)' },
+      cache: 'no-store',
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    const result = data?.chart?.result?.[0];
+    const ts: number[] = result?.timestamp ?? [];
+    const q = result?.indicators?.quote?.[0];
+    const bars: DailyBar[] = [];
+    for (let i = 0; i < ts.length; i++) {
+      const close = q?.close?.[i];
+      const open = q?.open?.[i] ?? close;
+      if (typeof close === 'number' && close > 0) {
+        const dt = new Date(ts[i] * 1000);
+        const label = dt.toISOString().slice(0, 16).replace('T', ' ');
+        bars.push({
+          date: label,
+          open: Number((open ?? close).toFixed(4)),
+          high: Number((q?.high?.[i] ?? close).toFixed(4)),
+          low: Number((q?.low?.[i] ?? close).toFixed(4)),
+          close: Number(close.toFixed(4)),
+          adjClose: Number(close.toFixed(4)),
+          volume: Number(q?.volume?.[i] ?? 0),
+          source: 'intraday-1d',
         });
       }
     }

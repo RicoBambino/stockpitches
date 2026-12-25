@@ -231,6 +231,7 @@ export interface EngineRun {
   durationMs: number;
   logSummary: string;
   details?: string[];
+  errorMessage?: string;
 }
 
 export interface EngineStore {

@@ -4,10 +4,11 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
-  getAlignedCompanyBenchmarkSeries,
   getAllCompanies,
+  getBenchmarkBarsMap,
   getClaimsForCompany,
   getCompanyBySlugOrTicker,
+  getDailyBars,
   getPitchesForCompany,
 } from '@/lib/repository';
 import { getServerEntitlement } from '@/lib/auth';
@@ -67,7 +68,8 @@ async function GatedStockDossierSection({ companyId }: { companyId: string }) {
   const pitches = getPitchesForCompany(company.id);
   const allClaims = getClaimsForCompany(company.id);
   const allInsiderTrades = company.insiderTrades ?? [];
-  const benchmarkSeries = getAlignedCompanyBenchmarkSeries(company);
+  const stockBars = getDailyBars(company.ticker).slice(-275);
+  const benchmarkBarsMap = getBenchmarkBarsMap();
 
   // STRICT SERVER-SIDE REDACTION: Never serialize locked claims or Form 4 rows to client
   const visibleClaims = access.hasFullAccess ? allClaims : allClaims.slice(0, 1);
@@ -85,7 +87,8 @@ async function GatedStockDossierSection({ companyId }: { companyId: string }) {
       insiderTrades={visibleInsiders}
       totalInsiderTradesCount={allInsiderTrades.length}
       accessState={access}
-      benchmarkSeries={benchmarkSeries}
+      stockBars={stockBars}
+      benchmarkBarsMap={benchmarkBarsMap}
     />
   );
 }

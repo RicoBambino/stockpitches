@@ -78,11 +78,13 @@ export function saveEngineStore(store: EngineStore): void {
 
 export function getAllCompanies(filters: ScreenerFilters = {}): Company[] {
   const store = loadEngineStore();
-  let list = store.companies.map((c) => ({
-    ...c,
-    insiderTradeCount: c.insiderTrades?.length ?? 0,
-    insiderTrades: undefined,
-  }));
+  let list = store.companies
+    .filter((c) => c.pitchCount > 0)
+    .map((c) => ({
+      ...c,
+      insiderTradeCount: c.insiderTrades?.length ?? 0,
+      insiderTrades: undefined,
+    }));
 
   if (filters.q && filters.q.trim()) {
     const q = filters.q.trim().toLowerCase();
@@ -188,6 +190,20 @@ export function getClaimsForCompany(companyId: string): ThesisClaim[] {
 
 export function getDailyBars(ticker: string): DailyBar[] {
   return loadEngineStore().dailyPrices[ticker] ?? [];
+}
+
+export function getBenchmarkBarsMap(
+  tickers: string[] = ['IWM', 'SPY', 'QQQ', 'DIA', 'VTI', 'EWC']
+): Record<string, DailyBar[]> {
+  const prices = loadEngineStore().dailyPrices;
+  const out: Record<string, DailyBar[]> = {};
+  for (const t of tickers) {
+    const bars = prices[t];
+    if (bars?.length) {
+      out[t] = bars.slice(-275);
+    }
+  }
+  return out;
 }
 
 export function getAlignedCompanyBenchmarkSeries(company: Company) {
