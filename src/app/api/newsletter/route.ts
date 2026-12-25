@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { createSupabaseAdminClient } from '@/lib/supabase/server';
+import { createSupabaseAdminClient, createSupabasePublicClient } from '@/lib/supabase/server';
 
 const SubscribeSchema = z.object({
   email: z.string().email('Please enter a valid email address.'),
@@ -18,17 +18,27 @@ export async function POST(req: Request) {
       );
     }
 
-    const supabase = createSupabaseAdminClient();
-    if (supabase) {
-      const { error } = await supabase.from('newsletter_subscribers').upsert(
-        {
-          email: parsed.data.email.toLowerCase(),
-          frequency: parsed.data.frequency,
-          confirmed: true,
-        },
+    const email = parsed.data.email.toLowerCase();
+    const admin = createSupabaseAdminClient();
+    const pub = createSupabasePublicClient();
+
+    if (admin) {
+      const { error } = await admin.from('newsletter_subscribers').upsert(
+        { email, frequency: parsed.data.frequency, confirmed: true },
         { onConflict: 'email' }
       );
       if (error) {
+        return NextResponse.json({ error: error.message }, { status: 500 });
+      }
+    } else if (pub) {
+      // Uses the RLS-protected public INSERT policy on stockpitches.newsletter_subscribers
+      const { error } = await pub.from('newsletter_subscribers').insert({
+        email,
+        frequency: parsed.data.frequency,
+        confirmed: true,
+      });
+      // Ignore duplicate email unique violation (23505) gracefully
+      if (error && error.code !== '23505') {
         return NextResponse.json({ error: error.message }, { status: 500 });
       }
     }

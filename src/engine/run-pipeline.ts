@@ -79,10 +79,11 @@ export async function runAutonomousEngine(
 
     saveEngineStore(nextStore);
 
-    // Optional: Sync engine run & companies to Supabase if configured
+    // Optional: Sync engine run to Supabase `stockpitches` schema if service key is configured
     const supabaseAdmin = createSupabaseAdminClient();
     if (supabaseAdmin) {
-      await supabaseAdmin.from('engine_runs').insert({
+      await supabaseAdmin.from('engine_runs').upsert({
+        id: runRecord.id,
         trigger_source: runRecord.triggerSource,
         started_at: runRecord.startedAt,
         completed_at: runRecord.completedAt,
@@ -94,6 +95,7 @@ export async function runAutonomousEngine(
         scores_recomputed: runRecord.scoresRecomputed,
         duration_ms: runRecord.durationMs,
         log_summary: runRecord.logSummary,
+        details: runRecord.details ?? [],
       });
     }
 

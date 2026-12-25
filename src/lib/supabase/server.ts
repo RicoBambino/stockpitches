@@ -2,6 +2,8 @@ import { createServerClient } from '@supabase/ssr';
 import { createClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
 
+export const SUPABASE_SCHEMA = 'stockpitches' as const;
+
 export function isSupabaseConfigured(): boolean {
   return Boolean(
     process.env.NEXT_PUBLIC_SUPABASE_URL &&
@@ -18,6 +20,7 @@ export async function createSupabaseServerClient() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      db: { schema: SUPABASE_SCHEMA },
       cookies: {
         getAll() {
           return cookieStore.getAll();
@@ -36,6 +39,28 @@ export async function createSupabaseServerClient() {
   );
 }
 
+/**
+ * Stateless public client using the publishable key against the isolated `stockpitches` schema
+ * (enforces Row Level Security policies).
+ */
+export function createSupabasePublicClient() {
+  if (!isSupabaseConfigured()) return null;
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      db: { schema: SUPABASE_SCHEMA },
+      auth: {
+        autoRefreshToken: false,
+        persistSession: false,
+      },
+    }
+  );
+}
+
+/**
+ * Privileged server-only client for Stripe webhooks and autonomous engine writes.
+ */
 export function createSupabaseAdminClient() {
   if (
     !process.env.NEXT_PUBLIC_SUPABASE_URL ||
@@ -49,6 +74,7 @@ export function createSupabaseAdminClient() {
     process.env.NEXT_PUBLIC_SUPABASE_URL,
     process.env.SUPABASE_SERVICE_ROLE_KEY,
     {
+      db: { schema: SUPABASE_SCHEMA },
       auth: {
         autoRefreshToken: false,
         persistSession: false,
