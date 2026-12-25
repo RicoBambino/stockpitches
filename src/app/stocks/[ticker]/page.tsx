@@ -18,7 +18,6 @@ import {
   SITE_URL,
 } from '@/lib/format';
 import { StockDossierClient } from '@/components/StockDossierClient';
-import type { Company, Pitch, ThesisClaim } from '@/lib/types';
 
 export function generateStaticParams() {
   return getAllCompanies().map((c) => ({ ticker: c.slug }));
@@ -45,18 +44,18 @@ export async function generateMetadata({
 }
 
 async function GatedStockDossierSection({
-  company,
-  pitches,
-  allClaims,
-  benchmarkSeries,
+  companyId,
 }: {
-  company: Company;
-  pitches: Pitch[];
-  allClaims: ThesisClaim[];
-  benchmarkSeries: { date: string; stockPct: number; benchmarkPct: number }[];
+  companyId: string;
 }) {
+  const company = getCompanyBySlugOrTicker(companyId);
+  if (!company) return null;
+
   const entitlement = await getServerEntitlement();
-  // STRICT SERVER-SIDE GATING: Free users only receive Claim #1 in HTML/props; Claims #2+ are redacted server-side!
+  const pitches = getPitchesForCompany(company.id);
+  const allClaims = getClaimsForCompany(company.id);
+  const benchmarkSeries = getAlignedCompanyBenchmarkSeries(company);
+  // STRICT SERVER-SIDE GATING: Free users only receive Claim #1; Claims #2+ are never serialized to client
   const visibleClaims = entitlement.isPro ? allClaims : allClaims.slice(0, 1);
 
   return (
@@ -79,10 +78,6 @@ export default async function StockDetailPage({
   const { ticker } = await params;
   const company = getCompanyBySlugOrTicker(ticker);
   if (!company) notFound();
-
-  const pitches = getPitchesForCompany(company.id);
-  const allClaims = getClaimsForCompany(company.id);
-  const benchmarkSeries = getAlignedCompanyBenchmarkSeries(company);
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -198,12 +193,7 @@ export default async function StockDetailPage({
           </div>
         }
       >
-        <GatedStockDossierSection
-          company={company}
-          pitches={pitches}
-          allClaims={allClaims}
-          benchmarkSeries={benchmarkSeries}
-        />
+        <GatedStockDossierSection companyId={company.slug} />
       </Suspense>
     </div>
   );

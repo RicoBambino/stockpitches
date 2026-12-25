@@ -4,7 +4,6 @@ import { getAllCompanies, getAllPitches, getPlatformStats } from '@/lib/reposito
 import { getServerEntitlement } from '@/lib/auth';
 import { BestStocksLeaderboard } from '@/components/BestStocksLeaderboard';
 import { SITE_URL } from '@/lib/format';
-import type { Company, Pitch } from '@/lib/types';
 
 export const metadata: Metadata = {
   title: 'Living Theses Leaderboard — Which Stock Pitches Are Still True?',
@@ -13,16 +12,13 @@ export const metadata: Metadata = {
   alternates: { canonical: `${SITE_URL}/best-stocks` },
 };
 
-async function GatedBestStocksSection({
-  allPitches,
-  companiesById,
-}: {
-  allPitches: Pitch[];
-  companiesById: Record<string, Company>;
-}) {
+async function GatedBestStocksSection() {
   const entitlement = await getServerEntitlement();
+  const companies = getAllCompanies({ sort: 'conviction' });
+  const allPitches = getAllPitches();
   // STRICT SERVER-SIDE GATING: Free/anonymous visitors only receive top 3 rows in the server response
   const visiblePitches = entitlement.isPro ? allPitches : allPitches.slice(0, 3);
+  const companiesById = Object.fromEntries(companies.map((c) => [c.id, c]));
 
   return (
     <BestStocksLeaderboard
@@ -35,10 +31,7 @@ async function GatedBestStocksSection({
 }
 
 export default async function BestStocksPage() {
-  const companies = getAllCompanies({ sort: 'conviction' });
-  const allPitches = getAllPitches();
   const stats = getPlatformStats();
-  const companiesById = Object.fromEntries(companies.map((c) => [c.id, c]));
 
   return (
     <div className="container page-shell">
@@ -84,7 +77,7 @@ export default async function BestStocksPage() {
           </div>
         }
       >
-        <GatedBestStocksSection allPitches={allPitches} companiesById={companiesById} />
+        <GatedBestStocksSection />
       </Suspense>
     </div>
   );
