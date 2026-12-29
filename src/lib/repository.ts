@@ -6,8 +6,12 @@ import {
   VERIFIED_PITCHES,
   VERIFIED_THESIS_CLAIMS,
 } from '@/data/verified-seed';
+import { enrichStore, type EnrichedStore } from '@/engine/enrich';
+import type { CoverageCard } from '@/lib/portfolio';
+import { summarizeInsiders } from '@/engine/signal-score';
 import type {
   Author,
+  Call,
   Company,
   DailyBar,
   EngineRun,
@@ -15,6 +19,7 @@ import type {
   Pitch,
   ScreenerFilters,
   ThesisClaim,
+  TrackRecord,
 } from '@/lib/types';
 import { recomputeAllMetrics } from '@/engine/scorer';
 import { buildAlignedBenchmarkSeries } from '@/engine/returns';
@@ -76,8 +81,78 @@ export function saveEngineStore(store: EngineStore): void {
   }
 }
 
+let liveStore: { source: EngineStore; enriched: EnrichedStore } | null = null;
+
+/** The snapshot the public site is built from. Recomputed only when the raw snapshot changes. */
+export function getLiveStore(): EnrichedStore {
+  const source = loadEngineStore();
+  if (liveStore?.source !== source) liveStore = { source, enriched: enrichStore(source) };
+  return liveStore.enriched;
+}
+
+/** Newest first. */
+export function getCalls(): Call[] {
+  return [...getLiveStore().calls].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+}
+
+export function getCallsForCompany(companyId: string): Call[] {
+  return getCalls().filter((c) => c.companyId === companyId);
+}
+
+export function getCallsForAuthor(authorId: string): Call[] {
+  return getCalls().filter((c) => c.authorId === authorId);
+}
+
+export function getTrackRecord(authorId: string): TrackRecord {
+  return getLiveStore().records.get(authorId)!;
+}
+
+export function getSetups() {
+  return getLiveStore().setups;
+}
+
+export function getEvents() {
+  return getLiveStore().events;
+}
+
+export function getCoverageCards(): CoverageCard[] {
+  const { companies, lastUpdatedAt } = getLiveStore();
+  return companies.map((c) => {
+    const insiders = summarizeInsiders(c.insiderTrades ?? [], lastUpdatedAt);
+    return {
+    ticker: c.ticker,
+    slug: c.slug,
+    name: c.name,
+    sector: c.sector,
+    currentPrice: c.currentPrice,
+    priceChange1dPct: c.priceChange1dPct,
+    revenueGrowthYoyPct: c.revenueGrowthYoyPct,
+    operatingMarginPct: c.operatingMarginPct,
+    fcfYieldPct: c.fcfYieldPct,
+    roicPct: c.roicPct,
+    netDebtEbitda: c.netDebtEbitda,
+    peRatio: c.peRatio,
+    evEbitda: c.evEbitda,
+    signal: c.signal?.score ?? null,
+    insiderBuyUsd: insiders.buyUsd,
+    insiderBuyers: insiders.buyers,
+    calls: getCallsForCompany(c.id).map((k) => ({
+      id: k.id,
+      direction: k.direction,
+      authorFirm: k.authorFirm,
+      authorSlug: k.authorSlug,
+      publishedAt: k.publishedAt,
+      entryPrice: k.entryPrice,
+      alphaPct: k.alphaPct,
+      returnPct: k.returnPct,
+      health: k.health,
+    })),
+    };
+  });
+}
+
 export function getAllCompanies(filters: ScreenerFilters = {}): Company[] {
-  const store = loadEngineStore();
+  const store = getLiveStore();
   let list = store.companies
     .filter((c) => c.pitchCount > 0)
     .map((c) => ({
@@ -153,7 +228,7 @@ export function getAllCompanies(filters: ScreenerFilters = {}): Company[] {
 }
 
 export function getCompanyBySlugOrTicker(slugOrTicker: string): Company | null {
-  const store = loadEngineStore();
+  const store = getLiveStore();
   const normalized = decodeURIComponent(slugOrTicker).toLowerCase();
   return (
     store.companies.find(
@@ -168,12 +243,12 @@ export function getCompanyBySlugOrTicker(slugOrTicker: string): Company | null {
  * Returns strictly human-reviewed `published` pitches for public display.
  */
 export function getAllPitches(): Pitch[] {
-  const store = loadEngineStore();
+  const store = getLiveStore();
   return store.pitches.filter((p) => p.status === 'published');
 }
 
 export function getPendingPitches(): Pitch[] {
-  return loadEngineStore().pitches.filter((p) => p.status === 'pending_review');
+  return getLiveStore().pitches.filter((p) => p.status === 'pending_review');
 }
 
 export function getPitchesForCompany(companyId: string): Pitch[] {
@@ -183,19 +258,19 @@ export function getPitchesForCompany(companyId: string): Pitch[] {
 }
 
 export function getClaimsForCompany(companyId: string): ThesisClaim[] {
-  return loadEngineStore()
+  return getLiveStore()
     .claims.filter((c) => c.companyId === companyId)
     .sort((a, b) => a.claimOrder - b.claimOrder);
 }
 
 export function getDailyBars(ticker: string): DailyBar[] {
-  return loadEngineStore().dailyPrices[ticker] ?? [];
+  return getLiveStore().dailyPrices[ticker] ?? [];
 }
 
 export function getBenchmarkBarsMap(
   tickers: string[] = ['IWM', 'SPY', 'QQQ', 'DIA', 'VTI', 'EWC']
 ): Record<string, DailyBar[]> {
-  const prices = loadEngineStore().dailyPrices;
+  const prices = getLiveStore().dailyPrices;
   const out: Record<string, DailyBar[]> = {};
   for (const t of tickers) {
     const bars = prices[t];
@@ -224,13 +299,13 @@ export function getAlignedCompanyBenchmarkSeries(company: Company) {
 }
 
 export function getAllAuthors(): Author[] {
-  return loadEngineStore().authors;
+  return getLiveStore().authors;
 }
 
 export function getAuthorBySlug(slug: string): Author | null {
   const normalized = decodeURIComponent(slug).toLowerCase();
   return (
-    loadEngineStore().authors.find((a) => a.slug.toLowerCase() === normalized) ?? null
+    getLiveStore().authors.find((a) => a.slug.toLowerCase() === normalized) ?? null
   );
 }
 
@@ -239,11 +314,11 @@ export function getPitchesForAuthor(authorId: string): Pitch[] {
 }
 
 export function getEngineRuns(): EngineRun[] {
-  return loadEngineStore().engineRuns;
+  return getLiveStore().engineRuns;
 }
 
 export function getTaxonomyFacets() {
-  const store = loadEngineStore();
+  const store = getLiveStore();
   const countries = new Map<
     string,
     { name: string; slug: string; code: string; count: number; pitches: number }
@@ -291,7 +366,7 @@ export function getTaxonomyFacets() {
 }
 
 export function getPlatformStats() {
-  const store = loadEngineStore();
+  const store = getLiveStore();
   const published = getAllPitches();
   const totalCompanies = store.companies.length;
   const totalPitches = published.length;

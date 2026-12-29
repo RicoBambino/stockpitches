@@ -45,6 +45,23 @@ export type SourceType =
   | 'SEC 13D'
   | 'AI Synthesis';
 
+/** A directional call's side. Unlike `Stance`, there is no neutral: neutral posts are coverage. */
+export type CallDirection = 'long' | 'short';
+
+/** Whether the author states the position, or it is inferred from a single-stock write-up. */
+export type CallBasis = 'stated' | 'inferred';
+
+/** Why a harvested post is kept as coverage and left off every track record. */
+export type CoverageReason =
+  | 'roundup'
+  | 'neutral'
+  | 'not_research'
+  | 'interview'
+  | 'subject_unverified'
+  | 'closed_position'
+  | 'direction_unclear'
+  | 'update_only';
+
 export type SubscriptionTier = 'free' | 'pro';
 export type UserRole = 'user' | 'admin';
 
@@ -84,6 +101,11 @@ export interface ThesisClaim {
   latestFilingUrl: string | null;
   latestFilingDate: string | null;
   updatedAt: string;
+  /**
+   * `thesis`: written for this specific pitch. `standard`: the same StockPitches guardrail applied
+   * to every company, which must never be presented as something the author claimed.
+   */
+  origin?: 'thesis' | 'standard';
 }
 
 export interface InsiderTrade {
@@ -157,6 +179,101 @@ export interface Company {
   avgAlphaPct: number;
   latestPitchAt: string;
   updatedAt: string;
+  /** Plain-language reasons why some reported fundamentals are withheld. */
+  dataNotes?: string[];
+  signal?: SignalBreakdown;
+}
+
+export interface SignalPillar {
+  key: 'agreement' | 'callers' | 'fundamentals' | 'insiders' | 'entry';
+  label: string;
+  weight: number;
+  /** 0–100, or null when there is not enough evidence to judge this pillar. */
+  score: number | null;
+  detail: string;
+}
+
+export interface SignalBreakdown {
+  /** 0–100, or null when too little evidence exists to publish a number. */
+  score: number | null;
+  /** Share of total pillar weight backed by evidence, 0–100. */
+  coveragePct: number;
+  direction: CallDirection | 'mixed' | null;
+  pillars: SignalPillar[];
+}
+
+export type HorizonKey = '1M' | '3M' | '6M' | '1Y';
+
+export interface HorizonReturn {
+  returnPct: number;
+  benchmarkPct: number;
+  alphaPct: number;
+}
+
+export type CallStatus = 'scored' | 'too_new' | 'entry_unverified';
+
+/** One author's directional call on one company. Repeat posts are follow-ups, not new calls. */
+export interface Call {
+  id: string;
+  companyId: string;
+  companySlug: string;
+  companyName: string;
+  ticker: string;
+  sector: string;
+  sectorSlug: string;
+  authorId: string;
+  authorSlug: string;
+  authorFirm: string;
+  direction: CallDirection;
+  basis: CallBasis;
+  headline: string;
+  sourceUrl: string;
+  isPaywalledSource: boolean;
+  publishedAt: string;
+  followUpCount: number;
+  pitchIds: string[];
+  status: CallStatus;
+  entryDate: string | null;
+  entryPrice: number | null;
+  lastDate: string | null;
+  lastPrice: number | null;
+  sessionsOpen: number;
+  benchmarkTicker: string;
+  /** Signed for the call's direction: a short that falls 20% returns +20%. */
+  returnPct: number | null;
+  benchmarkPct: number | null;
+  /** Out- or under-performance versus the benchmark, in the direction of the call. */
+  alphaPct: number | null;
+  bestPct: number | null;
+  worstPct: number | null;
+  horizons: Partial<Record<HorizonKey, HorizonReturn>>;
+  /** Raw price move since entry, unsigned by direction. Negative means it is cheaper now. */
+  priceVsEntryPct: number | null;
+  targetPrice: number | null;
+  health: ThesisHealth;
+}
+
+export type SampleTier = 'insufficient' | 'emerging' | 'established';
+
+export interface TrackRecord {
+  authorId: string;
+  scoredCalls: number;
+  openCalls: number;
+  unscoredCalls: number;
+  coveragePosts: number;
+  hitRatePct: number | null;
+  /** 95% Wilson interval for the hit rate. */
+  hitRateLowPct: number | null;
+  hitRateHighPct: number | null;
+  avgAlphaPct: number | null;
+  medianAlphaPct: number | null;
+  avgReturnPct: number | null;
+  /** Average alpha pulled toward zero by sample size; this is what the scoreboard ranks on. */
+  skillScore: number | null;
+  avgAlpha3MPct: number | null;
+  best: { ticker: string; slug: string; alphaPct: number } | null;
+  worst: { ticker: string; slug: string; alphaPct: number } | null;
+  tier: SampleTier;
 }
 
 export interface Author {
@@ -215,6 +332,15 @@ export interface Pitch {
   isAiGenerated: boolean;
   qualityRating: number;
   claims?: ThesisClaim[];
+  /** Set by the enrichment layer; absent on raw engine records. */
+  classification?: {
+    kind: 'call' | 'coverage';
+    direction: CallDirection | null;
+    basis: CallBasis | null;
+    reason: CoverageReason | null;
+    note?: string;
+  };
+  callId?: string | null;
 }
 
 export interface EngineRun {
@@ -263,4 +389,7 @@ export interface UserEntitlement {
   role: UserRole;
   isAdmin: boolean;
   hasStripeCustomer: boolean;
+  /** Preview deployments only: the visitor may switch on the subscriber view. */
+  canPreview?: boolean;
+  viewingAsPro?: boolean;
 }
