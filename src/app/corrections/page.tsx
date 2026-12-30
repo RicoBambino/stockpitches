@@ -24,7 +24,7 @@ const LOG: { date: string; title: string; items: string[] }[] = [
     ],
   },
   {
-    date: '2026-12-24',
+    date: '2026-12-25',
     title: 'Sample data removed',
     items: [
       'We removed 32 placeholder pitches and the made-up index curves from the first version of the site, and replaced them with real posts and daily prices.',

@@ -15,10 +15,15 @@ export default function PrivacyPage() {
         Your portfolio, checks and followed authors stay in your browser. We do not receive them. One cookie remembers which
         full dossiers you opened this month.
       </p>
+      <h2>If you sign up for the weekly brief</h2>
+      <p>
+        We store your email address, and a scrambled form of your internet address that only lets us spot someone signing up
+        strangers. You get nothing until you open the link we send you.
+      </p>
       <h2>If you sign in</h2>
       <p>
         We store your email address, your portfolio (tickers, and shares and cost if you enter them), your checks, the authors
-        you follow and your email settings. Stripe handles payments. We store the status of your plan and Stripe’s customer
+        you follow, your email settings, and how often your API keys are used. A cookie keeps you signed in. Stripe handles payments. We store the status of your plan and Stripe’s customer
         number, never your card details.
       </p>
       <h2>What we use it for</h2>
@@ -27,10 +32,10 @@ export default function PrivacyPage() {
         sell or rent your data, and we do not show it to authors or advertisers.
       </p>
       <h2>Who else handles it</h2>
-      <p>Supabase stores accounts, Stripe takes payments, Resend sends email and Vercel hosts the site.</p>
+      <p>Supabase stores accounts, Stripe takes payments, Resend sends email, and Vercel hosts the site and keeps short-lived technical logs of visits.</p>
       <h2>Leaving</h2>
       <p>
-        Every email we send you by choice has a one-click unsubscribe link. To delete your account and everything in it, write
+        The weekly brief and every alert have a link to unsubscribe. To delete your account and everything in it, write
         to{' '}
         <a href="mailto:privacy@stockpitches.com" className="text-link">
           privacy@stockpitches.com

@@ -61,7 +61,7 @@ Copy `.env.example` to `.env.local` for local work, and add the same names in Ve
 
 1. **Price data.** Without a key the engine uses Yahoo, whose terms do not allow commercial use. Get a licensed feed before charging anyone. `TIINGO_API_KEY` and `EODHD_API_KEY` are supported.
 2. **Vercel.** Move the project to a Pro plan. The free plan is for non-commercial use.
-3. **Supabase.** Run `supabase/migrations/0002_accounts_billing_alerts.sql` in the SQL editor. It is safe to run twice. Expose the `stockpitches` schema under Settings, API, and add your domain to the redirect URLs under Authentication.
+3. **Supabase.** Run the two files in `supabase/migrations/` in the SQL editor, in order. They are safe to run twice and create no tables outside the `stockpitches` schema. Expose that schema under Settings, API, and add your domain to the redirect URLs under Authentication. A project of its own is best: if you share one with another app, both apps share the sign-in emails and the list of users, so delete a reader's rows in `stockpitches` and not their login.
 4. **Stripe.** Add the secret key and a webhook to `https://stockpitches.com/api/stripe/webhook`. No products or prices need creating. In the customer portal settings, allow cancelling and updating the card. Turn on renewal reminder emails.
 5. **Resend.** Verify the sending domain, then add the key and a postal address. The weekly email does not go out without an address, because the law requires one.
 6. **Secrets.** Set `CRON_SECRET` and `METER_COOKIE_SECRET` to long random strings.
