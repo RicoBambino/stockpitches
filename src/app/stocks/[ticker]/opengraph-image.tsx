@@ -38,7 +38,7 @@ export default async function StockImage({ params }: { params: Promise<{ ticker:
             </div>
           )}
         </div>
-        <div style={{ display: 'flex', alignItems: 'baseline', borderTop: '2px solid #d3cec1', paddingTop: 28 }}>
+        <div style={{ display: 'flex', alignItems: 'center', borderTop: '2px solid #d3cec1', paddingTop: 28 }}>
           {alpha !== null && alpha !== undefined ? (
             <>
               <div style={{ display: 'flex', fontSize: 72, color: alpha >= 0 ? '#0e6f55' : '#be123c' }}>{formatSignedPct(alpha)}</div>

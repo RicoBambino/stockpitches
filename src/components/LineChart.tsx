@@ -23,7 +23,8 @@ const PAD = { top: 14, right: 58, bottom: 26, left: 46 };
 
 function format(value: number, unit: Unit, digits = 1) {
   if (unit === 'usd') return `$${Math.round(value).toLocaleString('en-US')}`;
-  return `${value > 0 ? '+' : ''}${value.toFixed(digits)}%`;
+  const text = value.toFixed(digits);
+  return `${Number(text) > 0 ? '+' : ''}${Number(text) === 0 ? text.replace('-', '') : text}%`;
 }
 
 function niceTicks(min: number, max: number, count = 4): number[] {

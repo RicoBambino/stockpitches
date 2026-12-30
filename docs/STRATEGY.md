@@ -1,0 +1,84 @@
+# Competition, positioning and business model
+
+Pages were read on 29 December 2026. **[V]** means the vendor's own page. **[2H]** means a review or directory, so check it before quoting it. Prices are list prices and change often.
+
+## The short version
+
+- **What readers pay for today:** more ideas (Yellowbrick, Buzzberg), a rating (TipRanks, Zacks), or stock picks (Seeking Alpha Alpha Picks, Motley Fool).
+- **What we did not find anyone selling:** a check of *other people's published pitches* against the filings that came after, with authors scored on the result. Not finding it is not proof that it does not exist, so the site never says "first" or "only".
+- **The line that is safe to use:** "We check published pitches against the filings that came after."
+- **The main threat is Yellowbrick.** It has far more pitches and already extracts the conditions an author says to watch. It could add outcomes. Our lead is the track record we build every day, so keeping the engine running matters more than adding features.
+- **We should not compete on volume.** We track 74 calls. Buzzberg lists about 228,000 ideas.
+
+## Who else is out there
+
+| Product | Price | Strong at | Weak at |
+| --- | --- | --- | --- |
+| Yellowbrick | about $30/mo or $288/yr [2H] | 35,000+ pitches, clean summaries, author pages | Shows the stock's own return, not the return against the index. Extracts conditions to watch without saying whether they held |
+| Buzzberg | not public | Volume, social coverage | We found posts credited to the wrong person |
+| BuySide Digest | $30, $50 or $500/mo [V] | Fund letters | No returns. A fund that sold a stock can be listed as short |
+| Seeking Alpha | Premium $299/yr, Alpha Picks $499/yr [V] | Reach, quant ratings | Trustpilot complaints about cancelling and refunds |
+| TipRanks | $30 or $50/mo list, $9 or $15 on promotion [V] | Analyst rankings | Covers Wall Street analysts more than independent writers |
+| CEO Watcher, Quiver | $49.99/mo list, $300/yr | Insider and political trades | No link to why anyone likes the stock |
+| WhaleWisdom | $90 or $150 a quarter | 13F filings | Data is up to 45 days old by design |
+| Value Investors Club, SumZero | free with a 45-day delay, gated | Quality of write-ups | Closed to most readers |
+| EvidInvest, TickerTrac, Helm, mythesis.ai | $5 to $50/mo | Tracking *your own* thesis | You start from an empty page |
+| Simply Wall St, Stock Analysis, Finviz, Koyfin | $79 to $468/yr | Data and screens | No opinions, so no accountability |
+
+## Where we win, and where it shows on the site
+
+| Gap | What we built |
+| --- | --- |
+| Nobody shows whether the pitch held up | SEC checks on every dossier, with the filing linked |
+| Returns are shown without the market | "Versus index" on every row, measured from the next open |
+| Records look better than they are | Hit rates with an uncertainty range. No ranking under three scored calls |
+| Losers disappear | They stay. The home page says that following everyone would have lagged the S&P 500 |
+| Ideas, filings and insider trades cost three subscriptions | One dossier, one portfolio page, one price |
+| Trackers start empty | Paste your holdings and see who is long, who is short and which checks fail |
+| Cancelling is a fight | No card for the trial, 30-day refund, cancel in the billing page |
+
+## Pricing
+
+| Plan | Price | Why |
+| --- | --- | --- |
+| Free | $0 | Every call and every score. This is the marketing, and search engines can read it |
+| Pro | $12/mo or $99/yr | Under Yellowbrick, Seeking Alpha and TipRanks list prices, above Stock Analysis |
+| Founding | $59/yr, first 100 members | Rewards people who join while the record is short |
+
+The old $7/mo plan is gone. At that price the card fee takes about 7% of each payment, and it sets an expectation that is hard to raise later. All prices live in `src/lib/plans.ts`. Checkout reads them from there, so there are no prices to create in Stripe.
+
+The line between free and Pro: **facts are free, attention is paid.** Free readers can look anything up. Pro watches for them, and gives them the working behind it.
+
+### What to expect
+
+- Investing newsletters convert a median of 0.84% of free readers to paid. The top tenth reach 18.7%.
+- About 72% of annual app subscribers cancel in the first year, and 35% of those do it in the first month. The first week has to deliver an alert about a stock the reader owns.
+- A licensed price feed at $199/mo needs about 25 annual subscribers to pay for itself.
+
+At the median rate, 25 subscribers takes about 3,000 engaged free readers. That is the first real goal.
+
+## Growth that does not depend on ads
+
+1. **Author badges.** Each author page has an embeddable badge with their live record. Writers with good records have a reason to show it, and every badge links back.
+2. **The weekly brief.** Free, every Sunday, with the reader's own stocks first for members.
+3. **Search.** A page for every stock, author, sector and theme, plus questions people ask, such as what happened after a short report.
+4. **Publishing the misses.** Posts such as "every pitch from the spring, scored" are easy to cite because they include the losers.
+
+Later, once there is an audience: a paid tool for authors (verified corrections and audience data, never influence over a score), and an API plan for small funds. Both need a price licence that allows redistribution.
+
+## What must happen before charging anyone
+
+1. **License the price data.** The engine uses Yahoo when no other key is set, and Yahoo's terms do not allow commercial use. Databento Standard ($199/mo) allows redistribution. Confirm that it covers splits, dividends and enough history. Twelve Data Venture ($499/mo, or $414 billed yearly) is the simpler and more expensive option. Tiingo and EODHD are already supported in the code but need a commercial agreement.
+2. **Move Vercel to Pro.** The Hobby plan is for non-commercial use.
+3. **Have a lawyer read the site.** The model relies on being a publisher: the same information for everyone, no personal advice. Portfolio alerts filter that information and do not recommend anything. Points to raise: the publisher's exclusion (*Lowe v. SEC*), automatic-renewal laws (federal, California, New York and others), and how much of an author's text may be quoted.
+4. **Grow the record.** Most calls are under a year old. Add sources slowly and keep the review queue strict. One wrongly credited call costs more trust than ten missing ones.
+
+## What would prove this wrong
+
+- Free readers look at the scoreboard but few add a portfolio. Then the paid product is not the one people want.
+- Alerts are rare. With five stocks and 113 companies covered, many readers will wait weeks for one. Watch the share of members who get an alert in their first 14 days, and add sources around the stocks readers paste in that we do not cover.
+- Yellowbrick adds outcomes. Then compete on the filing checks and on trust, not on returns.
+
+## Sources
+
+joinyellowbrick.com, docs.joinyellowbrick.com, ceowatcher.com, buzzberg.ai, subscriptions.seekingalpha.com, tipranks.com/plans, buysidedigest.com/pricing, hedgefundalpha.com, insidermonkey.com, whalewisdom.com/pricing, evidinvest.com, mythesis.ai, thesischeck.io, tickertrac.com, stockanalysis.com/pro, digitalcontentnext.org (28 July 2026), RevenueCat's 2026 benchmarks, legal.yahoo.com, databento.com, twelvedata.com/pricing-business.

@@ -1,37 +1,68 @@
 # StockPitches.com
 
-Autonomous stock pitch intelligence, fundamental verification, author alpha tracking, and 4-pillar Conviction Rankings — built for `stockpitches.com`.
+StockPitches collects public stock pitches, records the price at the next market open, compares the result with the index, and checks the case against the SEC filings that follow. Readers can look up any call for free. Subscribers get it applied to the stocks they own.
 
-## What's Inside
+- [Competition, positioning and business model](docs/STRATEGY.md)
+- How scoring works: `/methodology` on the site, `src/engine/` in the code
 
-- **Programmatic SEO Architecture:** Dedicated server-rendered pages with dynamic `<title>`, `<meta>`, canonical URLs, JSON-LD structured data, `/sitemap.xml`, and `/robots.txt` for every:
-  - Stock Dossier (`/stocks/[ticker]`)
-  - Author / Fund Track Record (`/authors/[slug]`)
-  - Sector Collection (`/sectors/[slug]`)
-  - Market / Country Collection (`/countries/[slug]`)
-  - Investment Theme (`/themes/[slug]`)
-- **Self-Running Autonomous Research Engine (`src/engine/`):**
-  - Polls curated public RSS/Substack investing feeds (`src/engine/ingestors/rss-ingestor.ts`)
-  - Refreshes live Yahoo Finance quotes & verifies SEC EDGAR filings (`src/engine/ingestors/market-and-sec.ts`)
-  - Synthesizes multi-pitch Bull vs. Bear dossiers (`src/engine/synthesizer.ts`, OpenAI optional with zero-cost deterministic fallback)
-  - Computes transparent **0–100 StockPitches Conviction Scores** (`src/engine/scorer.ts`): Pitch Consensus (30%) + Author Alpha (25%) + Fundamental Quality (25%) + Valuation Asymmetry (20%)
-  - Scheduled automatically every 6 hours via `vercel.json` (`/api/cron/run-engine`) and `.github/workflows/autonomous-engine.yml`
-- **Monetization Ready (Stripe + Supabase):**
-  - **Free ($0):** Full searchable database, programmatic SEO pages, Top 5 Best Stocks preview, 3 full AI dossiers/month, weekly email digest
-  - **Pro ($29/mo or $249/yr + $149/yr Founding Member offer):** Full Best Stocks leaderboard, unlimited AI Bull/Bear dossiers, author alpha tracking, watchlists & alerts, CSV exports
-  - **Institutional ($99/mo or $899/yr):** JSON REST API (`/api/v1/pitches`), bulk exports, custom feed onboarding
+## What is on the site
 
-## Quick Start
+| Page | Free | Pro |
+| --- | --- | --- |
+| `/` every call and its result | all | all |
+| `/authors` scoreboard and records | all | all |
+| `/shorts`, `/insiders`, `/brief` | all | all |
+| `/stocks/[ticker]` dossier | summary, plus 3 full dossiers a month | all |
+| `/setups` six screens | top result of each | full lists |
+| `/signals` | failed checks, insider buying and big moves are 7 days late | no delay |
+| `/simulator` | four ready-made tests | any rules |
+| `/portfolio` holdings, checks, followed authors | 5 stocks, 1 check | 200 of each, with email alerts |
+| `/account` | plan and email settings | also CSV export and API keys |
+
+Prices, limits and trial length are in [`src/lib/plans.ts`](src/lib/plans.ts). Nothing else needs changing when you edit them.
+
+## Run it
 
 ```bash
 npm install
-npm run engine:run   # Run the autonomous research & scoring pipeline locally
-npm run dev          # Start the Next.js development server on http://localhost:3000
+npm run dev
 ```
 
-## Production Launch Checklist (`stockpitches.com`)
+The site works without any keys, using the data in `data/engine-store.json`. Sign-in, payments and email switch on when their keys are present.
 
-1. **Supabase:** Create a project, run `supabase/migrations/0001_initial_schema.sql`, and set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY`.
-2. **Stripe:** Create monthly/annual prices for Pro, Founding Member, and Institutional, point a webhook to `https://stockpitches.com/api/stripe/webhook`, and configure the `STRIPE_*` environment variables.
-3. **Vercel + Domain:** Import `RicoBambino/stockpitches` into Vercel, attach `stockpitches.com` in Project Settings → Domains, and set `NEXT_PUBLIC_SITE_URL=https://stockpitches.com` and `CRON_SECRET`.
-4. **Autonomous Engine:** Vercel Cron (`vercel.json`) and GitHub Actions (`.github/workflows/autonomous-engine.yml`) will refresh pitches, quotes, SEC filings, and Conviction Scores every 6 hours automatically.
+On your machine and on preview deployments, a bar at the top lets you **view the site as a subscriber**. It never appears on the live site.
+
+```bash
+npm run lint
+npm test
+npm run build
+```
+
+## How data gets in
+
+`npm run engine:run` reads the feeds, prices and filings, and rewrites `data/engine-store.json`. A GitHub Action does this every six hours and commits the file to `main`, which redeploys the site. Set `ENGINE_STORE_PATH` to write somewhere else while testing.
+
+Everything a reader sees is computed from that file when the site loads it:
+
+| File in `src/engine/` | Decides |
+| --- | --- |
+| `call-classifier.ts` | whether a post is a call, and on which side |
+| `calls.ts` | entry price, return and result against the index |
+| `track-record.ts` | author averages, ranges and rank |
+| `thesis-evaluator.ts` | what the filings say, and whether each check passes |
+| `plausibility.ts` | which figures are withheld |
+| `signal-score.ts`, `setups.ts`, `events.ts`, `simulator.ts` | the signal, screens, feed and simulator |
+
+`src/data/editorial-overrides.ts` holds corrections made by hand. Add an entry to `/corrections` when you change it.
+
+## Going live with payments
+
+Copy `.env.example` to `.env.local` for local work, and add the same names in Vercel under Settings, Environment Variables.
+
+1. **Price data.** Without a key the engine uses Yahoo, whose terms do not allow commercial use. Get a licensed feed before charging anyone. `TIINGO_API_KEY` and `EODHD_API_KEY` are supported.
+2. **Vercel.** Move the project to a Pro plan. The free plan is for non-commercial use.
+3. **Supabase.** Run `supabase/migrations/0002_accounts_billing_alerts.sql` in the SQL editor. It is safe to run twice. Expose the `stockpitches` schema under Settings, API, and add your domain to the redirect URLs under Authentication.
+4. **Stripe.** Add the secret key and a webhook to `https://stockpitches.com/api/stripe/webhook`. No products or prices need creating. In the customer portal settings, allow cancelling and updating the card. Turn on renewal reminder emails.
+5. **Resend.** Verify the sending domain, then add the key and a postal address. The weekly email does not go out without an address, because the law requires one.
+6. **Secrets.** Set `CRON_SECRET` and `METER_COOKIE_SECRET` to long random strings.
+7. **Search engines.** Set `NEXT_PUBLIC_ALLOW_INDEXING=true` when you are ready to be found.
