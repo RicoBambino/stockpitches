@@ -96,7 +96,7 @@ export function SiteHeader({ ribbon }: { ribbon: RibbonItem[] }) {
 
           <div className={styles.actions}>
             {authenticated ? (
-              <Link href="/account" className="btn btn-ghost btn-sm">
+              <Link href="/account" className={`btn btn-ghost btn-sm ${isPro ? '' : styles.signIn}`}>
                 Account
               </Link>
             ) : (
@@ -127,9 +127,12 @@ export function SiteHeader({ ribbon }: { ribbon: RibbonItem[] }) {
           <nav id="site-menu" className={`container ${styles.menu}`} aria-label="Menu">
             {[...PRIMARY, ...MORE].map(link)}
             {authenticated ? (
-              <button type="button" className={styles.link} onClick={signOut}>
-                Sign out
-              </button>
+              <>
+                {link({ href: '/account', label: 'Account' })}
+                <button type="button" className={styles.link} onClick={signOut}>
+                  Sign out
+                </button>
+              </>
             ) : (
               link({ href: '/login', label: 'Sign in' })
             )}

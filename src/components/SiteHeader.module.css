@@ -172,6 +172,7 @@
 }
 
 @media (max-width: 720px) {
+  /* No room next to the trial button; the menu has the same link. */
   .signIn {
     display: none;
   }

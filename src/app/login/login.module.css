@@ -1,0 +1,70 @@
+.shell {
+  max-width: 480px;
+}
+
+.card {
+  display: grid;
+  gap: 18px;
+  padding: 30px 32px;
+}
+
+.card p {
+  margin: 0;
+}
+
+.lead {
+  color: var(--text-secondary);
+  text-wrap: pretty;
+}
+
+.form,
+.sent {
+  display: grid;
+  gap: 14px;
+}
+
+.form {
+  /* Holds the space while the form loads, so the page does not jump. */
+  min-height: 122px;
+}
+
+.form :global(.btn),
+.sent :global(.btn),
+.offline :global(.btn) {
+  min-height: 46px;
+  font-size: 15px;
+}
+
+.form :global(.input-control) {
+  min-height: 46px;
+}
+
+.sent {
+  padding: 18px;
+  border-radius: var(--radius-md);
+  background: var(--accent-emerald-soft);
+}
+
+.sent h2 {
+  font-size: 18px;
+}
+
+.address {
+  overflow-wrap: anywhere;
+}
+
+.offline {
+  display: grid;
+  gap: 14px;
+}
+
+.terms {
+  padding-top: 16px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+@media (max-width: 720px) {
+  .card {
+    padding: 22px 18px;
+  }
+}

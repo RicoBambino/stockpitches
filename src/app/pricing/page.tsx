@@ -38,7 +38,7 @@ const QUESTIONS: [string, React.ReactNode][] = [
   ],
   [
     'What happens when the trial ends?',
-    'If you never added a card, it simply stops and you are back on the free plan. If you did, Stripe emails you before the first charge.',
+    'If you never added a card, it simply stops and you are back on the free plan. If you did, we email you about three days before the first charge.',
   ],
   [
     'How do I cancel?',
