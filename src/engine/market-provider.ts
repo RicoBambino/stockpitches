@@ -6,6 +6,8 @@ export interface MarketDataProvider {
   fetchDailyHistory(ticker: string, fromDate: string): Promise<DailyBar[]>;
 }
 
+const round4 = (v: number) => Math.round(v * 10_000) / 10_000;
+
 /**
  * Commercial Provider #1: Tiingo (US equities + ETFs, commercial redistribution license available)
  * Env: TIINGO_API_KEY
@@ -36,13 +38,12 @@ async function fetchTiingoDaily(
     .filter((r) => r.close > 0 && r.adjClose > 0)
     .map((r) => ({
       date: r.date.slice(0, 10),
-      open: Number(r.open),
-      high: Number(r.high),
-      low: Number(r.low),
-      close: Number(r.close),
-      adjClose: Number(r.adjClose),
+      open: round4(Number(r.open)),
+      high: round4(Number(r.high)),
+      low: round4(Number(r.low)),
+      close: round4(Number(r.close)),
+      adjClose: round4(Number(r.adjClose)),
       volume: Number(r.volume ?? 0),
-      source: 'tiingo',
     }));
 }
 
@@ -74,13 +75,12 @@ async function fetchEodhdDaily(
     .filter((r) => r.close > 0 && r.adjusted_close > 0)
     .map((r) => ({
       date: r.date.slice(0, 10),
-      open: Number(r.open),
-      high: Number(r.high),
-      low: Number(r.low),
-      close: Number(r.close),
-      adjClose: Number(r.adjusted_close),
+      open: round4(Number(r.open)),
+      high: round4(Number(r.high)),
+      low: round4(Number(r.low)),
+      close: round4(Number(r.close)),
+      adjClose: round4(Number(r.adjusted_close)),
       volume: Number(r.volume ?? 0),
-      source: 'eodhd',
     }));
 }
 
@@ -95,15 +95,17 @@ export const CORE_BENCHMARKS = [
 
 /**
  * Non-commercial development bootstrap ONLY (used strictly when neither TIINGO_API_KEY
- * nor EODHD_API_KEY is configured; fetches TRUE daily OHLCV bars `interval=1d&range=2y`).
+ * nor EODHD_API_KEY is configured; fetches TRUE daily OHLCV bars from `fromDate` to now).
  */
-async function fetchDevBootstrapDaily(ticker: string): Promise<DailyBar[]> {
+async function fetchDevBootstrapDaily(ticker: string, fromDate: string): Promise<DailyBar[]> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 6000);
+  const timeout = setTimeout(() => controller.abort(), 10_000);
   try {
+    const period1 = Math.floor(Date.parse(fromDate) / 1000);
+    const period2 = Math.ceil(Date.now() / 1000);
     const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(
       ticker
-    )}?interval=1d&range=2y`;
+    )}?interval=1d&period1=${period1}&period2=${period2}`;
     const res = await fetch(url, {
       signal: controller.signal,
       headers: { 'User-Agent': 'Mozilla/5.0 (compatible; StockPitchesDevBootstrap/2.0)' },
@@ -139,7 +141,6 @@ async function fetchDevBootstrapDaily(ticker: string): Promise<DailyBar[]> {
           close: Number(close.toFixed(4)),
           adjClose: Number(adjClose.toFixed(4)),
           volume: Number(q?.volume?.[i] ?? 0),
-          source: 'dev-bootstrap',
         });
       }
     }
@@ -152,57 +153,43 @@ async function fetchDevBootstrapDaily(ticker: string): Promise<DailyBar[]> {
 }
 
 /**
- * Fetches latest 1-day 5-minute intraday session bars for the `1D` chart view.
+ * Merges a fresh fetch into the stored bars. A fresh bar always wins. Stored bars the fetch did not
+ * cover are moved onto its basis, because every split or dividend restates all earlier prices and
+ * two bases in one series would read as a price move that never happened. Without a shared date
+ * the bases cannot be matched, so only the fresh bars are kept.
  */
-export async function fetchIntradayOneDay(ticker: string): Promise<DailyBar[]> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 5000);
-  try {
-    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(
-      ticker
-    )}?interval=5m&range=1d`;
-    const res = await fetch(url, {
-      signal: controller.signal,
-      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; StockPitchesDevBootstrap/2.0)' },
-      cache: 'no-store',
-    });
-    if (!res.ok) return [];
-    const data = await res.json();
-    const result = data?.chart?.result?.[0];
-    const ts: number[] = result?.timestamp ?? [];
-    const q = result?.indicators?.quote?.[0];
-    const bars: DailyBar[] = [];
-    for (let i = 0; i < ts.length; i++) {
-      const close = q?.close?.[i];
-      const open = q?.open?.[i] ?? close;
-      if (typeof close === 'number' && close > 0) {
-        const dt = new Date(ts[i] * 1000);
-        const label = dt.toISOString().slice(0, 16).replace('T', ' ');
-        bars.push({
-          date: label,
-          open: Number((open ?? close).toFixed(4)),
-          high: Number((q?.high?.[i] ?? close).toFixed(4)),
-          low: Number((q?.low?.[i] ?? close).toFixed(4)),
-          close: Number(close.toFixed(4)),
-          adjClose: Number(close.toFixed(4)),
-          volume: Number(q?.volume?.[i] ?? 0),
-          source: 'intraday-1d',
-        });
-      }
+export function mergeDailyBars(stored: DailyBar[], fresh: DailyBar[]): DailyBar[] {
+  if (!fresh.length) return stored;
+  const freshByDate = new Map(fresh.map((b) => [b.date, b]));
+  const shared = stored.filter((b) => freshByDate.has(b.date)).sort((a, b) => a.date.localeCompare(b.date));
+  // The newest stored bar may have been saved mid-session, so it is the last choice as a reference.
+  const old = shared[0];
+  const kept: DailyBar[] = [];
+  if (old) {
+    const now = freshByDate.get(old.date)!;
+    const split = now.close / old.close;
+    const adjustment = now.adjClose / old.adjClose;
+    for (const b of stored) {
+      if (freshByDate.has(b.date)) continue;
+      kept.push({
+        ...b,
+        open: round4(b.open * split),
+        high: round4(b.high * split),
+        low: round4(b.low * split),
+        close: round4(b.close * split),
+        adjClose: round4(b.adjClose * adjustment),
+        volume: Math.round(b.volume / split),
+      });
     }
-    return bars;
-  } catch {
-    return [];
-  } finally {
-    clearTimeout(timeout);
   }
+  return [...kept, ...fresh].sort((a, b) => a.date.localeCompare(b.date));
 }
 
 export function getActiveMarketProvider(): MarketDataProvider {
   const tiingoKey = process.env.TIINGO_API_KEY;
   if (tiingoKey && tiingoKey.trim().length > 8) {
     return {
-      name: 'Tiingo Commercial Daily OHLCV',
+      name: 'Tiingo',
       isCommercialLicensed: true,
       fetchDailyHistory: (ticker, fromDate) => fetchTiingoDaily(ticker, fromDate, tiingoKey),
     };
@@ -211,15 +198,15 @@ export function getActiveMarketProvider(): MarketDataProvider {
   const eodhdKey = process.env.EODHD_API_KEY;
   if (eodhdKey && eodhdKey.trim().length > 8) {
     return {
-      name: 'EODHD Commercial Daily OHLCV',
+      name: 'EODHD',
       isCommercialLicensed: true,
       fetchDailyHistory: (ticker, fromDate) => fetchEodhdDaily(ticker, fromDate, eodhdKey),
     };
   }
 
   return {
-    name: 'Dev Bootstrap Daily OHLCV (Add TIINGO_API_KEY or EODHD_API_KEY for commercial launch)',
+    name: 'Yahoo Finance, not licensed for commercial use',
     isCommercialLicensed: false,
-    fetchDailyHistory: (ticker) => fetchDevBootstrapDaily(ticker),
+    fetchDailyHistory: fetchDevBootstrapDaily,
   };
 }

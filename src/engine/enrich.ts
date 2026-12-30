@@ -11,6 +11,7 @@ import { PUBLIC_RESEARCH_FEEDS } from '@/engine/sources';
 import { computeThesisHealth, evaluateThesisClaim } from '@/engine/thesis-evaluator';
 import { computeTrackRecord } from '@/engine/track-record';
 import { slugify } from '@/lib/format';
+import { stripHtml } from '@/lib/html';
 import type {
   Author,
   Call,
@@ -83,13 +84,15 @@ function describeEvidence(claim: ThesisClaim): string {
   return `${metric.label} is ${claim.latestObservedValue}${metric.unit}; the check needs ${limit} ${claim.targetValue}${metric.unit}.`;
 }
 
-/** The filing a metric can actually come from: a 10-Q or 10-K, never an 8-K. */
+/** The filing a metric can actually come from: a quarterly or annual report, never an 8-K. */
 function periodicFiling(company: Company): { url: string; date: string | null } | null {
-  const filing = company.secHighlights.find((h) => /10-[QK]\b/.test(h.filingType));
+  const filing = company.secHighlights.find((h) => /\b(10-[QK]|[24]0-F)\b/.test(h.filingType));
   if (filing) return { url: filing.url, date: filing.filedAt };
   if (!company.cik) return null;
+  // Companies from outside the US file under other form names, so the list is not narrowed for them.
+  const type = company.countryCode === 'US' ? '10-Q' : '';
   return {
-    url: `https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${company.cik}&type=10-Q&dateb=&owner=include&count=10`,
+    url: `https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${company.cik}&type=${type}&dateb=&owner=include&count=10`,
     date: null,
   };
 }
@@ -203,7 +206,12 @@ export function enrichStore(raw: EngineStore): EnrichedStore {
   const profiled = new Map(raw.companies.map((c) => [c.id, applyProfile(c)]));
 
   let pitches = raw.pitches
-    .map((p) => (p.status === 'pending_review' ? { ...p, status: REVIEWED_POSTS[p.id] ?? p.status } : p))
+    .map((p) => ({
+      ...p,
+      status: p.status === 'pending_review' ? (REVIEWED_POSTS[p.id] ?? p.status) : p.status,
+      supportingQuote: stripHtml(p.supportingQuote),
+      summary: stripHtml(p.summary),
+    }))
     .map((p) => classify(p, profiled.get(p.companyId), rawNames.get(p.companyId) ?? p.companyName));
   const pitchById = new Map(pitches.map((p) => [p.id, p]));
 

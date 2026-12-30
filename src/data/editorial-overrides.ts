@@ -47,6 +47,9 @@ export const REVIEWED_POSTS: Record<string, 'published' | 'rejected'> = {
   'p-rss-tq255s': 'published', // Take-Two Interactive Quick Pitch
   'p-rss-gi8ujq': 'published', // Green Dot: Creating a Standalone BaaS Bank
   'p-rss-woz701': 'published', // Liberty Global: a look back at a closed options trade
+  'p-rss-z4jnu9': 'published', // Artiva Biotherapeutics: Busted Biotech
+  'p-rss-dd8mgb': 'published', // Fiber to the Wallet (FTTW), about Verizon
+  'p-rss-h210dm': 'rejected', // Several stocks, none of them the subject
   'p-rss-bu0d06': 'rejected', // About Evolution AB, not Evotec
   'p-rss-24w9xk': 'rejected', // A podcast about two spin-offs
   'p-rss-tjsv4a': 'rejected', // A podcast about a way of investing, not Kontoor

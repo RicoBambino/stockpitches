@@ -1,19 +1,36 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ingestPublicRssFeeds } from '@/engine/ingestors/rss-ingestor';
-import { CORE_BENCHMARKS, getActiveMarketProvider } from '@/engine/market-provider';
+import { VERIFIED_THESIS_CLAIMS } from '@/data/verified-seed';
+import { enrichStore } from '@/engine/enrich';
+import { ingestPublicRssFeeds, UNCLASSIFIED_SECTOR } from '@/engine/ingestors/rss-ingestor';
+import { CORE_BENCHMARKS, getActiveMarketProvider, mergeDailyBars } from '@/engine/market-provider';
 import { computeNextOpenReturn, computeOneDayChangePct } from '@/engine/returns';
 import { recomputeAllMetrics } from '@/engine/scorer';
 import { FLAGGED_RESTRICTED_SOURCES } from '@/engine/sources';
 import {
   computeValuationRatios,
   evaluateThesisClaim,
-  fetchSecXbrlSnapshot,
+  fetchSecSnapshot,
+  type IssuerProfile,
 } from '@/engine/thesis-evaluator';
-import { loadEngineStore, saveEngineStore } from '@/lib/repository';
+import { slugify } from '@/lib/format';
+import { loadEngineStore, saveEngineStore, STORE_PATH } from '@/lib/repository';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
-import type { Company, DailyBar, EngineRun, Pitch, ThesisClaim } from '@/lib/types';
+import type {
+  CallDirection,
+  Company,
+  DailyBar,
+  EngineRun,
+  EngineStore,
+  Pitch,
+  SecHighlight,
+  ThesisClaim,
+} from '@/lib/types';
+
+const DAY_MS = 86_400_000;
+const MIN_HISTORY_DAYS = 410; // covers at least 275 sessions
+const HISTORY_LEAD_DAYS = 10; // sessions before a post, so that its next session is never the first bar
 
 function deterministicUuid(seed: string): string {
   const hash = crypto.createHash('sha256').update(seed).digest('hex');
@@ -38,15 +55,14 @@ async function runInBatches<T, R>(
   return results;
 }
 
-function buildBaselineClaimsForPitch(pitch: Pitch, company: Company): ThesisClaim[] {
-  const nowIso = new Date().toISOString();
-  const isShort = pitch.stance === 'short';
-  const claims: ThesisClaim[] = [
+/** The same three guardrails for every call. They are ours, never something the author claimed. */
+export function buildStandardClaims(pitch: Pitch, direction: CallDirection): ThesisClaim[] {
+  const isShort = direction === 'short';
+  const checks: Pick<
+    ThesisClaim,
+    'claimType' | 'statement' | 'metricKey' | 'operator' | 'targetValue'
+  >[] = [
     {
-      id: deterministicUuid(`${pitch.id}:claim:1`),
-      pitchId: pitch.id,
-      companyId: company.id,
-      claimOrder: 1,
       claimType: 'xbrl_metric',
       statement: isShort
         ? `Short Guardrail: YoY revenue growth stays muted (≤ 10.0%) in official SEC filings.`
@@ -54,19 +70,8 @@ function buildBaselineClaimsForPitch(pitch: Pitch, company: Company): ThesisClai
       metricKey: 'revenue_growth_yoy_pct',
       operator: isShort ? '<=' : '>=',
       targetValue: isShort ? 10 : 3,
-      deadlineDate: '2027-12-31',
-      status: 'unresolved',
-      latestObservedValue: null,
-      latestEvidenceSummary: null,
-      latestFilingUrl: null,
-      latestFilingDate: null,
-      updatedAt: nowIso,
     },
     {
-      id: deterministicUuid(`${pitch.id}:claim:2`),
-      pitchId: pitch.id,
-      companyId: company.id,
-      claimOrder: 2,
       claimType: 'xbrl_metric',
       statement: isShort
         ? `Short Guardrail: GAAP operating margin remains pressured (≤ 10.0%).`
@@ -74,19 +79,8 @@ function buildBaselineClaimsForPitch(pitch: Pitch, company: Company): ThesisClai
       metricKey: 'operating_margin_pct',
       operator: isShort ? '<=' : '>=',
       targetValue: isShort ? 10 : 8,
-      deadlineDate: '2027-12-31',
-      status: 'unresolved',
-      latestObservedValue: null,
-      latestEvidenceSummary: null,
-      latestFilingUrl: null,
-      latestFilingDate: null,
-      updatedAt: nowIso,
     },
     {
-      id: deterministicUuid(`${pitch.id}:claim:3`),
-      pitchId: pitch.id,
-      companyId: company.id,
-      claimOrder: 3,
       claimType: 'dilution_guardrail',
       statement: isShort
         ? `Watch share count expansion / capital raises (dilution tracking).`
@@ -94,27 +88,141 @@ function buildBaselineClaimsForPitch(pitch: Pitch, company: Company): ThesisClai
       metricKey: 'shares_change_yoy_pct',
       operator: isShort ? '>=' : '<=',
       targetValue: isShort ? 0 : 2.5,
-      deadlineDate: '2027-12-31',
-      status: 'unresolved',
-      latestObservedValue: null,
-      latestEvidenceSummary: null,
-      latestFilingUrl: null,
-      latestFilingDate: null,
-      updatedAt: nowIso,
     },
   ];
-  return claims;
+  return checks.map((check, i) => ({
+    ...check,
+    id: deterministicUuid(`${pitch.id}:claim:${i + 1}`),
+    pitchId: pitch.id,
+    companyId: pitch.companyId,
+    claimOrder: i + 1,
+    deadlineDate: '2027-12-31',
+    status: 'unresolved',
+    latestObservedValue: null,
+    latestEvidenceSummary: null,
+    latestFilingUrl: null,
+    latestFilingDate: null,
+    updatedAt: new Date().toISOString(),
+    origin: 'standard',
+  }));
+}
+
+const THESIS_CLAIM_IDS = new Set(VERIFIED_THESIS_CLAIMS.map((c) => c.id));
+
+/**
+ * Claims written for a specific pitch stay as they are. Calls without any get the standard set for
+ * their direction, and coverage gets none, because it takes no side that could be checked.
+ */
+export function assignClaims(stored: ThesisClaim[], pitches: Pitch[]): ThesisClaim[] {
+  const thesis = stored
+    .filter((c) => c.origin === 'thesis' || THESIS_CLAIM_IDS.has(c.id))
+    .map((c) => ({ ...c, origin: 'thesis' as const }));
+  const hasThesis = new Set(thesis.map((c) => c.pitchId));
+  const storedById = new Map(stored.map((c) => [c.id, c]));
+
+  const standard = pitches.flatMap((p) => {
+    if (p.stance === 'watch' || hasThesis.has(p.id)) return [];
+    return buildStandardClaims(p, p.stance).map((claim) => {
+      const known = storedById.get(claim.id);
+      const isSameCheck = known?.operator === claim.operator && known.targetValue === claim.targetValue;
+      return known && isSameCheck ? { ...known, origin: 'standard' as const } : claim;
+    });
+  });
+  return [...thesis, ...standard];
+}
+
+/** First day of price history needed: a full year, or from just before the earliest post. */
+export function historyStart(publishedAts: string[], now = Date.now()): string {
+  const starts = publishedAts.map((at) => Date.parse(at) - HISTORY_LEAD_DAYS * DAY_MS);
+  return new Date(Math.min(now - MIN_HISTORY_DAYS * DAY_MS, ...starts)).toISOString().slice(0, 10);
+}
+
+/** Return fields of a post, cleared when it is coverage or its entry cannot be verified. */
+export function measurePitch(
+  pitch: Pitch,
+  benchmarkTicker: string,
+  dailyPrices: Record<string, DailyBar[]>
+): Pitch {
+  const ret =
+    pitch.stance === 'watch'
+      ? null
+      : computeNextOpenReturn(
+          pitch.publishedAt,
+          pitch.stance,
+          dailyPrices[pitch.companyTicker] ?? [],
+          dailyPrices[benchmarkTicker] ?? []
+        );
+  return {
+    ...pitch,
+    benchmarkTicker,
+    entryTradeDate: ret?.entryTradeDate ?? null,
+    priceAtPitch: ret?.entryPriceOpen ?? 0,
+    sp500AtPitch: ret?.benchmarkEntryOpen ?? 0,
+    returnSincePitchPct: ret?.returnSincePitchPct ?? 0,
+    sp500ReturnPct: ret?.benchmarkReturnPct ?? 0,
+    alphaPct: ret?.alphaPct ?? 0,
+  };
+}
+
+/** Earlier runs filled empty feed descriptions with "<title> — published by <firm>." */
+export function withoutInventedText(pitch: Pitch): Pitch {
+  const invented = /— (published|independent equity research) by .+\.$/;
+  return {
+    ...pitch,
+    supportingQuote: invented.test(pitch.supportingQuote) ? '' : pitch.supportingQuote,
+    summary: invented.test(pitch.summary) ? '' : pitch.summary,
+  };
+}
+
+/** Replaces the harvester's placeholders with what the issuer's own SEC record says. */
+export function applyIssuerProfile(company: Company, issuer: IssuerProfile): Company {
+  if (company.sector !== UNCLASSIFIED_SECTOR) return company;
+  const sector = issuer.sector ?? company.sector;
+  const country = issuer.country ?? { name: company.country, code: company.countryCode };
+  return {
+    ...company,
+    sector,
+    sectorSlug: slugify(sector),
+    industry: issuer.industry ?? company.industry,
+    country: country.name,
+    countrySlug: slugify(country.name),
+    countryCode: country.code,
+  };
+}
+
+/** What a new snapshot would lose. A run only adds and refreshes, so anything listed here is a fault. */
+export function findStoreLosses(before: EngineStore, after: EngineStore): string[] {
+  const missing = (label: string, had: string[], has: string[]) => {
+    const kept = new Set(has);
+    const lost = had.filter((key) => !kept.has(key));
+    return lost.length ? [`${lost.length} ${label} (${lost.slice(0, 5).join(', ')})`] : [];
+  };
+  const priced = (store: EngineStore) =>
+    Object.keys(store.dailyPrices).filter((ticker) => store.dailyPrices[ticker].length > 0);
+  const published = before.pitches.filter((p) => p.status === 'published').map((p) => p.id);
+  // Rejecting or archiving a post is an editor's decision, not a loss
+  const reviewed = after.pitches.filter((p) => p.status !== 'pending_review').map((p) => p.id);
+  return [
+    ...missing('published pitches', published, reviewed),
+    ...missing(
+      'companies',
+      before.companies.map((c) => c.id),
+      after.companies.map((c) => c.id)
+    ),
+    ...missing('priced tickers', priced(before), priced(after)),
+  ];
 }
 
 export async function runAutonomousEngine(
   triggerSource: EngineRun['triggerSource'] = 'manual'
 ): Promise<EngineRun> {
   const startedAt = new Date();
-  const store = loadEngineStore();
-  const existingUrls = new Set(store.pitches.map((p) => p.canonicalUrl));
   const logs: string[] = [];
 
   try {
+    const store = loadEngineStore();
+    const existingUrls = new Set(store.pitches.map((p) => p.canonicalUrl));
+
     // 1. Harvest all 50 verified public RSS/Atom feeds against the 10,000+ SEC EDGAR issuer universe
     const rssResult = await ingestPublicRssFeeds(
       store.companies,
@@ -127,27 +235,41 @@ export async function runAutonomousEngine(
     const candidateCompanies = [...store.companies, ...rssResult.newCompanies];
     const candidateAuthors = [...store.authors, ...rssResult.newAuthors];
 
-    // 2. Fetch TRUE daily OHLCV bars (latest ~275 trading days = 1Y+) for all tracked + newly harvested tickers + 6 core benchmarks
+    // 2. Fetch TRUE daily OHLCV bars for all tracked + newly harvested tickers + 6 core benchmarks,
+    // reaching back far enough that every post has its real entry session
     const provider = getActiveMarketProvider();
-    const fromDate = new Date(Date.now() - 400 * 86_400_000).toISOString().slice(0, 10);
     const dailyPrices: Record<string, DailyBar[]> = { ...store.dailyPrices };
 
-    const coreBenchmarkTickers = CORE_BENCHMARKS.map((b) => b.ticker);
+    const allPitches = [...rssResult.newPitches, ...store.pitches];
+    const publishedByTicker = new Map<string, string[]>();
+    for (const p of allPitches) {
+      publishedByTicker.set(p.companyTicker, [...(publishedByTicker.get(p.companyTicker) ?? []), p.publishedAt]);
+    }
+    const coreBenchmarkTickers: string[] = CORE_BENCHMARKS.map((b) => b.ticker);
+    for (const ticker of coreBenchmarkTickers) {
+      publishedByTicker.set(ticker, allPitches.map((p) => p.publishedAt));
+    }
     const tickersToFetch = Array.from(
       new Set([...coreBenchmarkTickers, ...candidateCompanies.map((c) => c.ticker)])
     );
-    let pricesUpdated = 0;
+    const unpriced: string[] = [];
 
     await runInBatches(tickersToFetch, 8, 100, async (ticker) => {
-      const bars = await provider.fetchDailyHistory(ticker, fromDate);
-      if (bars.length >= 2) {
-        dailyPrices[ticker] = bars.slice(-275);
-        pricesUpdated += 1;
+      const from = historyStart(publishedByTicker.get(ticker) ?? []);
+      const fresh = await provider.fetchDailyHistory(ticker, from).catch(() => []);
+      if (fresh.length < 2) {
+        unpriced.push(ticker);
+        return;
       }
+      dailyPrices[ticker] = mergeDailyBars(store.dailyPrices[ticker] ?? [], fresh).filter(
+        (b) => b.date >= from
+      );
     });
+    const pricesUpdated = tickersToFetch.length - unpriced.length;
     logs.push(
-      `Market Data [${provider.name}]: refreshed 1Y+ daily OHLCV for ${pricesUpdated}/${tickersToFetch.length} symbols (incl. ${coreBenchmarkTickers.join(', ')})`
+      `Market Data [${provider.name}]: refreshed daily OHLCV for ${pricesUpdated}/${tickersToFetch.length} symbols (incl. ${coreBenchmarkTickers.join(', ')})`
     );
+    if (unpriced.length) logs.push(`Market Data: no new prices for ${unpriced.join(', ')}; stored history kept`);
 
     // Filter out any newly discovered company that failed to resolve valid market price history
     const existingCompanyIds = new Set(store.companies.map((c) => c.id));
@@ -160,9 +282,13 @@ export async function runAutonomousEngine(
     // 3. Fetch official SEC EDGAR XBRL, Form 4 insider trades & recent filings politely (batched)
     let secUpdated = 0;
     let totalForm4Trades = 0;
-    const xbrlByCompany = new Map<string, Awaited<ReturnType<typeof fetchSecXbrlSnapshot>>>();
+    const secUnavailable: string[] = [];
+    const reportedByCompany = new Map<
+      string,
+      { metrics: Record<string, number | null>; report: SecHighlight | null }
+    >();
 
-    const updatedCompaniesBase = await runInBatches(validCompanies, 4, 150, async (co) => {
+    const updatedCompaniesBase = await runInBatches(validCompanies, 4, 0, async (co) => {
       const bars = dailyPrices[co.ticker] ?? [];
       const latestBar = bars[bars.length - 1];
       const true1dChange = computeOneDayChangePct(bars);
@@ -178,68 +304,87 @@ export async function runAutonomousEngine(
       };
 
       if (co.cik) {
-        const snap = await fetchSecXbrlSnapshot(co.cik, co.id);
-        xbrlByCompany.set(co.id, snap);
-        if (snap.recentFilings.length > 0 || snap.revenueUsdM !== null || snap.equityUsdM !== null) {
-          secUpdated += 1;
-          totalForm4Trades += snap.insiderTrades.length;
-          const ratios = computeValuationRatios(livePrice, next.marketCapUsdM, snap);
+        const sec = await fetchSecSnapshot(co.cik, co.id, co.insiderTrades);
+        if (sec.fundamentals && sec.filings) secUpdated += 1;
+        else secUnavailable.push(co.ticker);
+        totalForm4Trades += (sec.insiderTrades ?? co.insiderTrades ?? []).length;
+
+        if (sec.issuer) next = applyIssuerProfile(next, sec.issuer);
+        next = {
+          ...next,
+          secHighlights: sec.filings?.recent.length ? sec.filings.recent : next.secHighlights,
+          insiderTrades: sec.insiderTrades ?? next.insiderTrades,
+        };
+
+        const facts = sec.fundamentals;
+        if (facts) {
+          // A figure the filings no longer support becomes null; the old one is never carried over
+          const ratios = computeValuationRatios(livePrice, 0, facts);
           next = {
             ...next,
             marketCapUsdM: ratios.marketCapUsdM,
-            benchmarkTicker: ratios.marketCapUsdM >= 5000 ? 'SPY' : 'IWM',
             enterpriseValueUsdM: ratios.enterpriseValueUsdM,
-            cashUsdM: snap.cashUsdM,
-            totalDebtUsdM: snap.totalDebtUsdM,
+            cashUsdM: facts.cashUsdM,
+            totalDebtUsdM: facts.totalDebtUsdM,
             priceToBook: ratios.priceToBook,
             peRatio: ratios.peRatio,
             evEbitda: ratios.evEbitda,
             fcfYieldPct: ratios.fcfYieldPct,
             roicPct: ratios.roicPct,
             netDebtEbitda: ratios.netDebtEbitda,
-            ttmRevenueUsdM: snap.revenueUsdM ?? next.ttmRevenueUsdM,
-            ttmEbitdaUsdM: snap.ebitdaUsdM ?? next.ttmEbitdaUsdM,
-            ttmFcfUsdM: snap.fcfUsdM ?? next.ttmFcfUsdM,
-            revenueGrowthYoyPct: snap.revenueGrowthYoyPct ?? next.revenueGrowthYoyPct,
-            operatingMarginPct: snap.operatingMarginPct ?? next.operatingMarginPct,
-            dilutedShares: snap.dilutedShares ?? next.dilutedShares,
-            secHighlights: snap.recentFilings.length ? snap.recentFilings : next.secHighlights,
-            insiderTrades: snap.insiderTrades,
+            ttmRevenueUsdM: facts.revenueUsdM,
+            ttmEbitdaUsdM: facts.ebitdaUsdM,
+            ttmFcfUsdM: facts.fcfUsdM,
+            revenueGrowthYoyPct: facts.revenueGrowthYoyPct,
+            operatingMarginPct: facts.operatingMarginPct,
+            dilutedShares: facts.dilutedShares,
           };
+          if (sec.filings) {
+            reportedByCompany.set(co.id, {
+              metrics: {
+                revenue_growth_yoy_pct: facts.revenueGrowthYoyPct,
+                gross_margin_pct: facts.grossMarginPct,
+                operating_margin_pct: facts.operatingMarginPct,
+                net_debt_ebitda: ratios.netDebtEbitda,
+                shares_change_yoy_pct: facts.sharesChangeYoyPct,
+              },
+              report: sec.filings.periodic,
+            });
+          }
         }
       }
       return next;
     });
     logs.push(
-      `SEC EDGAR XBRL & Form 4: refreshed financials for ${secUpdated} issuers and parsed ${totalForm4Trades} open-market insider trades`
+      `SEC EDGAR XBRL & Form 4: refreshed financials for ${secUpdated} issuers and hold ${totalForm4Trades} open-market insider trades`
     );
+    if (secUnavailable.length) {
+      logs.push(`SEC EDGAR: incomplete answer for ${secUnavailable.join(', ')}; stored figures kept`);
+    }
 
-    const companyById = new Map(updatedCompaniesBase.map((c) => [c.id, c]));
-
-    // 4. Provision baseline SEC XBRL claims for newly harvested pitches & evaluate ALL claims
-    const existingClaimPitchIds = new Set(store.claims.map((cl) => cl.pitchId));
-    const newlyGeneratedClaims = validNewPitches.flatMap((p) => {
-      if (existingClaimPitchIds.has(p.id)) return [];
-      const co = companyById.get(p.companyId);
-      return co ? buildBaselineClaimsForPitch(p, co) : [];
+    // 4. Read each post the way the site does, so the raw stance, claims and returns match it
+    const rawPitches = [...validNewPitches, ...store.pitches].map(withoutInventedText);
+    const site = enrichStore({
+      ...store,
+      companies: updatedCompaniesBase,
+      authors: candidateAuthors,
+      pitches: rawPitches,
+      claims: [],
+      dailyPrices: {},
     });
+    const benchmarkFor = (companyId: string) => site.companyById.get(companyId)?.benchmarkTicker ?? 'IWM';
+    const stanceById = new Map(site.pitches.map((p) => [p.id, p.stance]));
+    const classifiedPitches = rawPitches.map((p) => ({ ...p, stance: stanceById.get(p.id) ?? p.stance }));
 
     let claimsEvaluated = 0;
-    const allClaims = [...store.claims, ...newlyGeneratedClaims];
-    const updatedClaims = allClaims.map((claim) => {
-      const snap = xbrlByCompany.get(claim.companyId);
-      if (!snap) return claim;
+    const updatedClaims = assignClaims(store.claims, classifiedPitches).map((claim) => {
+      const reported = reportedByCompany.get(claim.companyId);
+      if (!reported) return claim;
       const evaluated = evaluateThesisClaim(
         claim,
-        {
-          revenue_growth_yoy_pct: snap.revenueGrowthYoyPct,
-          gross_margin_pct: snap.grossMarginPct,
-          operating_margin_pct: snap.operatingMarginPct,
-          net_debt_ebitda: snap.netDebtEbitda,
-          shares_change_yoy_pct: snap.sharesChangeYoyPct,
-        },
-        snap.latestFilingUrl,
-        snap.latestFilingDate
+        reported.metrics,
+        reported.report?.url ?? null,
+        reported.report?.filedAt ?? null
       );
       if (evaluated.latestObservedValue !== null) claimsEvaluated += 1;
       return evaluated;
@@ -248,25 +393,8 @@ export async function runAutonomousEngine(
       `Living Thesis Evaluator: checked ${claimsEvaluated}/${updatedClaims.length} quantitative XBRL claims`
     );
 
-    // 5. Compute exact NEXT-TRADING-DAY OPEN returns & real benchmark alpha for every pitch
-    const mergedPitches = [...validNewPitches, ...store.pitches].map((pitch) => {
-      const co = companyById.get(pitch.companyId);
-      const benchTicker = co?.benchmarkTicker || pitch.benchmarkTicker || 'IWM';
-      const stockBars = dailyPrices[pitch.companyTicker] ?? [];
-      const benchBars = dailyPrices[benchTicker] ?? dailyPrices['IWM'] ?? [];
-      const ret = computeNextOpenReturn(pitch.publishedAt, pitch.stance, stockBars, benchBars);
-      if (!ret) return { ...pitch, benchmarkTicker: benchTicker };
-      return {
-        ...pitch,
-        benchmarkTicker: benchTicker,
-        entryTradeDate: ret.entryTradeDate,
-        priceAtPitch: ret.entryPriceOpen,
-        sp500AtPitch: ret.benchmarkEntryOpen,
-        returnSincePitchPct: ret.returnSincePitchPct,
-        sp500ReturnPct: ret.benchmarkReturnPct,
-        alphaPct: ret.alphaPct,
-      };
-    });
+    // 5. Compute exact NEXT-TRADING-DAY OPEN returns & real benchmark alpha for every call
+    const mergedPitches = classifiedPitches.map((p) => measurePitch(p, benchmarkFor(p.companyId), dailyPrices));
 
     // Keep only authors who have at least 1 pitch
     const activeAuthorIds = new Set(mergedPitches.map((p) => p.authorId));
@@ -274,7 +402,7 @@ export async function runAutonomousEngine(
 
     // 6. Recompute honest author stats, thesis health rollups, and company scores
     const recomputed = recomputeAllMetrics(
-      updatedCompaniesBase,
+      updatedCompaniesBase.map((c) => ({ ...c, benchmarkTicker: benchmarkFor(c.id) })),
       activeAuthors,
       mergedPitches,
       updatedClaims
@@ -282,8 +410,16 @@ export async function runAutonomousEngine(
 
     const completedAt = new Date();
     const durationMs = completedAt.getTime() - startedAt.getTime();
-    const top3 = recomputed.companies
-      .slice(0, 3)
+    const refreshed: Omit<EngineStore, 'engineRuns'> = {
+      companies: recomputed.companies,
+      authors: recomputed.authors,
+      pitches: recomputed.pitches,
+      claims: updatedClaims,
+      dailyPrices,
+      lastUpdatedAt: completedAt.toISOString(),
+    };
+    const top3 = enrichStore({ ...refreshed, engineRuns: [] })
+      .companies.slice(0, 3)
       .map((c) => `${c.ticker} (${c.convictionScore})`)
       .join(', ');
 
@@ -299,25 +435,22 @@ export async function runAutonomousEngine(
       pricesUpdated,
       scoresRecomputed: recomputed.companies.length,
       durationMs,
-      logSummary: `Harvested ${validNewPitches.length} new pitches across ${rssResult.sourcesScanned} feeds (${recomputed.companies.length} companies, ${recomputed.pitches.filter((p) => p.status === 'published').length} published pitches, ${totalForm4Trades} Form 4 trades, ${pricesUpdated} 2Y OHLCV feeds). Top 3: ${top3}.`,
+      logSummary: `Harvested ${validNewPitches.length} new pitches across ${rssResult.sourcesScanned} feeds (${recomputed.companies.length} companies, ${recomputed.pitches.filter((p) => p.status === 'published').length} published pitches, ${totalForm4Trades} Form 4 trades, ${pricesUpdated} price histories). Top 3: ${top3}.`,
       details: logs,
     };
 
-    const nextStore = {
-      companies: recomputed.companies,
-      authors: recomputed.authors,
-      pitches: recomputed.pitches,
-      claims: updatedClaims,
-      dailyPrices,
+    const nextStore: EngineStore = {
+      ...refreshed,
       engineRuns: [runRecord, ...store.engineRuns].slice(0, 25),
-      lastUpdatedAt: completedAt.toISOString(),
     };
 
+    const losses = findStoreLosses(store, nextStore);
+    if (losses.length) throw new Error(`snapshot not written, it would lose ${losses.join('; ')}`);
     saveEngineStore(nextStore);
 
     // Save transparent Harvest Report (flags paywalled & restricted sources)
     try {
-      const reportPath = path.join(process.cwd(), 'data', 'harvest-report.json');
+      const reportPath = path.join(path.dirname(STORE_PATH), 'harvest-report.json');
       fs.writeFileSync(
         reportPath,
         JSON.stringify(
@@ -344,7 +477,14 @@ export async function runAutonomousEngine(
     // 7. Full single-source-of-truth sync into Supabase `stockpitches` schema when service key is set
     const supabaseAdmin = createSupabaseAdminClient();
     if (supabaseAdmin) {
-      await supabaseAdmin.from('authors').upsert(
+      const failures: string[] = [];
+      const upsert = async (table: string, rows: object[], options?: { onConflict: string }) => {
+        const { error } = await supabaseAdmin.from(table).upsert(rows, options);
+        if (error) failures.push(`${table}: ${error.message}`);
+      };
+
+      await upsert(
+        'authors',
         recomputed.authors.map((a) => ({
           id: a.id,
           slug: a.slug,
@@ -367,7 +507,8 @@ export async function runAutonomousEngine(
         }))
       );
 
-      await supabaseAdmin.from('companies').upsert(
+      await upsert(
+        'companies',
         recomputed.companies.map((c) => ({
           id: c.id,
           ticker: c.ticker,
@@ -423,7 +564,8 @@ export async function runAutonomousEngine(
         }))
       );
 
-      await supabaseAdmin.from('pitches').upsert(
+      await upsert(
+        'pitches',
         recomputed.pitches.map((p) => ({
           id: p.id,
           slug: p.slug,
@@ -464,7 +606,8 @@ export async function runAutonomousEngine(
         }))
       );
 
-      await supabaseAdmin.from('thesis_claims').upsert(
+      await upsert(
+        'thesis_claims',
         updatedClaims.map((cl) => ({
           id: cl.id,
           pitch_id: cl.pitchId,
@@ -500,26 +643,34 @@ export async function runAutonomousEngine(
         }))
       );
       if (insiderRows.length > 0) {
-        await supabaseAdmin
-          .from('insider_trades')
-          .upsert(insiderRows, { onConflict: 'accession_number,transaction_date,transaction_type' });
+        await upsert('insider_trades', insiderRows, {
+          onConflict: 'accession_number,transaction_date,transaction_type',
+        });
       }
 
-      await supabaseAdmin.from('engine_runs').upsert({
-        id: runRecord.id,
-        trigger_source: runRecord.triggerSource,
-        started_at: runRecord.startedAt,
-        completed_at: runRecord.completedAt,
-        status: runRecord.status,
-        sources_scanned: runRecord.sourcesScanned,
-        pitches_discovered: runRecord.pitchesDiscovered,
-        pitches_inserted: runRecord.pitchesInserted,
-        prices_updated: runRecord.pricesUpdated,
-        scores_recomputed: runRecord.scoresRecomputed,
-        duration_ms: runRecord.durationMs,
-        log_summary: runRecord.logSummary,
-        details: runRecord.details ?? [],
-      });
+      await upsert('engine_runs', [
+        {
+          id: runRecord.id,
+          trigger_source: runRecord.triggerSource,
+          started_at: runRecord.startedAt,
+          completed_at: runRecord.completedAt,
+          status: runRecord.status,
+          sources_scanned: runRecord.sourcesScanned,
+          pitches_discovered: runRecord.pitchesDiscovered,
+          pitches_inserted: runRecord.pitchesInserted,
+          prices_updated: runRecord.pricesUpdated,
+          scores_recomputed: runRecord.scoresRecomputed,
+          duration_ms: runRecord.durationMs,
+          log_summary: runRecord.logSummary,
+          details: runRecord.details ?? [],
+        },
+      ]);
+
+      if (failures.length) {
+        // The snapshot is already saved, so the run still counts; the copy catches up next time
+        const errorMessage = `Supabase sync incomplete: ${failures.join('; ')}`;
+        return { ...runRecord, status: 'partial', details: [...logs, errorMessage], errorMessage };
+      }
     }
 
     return runRecord;

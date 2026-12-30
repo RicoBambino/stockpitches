@@ -1,12 +1,16 @@
 import crypto from 'node:crypto';
+import { secFetch } from '@/engine/sec-universe';
 import type { InsiderTrade } from '@/lib/types';
 
-const SEC_HEADERS = {
-  'User-Agent':
-    process.env.SEC_USER_AGENT ||
-    'StockPitches.com Research Engine (research@stockpitches.com)',
-  Accept: 'application/xml,text/xml,application/json',
-};
+/** The `filings.recent` block of an EDGAR submissions file: parallel arrays, newest first. */
+export interface RecentSubmissions {
+  form?: string[];
+  filingDate?: string[];
+  accessionNumber?: string[];
+  primaryDocument?: string[];
+  primaryDocDescription?: string[];
+  isXBRL?: number[];
+}
 
 function decodeXmlEntities(s: string): string {
   return s
@@ -93,39 +97,18 @@ export function parseForm4Xml(
 /**
  * Fetches recent open-market SEC Form 4 insider buys & sells directly from SEC EDGAR.
  * Free, public-domain, commercially cleared.
+ * `known` trades stay unless their own filing was read again, so a filing that fails to load, or
+ * that newer filings pushed out of the inspected window, does not erase a trade already on record.
  */
 export async function fetchRecentForm4Trades(
   cik: string,
   companyId: string,
-  recentSubmissions?: {
-    form?: string[];
-    filingDate?: string[];
-    accessionNumber?: string[];
-    primaryDocument?: string[];
-  },
-  maxFilingsToInspect = 8
+  recent: RecentSubmissions,
+  known: InsiderTrade[] = [],
+  maxFilingsToInspect = 6
 ): Promise<InsiderTrade[]> {
-  const padded = cik.replace(/^0+/, '').padStart(10, '0');
-  const cikNum = Number(padded);
-
-  let recent = recentSubmissions;
-  if (!recent) {
-    try {
-      const res = await fetch(`https://data.sec.gov/submissions/CIK${padded}.json`, {
-        headers: SEC_HEADERS,
-        cache: 'no-store',
-      });
-      if (!res.ok) return [];
-      const data = await res.json();
-      recent = data?.filings?.recent;
-    } catch {
-      return [];
-    }
-  }
-
-  if (!recent?.form?.length || !recent.accessionNumber || !recent.primaryDocument) {
-    return [];
-  }
+  const cikNum = Number(cik);
+  if (!recent.form?.length || !recent.accessionNumber || !recent.primaryDocument) return known;
 
   const form4Candidates: { accRaw: string; accClean: string; xmlFile: string; htmlUrl: string }[] = [];
   for (let i = 0; i < Math.min(80, recent.form.length) && form4Candidates.length < maxFilingsToInspect; i++) {
@@ -145,16 +128,16 @@ export async function fetchRecentForm4Trades(
   }
 
   const allTrades: InsiderTrade[] = [];
+  const read = new Set<string>();
   for (const cand of form4Candidates) {
     try {
       const xmlUrl = `https://www.sec.gov/Archives/edgar/data/${cikNum}/${cand.accClean}/${cand.xmlFile}`;
-      const res = await fetch(xmlUrl, { headers: SEC_HEADERS, cache: 'no-store' });
+      const res = await secFetch(xmlUrl);
       if (!res.ok) continue;
       const xml = await res.text();
       const parsed = parseForm4Xml(xml, companyId, cand.accRaw, cand.htmlUrl);
       allTrades.push(...parsed);
-      // Polite pause for SEC EDGAR rate limits
-      await new Promise((r) => setTimeout(r, 110));
+      read.add(cand.accRaw);
     } catch {
       // Skip malformed/unreachable filing
     }
@@ -176,7 +159,7 @@ export async function fetchRecentForm4Trades(
     }
   }
 
-  return Array.from(aggregated.values())
+  return [...aggregated.values(), ...known.filter((t) => !read.has(t.accessionNumber))]
     .sort((a, b) => b.transactionDate.localeCompare(a.transactionDate) || b.valueUsd - a.valueUsd)
     .slice(0, 8);
 }

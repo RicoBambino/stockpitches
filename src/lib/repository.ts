@@ -24,7 +24,12 @@ import type {
 import { recomputeAllMetrics } from '@/engine/scorer';
 import { buildAlignedBenchmarkSeries } from '@/engine/returns';
 
-const STORE_PATH = path.join(process.cwd(), 'data', 'engine-store.json');
+/**
+ * `ENGINE_STORE_PATH` lets a trial run of the engine work on a copy of the snapshot. Because the path
+ * can change, next.config.ts names the file to deploy, and the reads below are hidden from the bundler.
+ */
+export const STORE_PATH =
+  process.env.ENGINE_STORE_PATH || path.join(process.cwd(), 'data', 'engine-store.json');
 
 let memoryStore: EngineStore | null = null;
 
@@ -39,46 +44,48 @@ function buildDefaultStore(): EngineStore {
     companies: computed.companies,
     authors: computed.authors,
     pitches: computed.pitches,
-    claims: VERIFIED_THESIS_CLAIMS,
+    claims: VERIFIED_THESIS_CLAIMS.map((c) => ({ ...c, origin: 'thesis' as const })),
     dailyPrices: {},
     engineRuns: [],
     lastUpdatedAt: '2026-12-24T00:00:00Z',
   };
 }
 
+/**
+ * The verified seed is only for a checkout without a snapshot. A snapshot that exists but cannot be
+ * read is an error: falling back to the seed would let the next engine run overwrite real data.
+ */
 export function loadEngineStore(): EngineStore {
   if (memoryStore) return memoryStore;
-  try {
-    if (fs.existsSync(STORE_PATH)) {
-      const raw = fs.readFileSync(STORE_PATH, 'utf-8');
-      const parsed = JSON.parse(raw) as EngineStore;
-      if (parsed?.companies?.length && parsed?.pitches?.length) {
-        memoryStore = {
-          ...parsed,
-          claims: parsed.claims ?? VERIFIED_THESIS_CLAIMS,
-          dailyPrices: parsed.dailyPrices ?? {},
-        };
-        return memoryStore;
-      }
-    }
-  } catch {
-    // Fall back to verified seed
+  if (!fs.existsSync(/* turbopackIgnore: true */ STORE_PATH)) {
+    memoryStore = buildDefaultStore();
+    return memoryStore;
   }
-  memoryStore = buildDefaultStore();
+  const parsed = JSON.parse(fs.readFileSync(/* turbopackIgnore: true */ STORE_PATH, 'utf-8')) as EngineStore;
+  if (!parsed?.companies?.length || !parsed.pitches?.length) {
+    throw new Error(`Engine snapshot ${STORE_PATH} has no companies or pitches`);
+  }
+  memoryStore = {
+    ...parsed,
+    claims: parsed.claims ?? VERIFIED_THESIS_CLAIMS,
+    dailyPrices: parsed.dailyPrices ?? {},
+  };
   return memoryStore;
 }
 
+/** Writes to a temporary file first, so an interrupted run cannot leave half a snapshot behind. */
 export function saveEngineStore(store: EngineStore): void {
-  memoryStore = store;
+  const temporary = `${STORE_PATH}.tmp`;
   try {
-    const dir = path.dirname(STORE_PATH);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
-    }
-    fs.writeFileSync(STORE_PATH, JSON.stringify(store, null, 2), 'utf-8');
-  } catch {
-    // Serverless read-only fs keeps memoryStore updated
+    fs.mkdirSync(path.dirname(STORE_PATH), { recursive: true });
+    fs.writeFileSync(temporary, JSON.stringify(store, null, 2), 'utf-8');
+    fs.renameSync(temporary, STORE_PATH);
+  } catch (err) {
+    fs.rmSync(temporary, { force: true });
+    // Serverless hosts have a read-only disk; the new snapshot then lives in memory only.
+    if ((err as NodeJS.ErrnoException).code !== 'EROFS') throw err;
   }
+  memoryStore = store;
 }
 
 let liveStore: { source: EngineStore; enriched: EnrichedStore } | null = null;
@@ -240,7 +247,7 @@ export function getCompanyBySlugOrTicker(slugOrTicker: string): Company | null {
 }
 
 /**
- * Returns strictly human-reviewed `published` pitches for public display.
+ * Posts shown on the site: clear matches, and the ones an editor approved in REVIEWED_POSTS.
  */
 export function getAllPitches(): Pitch[] {
   const store = getLiveStore();

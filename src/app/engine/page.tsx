@@ -1,14 +1,20 @@
 import type { Metadata } from 'next';
-import { getActiveMarketProvider } from '@/engine/market-provider';
 import { PUBLIC_RESEARCH_FEEDS } from '@/engine/sources';
 import { getAllAuthors, getEngineRuns, getLiveStore } from '@/lib/repository';
 import { formatDay, SITE_URL } from '@/lib/format';
+import type { EngineRun } from '@/lib/types';
 
 export const metadata: Metadata = {
   title: 'Data status',
   description: 'When the data was last updated, where it comes from, and what is missing.',
   alternates: { canonical: `${SITE_URL}/engine` },
 };
+
+/** Taken from the last run, because the job that fetches prices runs elsewhere with its own keys. */
+function priceSource(run: EngineRun | undefined): string {
+  const line = run?.details?.find((d) => d.startsWith('Market Data [')) ?? '';
+  return line.match(/\[(Tiingo|EODHD)/)?.[1] ?? 'Yahoo Finance';
+}
 
 export default function StatusPage() {
   const store = getLiveStore();
@@ -24,7 +30,7 @@ export default function StatusPage() {
         <h1>Data status</h1>
         <p>
           Last updated {formatDay(store.lastUpdatedAt)}. An update runs every six hours. Prices come from{' '}
-          {getActiveMarketProvider().name}, and company figures from SEC EDGAR.
+          {priceSource(runs[0])}, and company figures from SEC EDGAR.
         </p>
       </header>
 

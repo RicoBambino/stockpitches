@@ -28,48 +28,53 @@ function normalizedShortCompanyName(name: string): string {
 }
 
 /**
- * Disambiguates company mentions in research post titles and excerpts without
- * false-matching common English words like "BE", "ALL", or "NOW".
+ * How a text names a company, without false-matching common English words like "BE", "ALL", or "NOW".
+ */
+function findMention(text: string, company: Company): 'ticker' | 'name' | null {
+  const ticker = company.ticker.toUpperCase();
+  const escTicker = escapeRegex(ticker);
+
+  // Explicit cashtag ($TPB) or exchange-qualified ((NYSE: BE), (NASDAQ: SYM))
+  const explicitTicker = new RegExp(
+    `(\\$${escTicker}\\b|\\((?:NYSE|NASDAQ|TSX|TSXV|AMEX|LSE|TYO)?:?\\s*${escTicker}\\))`
+  );
+  if (explicitTicker.test(text)) return 'ticker';
+
+  // Unambiguous 3-5 char uppercase ticker as a standalone token
+  const isWord = ticker.length < 3 || AMBIGUOUS_TICKER_STOPWORDS.has(ticker);
+  if (!isWord && new RegExp(`\\b${escTicker}\\b`).test(text)) return 'ticker';
+
+  const shortName = normalizedShortCompanyName(company.name);
+  const isNamed =
+    shortName.length >= 4 && new RegExp(`\\b${escapeRegex(shortName)}\\b`, 'i').test(text);
+  return isNamed ? 'name' : null;
+}
+
+export interface TrackedCompanyMatch {
+  company: Company;
+  confidence: 'high' | 'medium';
+}
+
+/**
+ * Finds the tracked company a post is about. Only a headline that names it is high confidence: an
+ * excerpt often mentions a company in passing, and a short one-word name ("Wise", "Stem") is also an
+ * ordinary English word.
  */
 export function matchCompanySafely(
   title: string,
   excerpt: string,
   companies: Company[]
-): Company | null {
-  const haystack = `${title} ${excerpt.slice(0, 600)}`;
+): TrackedCompanyMatch | null {
+  const byTicker = companies.find((c) => findMention(title, c) === 'ticker');
+  if (byTicker) return { company: byTicker, confidence: 'high' };
 
-  for (const company of companies) {
-    const ticker = company.ticker.toUpperCase();
-    const escTicker = escapeRegex(ticker);
-    const shortName = normalizedShortCompanyName(company.name);
-    const hasNameMatch =
-      shortName.length >= 4 &&
-      new RegExp(`\\b${escapeRegex(shortName)}\\b`, 'i').test(haystack);
-
-    // 1. Explicit cashtag ($TPB) or exchange-qualified ((NYSE: BE), (NASDAQ: SYM))
-    const explicitTicker = new RegExp(
-      `(\\$${escTicker}\\b|\\((?:NYSE|NASDAQ|TSX|TSXV|AMEX|LSE|TYO)?:?\\s*${escTicker}\\))`
-    );
-    if (explicitTicker.test(haystack)) {
-      return company;
-    }
-
-    // 2. Ambiguous English stopwords require company name co-occurrence
-    if (AMBIGUOUS_TICKER_STOPWORDS.has(ticker)) {
-      if (hasNameMatch) return company;
-      continue;
-    }
-
-    // 3. Unambiguous 3-5 char uppercase ticker in parentheses or standalone uppercase token
-    if (ticker.length >= 3 && new RegExp(`\\b${escTicker}\\b`).test(haystack)) {
-      return company;
-    }
-
-    // 4. Full company name match
-    if (hasNameMatch) {
-      return company;
-    }
+  const byName = companies.find((c) => findMention(title, c) === 'name');
+  if (byName) {
+    const name = normalizedShortCompanyName(byName.name);
+    return { company: byName, confidence: name.length >= 6 || name.includes(' ') ? 'high' : 'medium' };
   }
 
-  return null;
+  const opening = excerpt.slice(0, 600);
+  const inExcerpt = companies.find((c) => findMention(opening, c) !== null);
+  return inExcerpt ? { company: inExcerpt, confidence: 'medium' } : null;
 }

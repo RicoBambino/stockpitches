@@ -5,12 +5,12 @@ import type {
   ThesisClaim,
   ThesisHealth,
 } from '@/lib/types';
-import { fetchRecentForm4Trades } from '@/engine/form4-ingestor';
+import { COUNTRY_CODES, sectorFromSic, type SectorName } from '@/data/company-profiles';
+import { fetchRecentForm4Trades, type RecentSubmissions } from '@/engine/form4-ingestor';
+import { secFetch } from '@/engine/sec-universe';
 
-export interface XbrlSnapshot {
-  latestFilingDate: string | null;
-  latestFilingForm: string | null;
-  latestFilingUrl: string | null;
+/** Amounts are in millions of US dollars. Null means the filings do not support a figure. */
+export interface XbrlFundamentals {
   revenueUsdM: number | null;
   revenueGrowthYoyPct: number | null;
   grossMarginPct: number | null;
@@ -22,11 +22,22 @@ export interface XbrlSnapshot {
   cashUsdM: number | null;
   totalDebtUsdM: number | null;
   equityUsdM: number | null;
-  netDebtEbitda: number | null;
   dilutedShares: number | null;
   sharesChangeYoyPct: number | null;
-  recentFilings: SecHighlight[];
-  insiderTrades: InsiderTrade[];
+}
+
+export interface IssuerProfile {
+  sector: SectorName | null;
+  industry: string | null;
+  country: { name: string; code: string } | null;
+}
+
+/** A null part could not be fetched, so the caller must keep what it already has. */
+export interface SecSnapshot {
+  fundamentals: XbrlFundamentals | null;
+  filings: { recent: SecHighlight[]; periodic: SecHighlight | null } | null;
+  issuer: IssuerProfile | null;
+  insiderTrades: InsiderTrade[] | null;
 }
 
 export interface ComputedValuationRatios {
@@ -40,78 +51,319 @@ export interface ComputedValuationRatios {
   netDebtEbitda: number | null;
 }
 
-const SEC_HEADERS = {
-  'User-Agent':
-    process.env.SEC_USER_AGENT ||
-    'StockPitches.com Research Engine (research@stockpitches.com)',
-  Accept: 'application/json',
-};
-
 type XbrlFactRow = {
   val: number;
   end: string;
   start?: string;
   form?: string;
   filed?: string;
-  frame?: string;
 };
 
-type UsGaapMap = Record<string, { units?: Record<string, XbrlFactRow[]> }>;
+type ConceptMap = Record<string, { units?: Record<string, XbrlFactRow[]> }>;
 
-function latestAnnualOrQuarterlyValues(
-  usGaap: UsGaapMap,
+export interface CompanyFacts {
+  facts?: { 'us-gaap'?: ConceptMap; dei?: ConceptMap };
+}
+
+interface Period {
+  /** As most recently filed. */
+  val: number;
+  /** As first filed, on the same basis as the reports of its time. */
+  firstVal: number;
+  /** Equal to `end` for balance-sheet figures. */
+  start: string;
+  end: string;
+  days: number;
+  form: string;
+  /** A later filing changed this figure materially, usually because a division was sold. */
+  restated: boolean;
+}
+
+/** Other forms can carry pro forma or partial figures. */
+const PERIODIC_FORM = /^(10-KT?|10-QT?|20-F|40-F|6-K)(\/A)?$/;
+const FOREIGN_FORM = /^(20-F|40-F|6-K)/;
+const DAY_MS = 86_400_000;
+const MAX_FACT_AGE_DAYS = 550; // about 18 months
+
+const shiftDays = (date: string, days: number) =>
+  new Date(Date.parse(date) + days * DAY_MS).toISOString().slice(0, 10);
+const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS);
+/** Fiscal calendars of 52 and 53 weeks end on slightly different dates each year. */
+const near = (a: string, b: string, tolerance = 10) => Math.abs(daysBetween(a, b)) <= tolerance;
+const differs = (a: number, b: number, share: number) => Math.abs(a - b) > Math.abs(b) * share;
+const isYear = (p: Period) => p.days >= 350 && p.days <= 380;
+const isQuarter = (p: Period) => p.days >= 75 && p.days <= 115;
+const toUsdM = (v: number) => round1(v / 1_000_000);
+
+/** Every period reported under one tag. Newest and longest first. */
+function readConcept(map: ConceptMap, concept: string, unit: 'USD' | 'shares'): Period[] {
+  const rows = (map[concept]?.units?.[unit] ?? [])
+    .filter((r) => typeof r.val === 'number' && r.end && PERIODIC_FORM.test(r.form ?? ''))
+    .sort((a, b) => (a.filed ?? '').localeCompare(b.filed ?? ''));
+  const byPeriod = new Map<string, Period>();
+  for (const r of rows) {
+    const start = r.start ?? r.end;
+    const earlier = byPeriod.get(`${start}:${r.end}`);
+    byPeriod.set(`${start}:${r.end}`, {
+      val: r.val,
+      firstVal: earlier?.firstVal ?? r.val,
+      start,
+      end: r.end,
+      days: daysBetween(start, r.end),
+      form: r.form!,
+      restated: !!earlier && (earlier.restated || differs(r.val, earlier.val, 0.02)),
+    });
+  }
+  return [...byPeriod.values()].sort((a, b) => b.end.localeCompare(a.end) || b.days - a.days);
+}
+
+const samePeriod = (a: Period, b: Period) => a.start === b.start && a.end === b.end;
+
+/**
+ * Filers abandon tags, so the first listed tag with any rows may have stopped years ago. This takes
+ * the tag with the most recent period (ties go to the order listed) and ignores anything older than
+ * `cutoff`. Some filers use one tag in the 10-K and another in the 10-Q; periods the chosen tag
+ * lacks are filled from another tag only when the two agree on every period both report.
+ */
+function selectConcept(
+  map: ConceptMap,
   concepts: string[],
+  cutoff: string,
   unit: 'USD' | 'shares' = 'USD'
-): Array<{ val: number; end: string; filed: string; form: string; days: number }> {
-  for (const concept of concepts) {
-    const raw = usGaap?.[concept]?.units?.[unit];
-    if (!raw?.length) continue;
-    const cleaned = raw
-      .filter((r) => typeof r.val === 'number' && r.end && (r.form === '10-K' || r.form === '10-Q'))
-      .map((r) => {
-        const startMs = r.start ? Date.parse(r.start) : Date.parse(r.end);
-        const endMs = Date.parse(r.end);
-        const days = Math.max(0, Math.round((endMs - startMs) / 86_400_000));
-        return {
-          val: r.val,
-          end: r.end,
-          filed: r.filed || r.end,
-          form: r.form || '10-Q',
-          days,
-        };
-      })
-      .sort((a, b) => b.end.localeCompare(a.end) || b.filed.localeCompare(a.filed));
+): Period[] {
+  const series = concepts.map((c) => readConcept(map, c, unit)).filter((rows) => rows.length > 0);
+  const best = series.reduce<Period[] | null>((a, b) => (a && a[0].end >= b[0].end ? a : b), null);
+  if (!best || best[0].end < cutoff) return [];
 
-    if (cleaned.length > 0) return cleaned;
+  const merged = [...best];
+  for (const other of series) {
+    const shared = other.flatMap((o) => best.filter((b) => samePeriod(b, o)).map((b) => [o.val, b.val]));
+    if (!shared.length || shared.some(([o, b]) => differs(o, b, 0.01))) continue;
+    merged.push(...other.filter((o) => !merged.some((m) => samePeriod(m, o))));
   }
-  return [];
+  return merged.sort((a, b) => b.end.localeCompare(a.end) || b.days - a.days);
 }
 
-function latestInstantUsdM(usGaap: UsGaapMap, concepts: string[]): number | null {
-  for (const concept of concepts) {
-    const raw = usGaap?.[concept]?.units?.['USD'];
-    if (!raw?.length) continue;
-    const cleaned = raw
-      .filter((r) => typeof r.val === 'number' && r.end && (r.form === '10-K' || r.form === '10-Q'))
-      .sort((a, b) => b.end.localeCompare(a.end) || (b.filed || '').localeCompare(a.filed || ''));
-    if (cleaned.length > 0) {
-      return Number((cleaned[0].val / 1_000_000).toFixed(1));
-    }
+/** Adds two figures where both cover the same period. */
+function addPeriods(a: Period[], b: Period[]): Period[] {
+  return a.flatMap((x) => {
+    const y = b.find((p) => samePeriod(p, x));
+    if (!y) return [];
+    return [{ ...x, val: x.val + y.val, firstVal: x.firstVal + y.firstVal, restated: x.restated || y.restated }];
+  });
+}
+
+/**
+ * The twelve months ending on `end`: a reported fiscal year, or the last fiscal year plus this year
+ * to date minus the same stretch a year earlier. That stretch must be on the basis of the fiscal year
+ * it is part of. A division sold this year is still in both as first filed. One sold before the
+ * annual report is only in the stretch, which shows in the year before being restated as well; then
+ * there is no answer, unless the restatement was too small to matter.
+ */
+function twelveMonths(rows: Period[], end: string): number | null {
+  const atEnd = rows.filter((r) => r.end === end);
+  const year = atEnd.find(isYear);
+  if (year) return year.val;
+  const toDate = atEnd[0];
+  if (!toDate || toDate.days < 75 || toDate.restated) return null;
+  const lastYear = rows.find((r) => isYear(r) && near(r.end, shiftDays(toDate.start, -1), 4));
+  const before = rows.find(
+    (r) => near(r.start, shiftDays(toDate.start, -365)) && near(r.end, shiftDays(end, -365)) && !isYear(r)
+  );
+  if (!lastYear || !before) return null;
+  let subtract = before.val;
+  if (before.restated && !lastYear.restated) {
+    const yearBefore = rows.find((r) => isYear(r) && near(r.end, shiftDays(lastYear.end, -365)));
+    if (yearBefore?.restated && differs(before.val, before.firstVal, 0.1)) return null;
+    subtract = before.firstVal;
+  }
+  return lastYear.val + toDate.val - subtract;
+}
+
+/** Twelve-month values of several figures at the latest period end where all of them exist. */
+function twelveMonthsTogether(cutoff: string, ...series: Period[][]): number[] | null {
+  for (const end of new Set(series[0].map((r) => r.end))) {
+    if (end < cutoff) return null;
+    const values = series.map((rows) => twelveMonths(rows, end));
+    if (values.every((v): v is number => v !== null)) return values;
   }
   return null;
 }
 
-function latestAnnualUsdM(
-  rows: Array<{ val: number; end: string; filed: string; form: string; days: number }>
-): number | null {
-  const annual = rows.find((r) => r.days >= 330);
-  if (annual) return Number((annual.val / 1_000_000).toFixed(1));
-  // Fallback: annualize 9M YTD or latest quarter if no 10-K period tagged under this concept
-  const ytd9m = rows.find((r) => r.days >= 240 && r.days <= 290);
-  if (ytd9m) return Number((((ytd9m.val * 4) / 3) / 1_000_000).toFixed(1));
-  const q = rows.find((r) => r.days >= 70 && r.days <= 110);
-  if (q) return Number(((q.val * 4) / 1_000_000).toFixed(1));
-  return null;
+/** Share of revenue. A new listing without a full year uses the longest stretch both figures cover. */
+function marginPct(cutoff: string, numerator: Period[], revenue: Period[]): number | null {
+  let pair = twelveMonthsTogether(cutoff, numerator, revenue);
+  if (!pair) {
+    const den = revenue.find((r) => r.end >= cutoff && numerator.some((n) => samePeriod(n, r)));
+    pair = den ? [numerator.find((n) => samePeriod(n, den))!.val, den.val] : null;
+  }
+  return pair && pair[1] > 0 ? round1((pair[0] / pair[1]) * 100) : null;
+}
+
+/** The quarter ending on `end`. Annual reports omit the fourth, which is the year minus nine months. */
+function quarter(rows: Period[], end: string): Period | null {
+  const direct = rows.find((r) => r.end === end && isQuarter(r));
+  if (direct) return direct;
+  const year = rows.find((r) => r.end === end && isYear(r));
+  const nineMonths = year && rows.find((r) => r.start === year.start && isQuarter({ ...r, days: year.days - r.days }));
+  if (!year || !nineMonths || year.restated || nineMonths.restated) return null;
+  const val = year.val - nineMonths.val;
+  return { ...year, start: shiftDays(nineMonths.end, 1), days: year.days - nineMonths.days, val, firstVal: val };
+}
+
+/**
+ * Latest quarter against the same quarter a year earlier, or full years when quarters are missing or
+ * one of them has an extra week, which alone adds about 8% to a quarter.
+ */
+function growthYoyPct(rows: Period[]): number | null {
+  const end = rows[0]?.end;
+  const priorEnd = end && rows.find((r) => near(r.end, shiftDays(end, -365)))?.end;
+  if (!end || !priorEnd) return null;
+  const change = (now?: Period | null, then?: Period | null) =>
+    now && then && then.val > 0 ? round1(((now.val - then.val) / then.val) * 100) : null;
+  const now = quarter(rows, end);
+  const then = quarter(rows, priorEnd);
+  const sameLength = now && then && Math.abs(now.days - then.days) <= 4;
+  return (
+    (sameLength ? change(now, then) : null) ??
+    change(
+      rows.find((r) => r.end === end && isYear(r)),
+      rows.find((r) => r.end === priorEnd && isYear(r))
+    )
+  );
+}
+
+/** Latest balance-sheet figure, in raw dollars. */
+const latest = (rows: Period[]): Period | null => rows[0] ?? null;
+
+function totalDebt(map: ConceptMap, cutoff: string): number | null {
+  const pick = (...concepts: string[]) => selectConcept(map, concepts, cutoff);
+  const everything = latest(pick('DebtLongtermAndShorttermCombinedAmount', 'DebtAndCapitalLeaseObligations'));
+  // These two already include the current portion, so it must not be added again.
+  const longTerm = latest(pick('LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities', 'LongTermDebt'));
+  const noncurrent = latest(
+    pick('LongTermDebtNoncurrent', 'LongTermDebtAndCapitalLeaseObligations', 'ConvertibleDebtNoncurrent', 'LongTermNotesPayable')
+  );
+  const end = [everything, longTerm, noncurrent].map((p) => p?.end ?? '').sort().pop();
+  const at = (rows: Period[]) => rows.find((r) => r.end === (end || rows[0].end))?.val ?? 0;
+  if (end && everything?.end === end) return everything.val;
+
+  const current = at(pick('LongTermDebtCurrent', 'LongTermDebtAndCapitalLeaseObligationsCurrent', 'ConvertibleDebtCurrent'));
+  const borrowings = at(pick('ShortTermBorrowings'));
+  const dueWithinYear = Math.max(at(pick('DebtCurrent')), current + borrowings);
+  if (end) {
+    return Math.max(
+      longTerm?.end === end ? longTerm.val + borrowings : 0,
+      noncurrent?.end === end ? noncurrent.val + dueWithinYear : 0
+    );
+  }
+  return dueWithinYear || (latest(pick('DebtInstrumentCarryingAmount', 'NotesPayable', 'LineOfCredit'))?.val ?? null);
+}
+
+/** Pure reader of an EDGAR `companyfacts` file. `asOf` is the date the figures are judged from. */
+export function readFundamentals(file: CompanyFacts, asOf: string): XbrlFundamentals {
+  const usGaap = file.facts?.['us-gaap'] ?? {};
+  const cutoff = shiftDays(asOf.slice(0, 10), -MAX_FACT_AGE_DAYS);
+  const pick = (...concepts: string[]) => selectConcept(usGaap, concepts, cutoff);
+
+  // `Revenues` comes first because it is the total; the contract tags leave out lease, interest and
+  // premium income. Interest earned on idle cash is not revenue, so those tags are not listed.
+  const revenue = pick(
+    'Revenues',
+    'RevenuesNetOfInterestExpense',
+    'RevenueFromContractWithCustomerExcludingAssessedTax',
+    'RevenueFromContractWithCustomerIncludingAssessedTax',
+    'SalesRevenueNet',
+    'GrossInvestmentIncomeOperating',
+    'InterestAndDividendIncomeOperating'
+  );
+  let operatingIncome = pick('OperatingIncomeLoss', 'NetInvestmentIncome');
+  if (!operatingIncome.length) {
+    // Some filers report no operating line. Pretax income alone would count interest as a cost.
+    operatingIncome = addPeriods(
+      pick(
+        'IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest',
+        'IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments'
+      ),
+      pick('InterestExpense', 'InterestAndDebtExpense', 'InterestExpenseNonoperating')
+    );
+    // Above this it is mostly property gains or, for a lender, the cost of its funding.
+    if ((marginPct(cutoff, operatingIncome, revenue) ?? 0) > 60) operatingIncome = [];
+  }
+  let depreciation = pick(
+    'DepreciationDepletionAndAmortization',
+    'DepreciationAndAmortization',
+    'DepreciationAmortizationAndAccretionNet'
+  );
+  if (!depreciation.length) {
+    const amortization = pick('AmortizationOfIntangibleAssets');
+    depreciation = pick('Depreciation');
+    if (amortization.length) depreciation = addPeriods(depreciation, amortization);
+  }
+  const operatingCash = pick(
+    'NetCashProvidedByUsedInOperatingActivities',
+    'NetCashProvidedByUsedInOperatingActivitiesContinuingOperations'
+  );
+  const capex = pick(
+    'PaymentsToAcquirePropertyPlantAndEquipment',
+    'PaymentsToAcquireProductiveAssets',
+    'PaymentsToAcquireOtherPropertyPlantAndEquipment',
+    'PaymentsForCapitalImprovements'
+  );
+
+  const single = (rows: Period[]) => twelveMonthsTogether(cutoff, rows)?.[0] ?? null;
+  // A shell that merged with a business reports zero for its last year as a shell.
+  let revenueUsd = single(revenue);
+  if (revenueUsd === 0 && revenue[0].val !== 0) revenueUsd = null;
+  const operatingIncomeUsd = single(operatingIncome);
+  const netIncomeUsd = single(pick('NetIncomeLoss', 'NetInvestmentIncome', 'ProfitLoss'));
+  const ebitdaParts = twelveMonthsTogether(cutoff, operatingIncome, depreciation);
+  const fcfParts = twelveMonthsTogether(cutoff, operatingCash, capex);
+  const ebitdaUsdM = ebitdaParts ? toUsdM(ebitdaParts[0] + ebitdaParts[1]) : null;
+
+  const cash = latest(
+    pick('CashAndCashEquivalentsAtCarryingValue', 'CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents', 'Cash')
+  );
+  const debt = totalDebt(usGaap, cutoff);
+  const equity = latest(
+    pick('StockholdersEquity', 'AssetsNet', 'StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest')
+  );
+
+  let shares = selectConcept(
+    usGaap,
+    ['WeightedAverageNumberOfDilutedSharesOutstanding', 'WeightedAverageNumberOfShareOutstandingBasicAndDiluted', 'CommonStockSharesOutstanding'],
+    cutoff,
+    'shares'
+  );
+  if (!shares.length) {
+    shares = selectConcept(file.facts?.dei ?? {}, ['EntityCommonStockSharesOutstanding'], cutoff, 'shares');
+  }
+  // The shortest period is the latest quarter; the year-to-date average lags it.
+  const latestShares = shares.filter((s) => s.end === shares[0].end).pop() ?? null;
+  const priorShares =
+    latestShares &&
+    shares.find((s) => near(s.end, shiftDays(latestShares.end, -365)) && Math.abs(s.days - latestShares.days) <= 10);
+
+  return {
+    revenueUsdM: revenueUsd === null ? null : toUsdM(revenueUsd),
+    revenueGrowthYoyPct: growthYoyPct(revenue),
+    grossMarginPct: marginPct(cutoff, pick('GrossProfit'), revenue),
+    operatingMarginPct: marginPct(cutoff, operatingIncome, revenue),
+    operatingIncomeUsdM: operatingIncomeUsd === null ? null : toUsdM(operatingIncomeUsd),
+    netIncomeUsdM: netIncomeUsd === null ? null : toUsdM(netIncomeUsd),
+    ebitdaUsdM,
+    fcfUsdM: fcfParts ? toUsdM(fcfParts[0] - Math.abs(fcfParts[1])) : null,
+    cashUsdM: cash && toUsdM(cash.val),
+    totalDebtUsdM: debt === null ? null : toUsdM(debt),
+    equityUsdM: equity && toUsdM(equity.val),
+    // Foreign filers count ordinary shares while the US price is per ADS, so the two do not multiply.
+    dilutedShares: latestShares && !FOREIGN_FORM.test(latestShares.form) ? latestShares.val : null,
+    sharesChangeYoyPct:
+      // A tenfold change is a merger or a change of unit, not dilution.
+      latestShares && priorShares && latestShares.val < priorShares.val * 10 && priorShares.val < latestShares.val * 10
+        ? round2(((latestShares.val - priorShares.val) / priorShares.val) * 100)
+        : null,
+  };
 }
 
 function round1(v: number): number {
@@ -130,7 +382,7 @@ export function computeValuationRatios(
   currentPrice: number,
   fallbackMarketCapUsdM: number,
   snap: Pick<
-    XbrlSnapshot,
+    XbrlFundamentals,
     | 'dilutedShares'
     | 'operatingIncomeUsdM'
     | 'netIncomeUsdM'
@@ -147,30 +399,31 @@ export function computeValuationRatios(
       : fallbackMarketCapUsdM;
 
   const marketCapUsdM = computedMcap > 1 ? computedMcap : fallbackMarketCapUsdM;
+  const hasMarketCap = marketCapUsdM > 1;
   const cash = snap.cashUsdM ?? 0;
   const debt = snap.totalDebtUsdM ?? 0;
   const hasBalanceSheet = snap.cashUsdM !== null || snap.totalDebtUsdM !== null;
-  const enterpriseValueUsdM = hasBalanceSheet
-    ? round1(Math.max(marketCapUsdM * 0.25, marketCapUsdM + debt - cash))
+  const enterpriseValueUsdM = hasBalanceSheet && hasMarketCap
+    ? round1(marketCapUsdM + debt - cash)
     : null;
 
   const peRatio =
-    snap.netIncomeUsdM !== null && snap.netIncomeUsdM > 0
+    hasMarketCap && snap.netIncomeUsdM !== null && snap.netIncomeUsdM > 0
       ? round1(marketCapUsdM / snap.netIncomeUsdM)
       : null;
 
   const priceToBook =
-    snap.equityUsdM !== null && snap.equityUsdM > 0
+    hasMarketCap && snap.equityUsdM !== null && snap.equityUsdM > 0
       ? round2(marketCapUsdM / snap.equityUsdM)
       : null;
 
   const evEbitda =
-    enterpriseValueUsdM !== null && snap.ebitdaUsdM !== null && snap.ebitdaUsdM > 0
+    enterpriseValueUsdM !== null && enterpriseValueUsdM > 0 && snap.ebitdaUsdM !== null && snap.ebitdaUsdM > 0
       ? round1(enterpriseValueUsdM / snap.ebitdaUsdM)
       : null;
 
   const fcfYieldPct =
-    snap.fcfUsdM !== null && marketCapUsdM > 0
+    hasMarketCap && snap.fcfUsdM !== null
       ? round1((snap.fcfUsdM / marketCapUsdM) * 100)
       : null;
 
@@ -202,279 +455,101 @@ export function computeValuationRatios(
   };
 }
 
+const HIGHLIGHT_FORM = /^(10-K|10-Q|20-F|40-F|6-K|8-K|SC 13D(\/A)?|SCHEDULE 13D(\/A)?)$/;
+
+/**
+ * The four latest filings worth showing, always including the report the reported metrics come from.
+ * A 6-K only counts as that report when it carries XBRL; most are press releases.
+ */
+export function readFilings(cik: string, recent: RecentSubmissions) {
+  const all = (recent.form ?? []).map((form, i) => {
+    const filedAt = String(recent.filingDate?.[i] ?? '');
+    const accession = String(recent.accessionNumber?.[i] ?? '').replace(/-/g, '');
+    const highlight: SecHighlight = {
+      filingType: `SEC ${form}`,
+      filedAt,
+      headline: `Official SEC ${form} (${filedAt}): ${recent.primaryDocDescription?.[i] || `Form ${form}`}`,
+      url: `https://www.sec.gov/Archives/edgar/data/${Number(cik)}/${accession}/${recent.primaryDocument?.[i] ?? ''}`,
+    };
+    return { form, isPeriodic: /^(10-[KQ]|20-F|40-F)$/.test(form) || (form === '6-K' && recent.isXBRL?.[i] === 1), highlight };
+  });
+  const periodic = all.find((f) => f.isPeriodic)?.highlight ?? null;
+  const highlights = all.filter((f) => HIGHLIGHT_FORM.test(f.form)).slice(0, 4).map((f) => f.highlight);
+  if (periodic && !highlights.includes(periodic)) highlights.splice(3, 1, periodic);
+  return { recent: highlights, periodic };
+}
+
+/** Country names as EDGAR spells them, where that differs from common usage. */
+const EDGAR_COUNTRY_NAMES: Record<string, string> = {
+  'Korea, Republic of': 'South Korea',
+  'Virgin Islands, British': 'British Virgin Islands',
+  'Viet Nam': 'Vietnam',
+  'Czech Republic': 'Czechia',
+};
+const COUNTRY_CODE_BY_NAME = new Map(Object.entries({ ...COUNTRY_CODES, 'Hong Kong': 'HK', Turkey: 'TR' }));
+const regionNames = new Intl.DisplayNames(['en'], { type: 'region', fallback: 'none' });
+for (let i = 0; i < 26 * 26; i += 1) {
+  const code = String.fromCharCode(65 + Math.floor(i / 26), 65 + (i % 26));
+  const name = regionNames.of(code);
+  if (name && !COUNTRY_CODE_BY_NAME.has(name)) COUNTRY_CODE_BY_NAME.set(name, code);
+}
+
+/** EDGAR writes "CA" for a US state, and "Ontario, Canada" or "Ireland" for an address abroad. */
+function readCountry(description: string | null | undefined): IssuerProfile['country'] {
+  if (!description) return null;
+  if (/^[A-Z]{2}$/.test(description)) return { name: 'United States', code: 'US' };
+  const name = EDGAR_COUNTRY_NAMES[description] ?? description.split(',').pop()!.trim();
+  return { name, code: COUNTRY_CODE_BY_NAME.get(name) ?? '' };
+}
+
+export function readIssuer(submissions: {
+  sic?: string;
+  sicDescription?: string;
+  addresses?: { business?: { stateOrCountryDescription?: string | null; country?: string | null } };
+}): IssuerProfile {
+  const address = submissions.addresses?.business;
+  return {
+    sector: sectorFromSic(submissions.sic),
+    industry: submissions.sicDescription?.replace(/\s+/g, ' ').trim() || null,
+    country: readCountry(address?.stateOrCountryDescription || address?.country),
+  };
+}
+
 /**
  * Fetches official public-domain SEC EDGAR submissions, Form 4 insider trades & XBRL `companyfacts`
  * (free and legally cleared for commercial financial applications).
  */
-export async function fetchSecXbrlSnapshot(
+export async function fetchSecSnapshot(
   cik: string,
-  companyId = ''
-): Promise<XbrlSnapshot> {
+  companyId: string,
+  knownTrades: InsiderTrade[] = []
+): Promise<SecSnapshot> {
   const padded = cik.replace(/^0+/, '').padStart(10, '0');
-  const empty: XbrlSnapshot = {
-    latestFilingDate: null,
-    latestFilingForm: null,
-    latestFilingUrl: null,
-    revenueUsdM: null,
-    revenueGrowthYoyPct: null,
-    grossMarginPct: null,
-    operatingMarginPct: null,
-    operatingIncomeUsdM: null,
-    netIncomeUsdM: null,
-    ebitdaUsdM: null,
-    fcfUsdM: null,
-    cashUsdM: null,
-    totalDebtUsdM: null,
-    equityUsdM: null,
-    netDebtEbitda: null,
-    dilutedShares: null,
-    sharesChangeYoyPct: null,
-    recentFilings: [],
-    insiderTrades: [],
+  const snapshot: SecSnapshot = { fundamentals: null, filings: null, issuer: null, insiderTrades: null };
+
+  const readFacts = async () => {
+    const res = await secFetch(`https://data.sec.gov/api/xbrl/companyfacts/CIK${padded}.json`);
+    // 404 is an answer: the company has never filed XBRL. Anything else is an outage.
+    if (!res.ok && res.status !== 404) return;
+    snapshot.fundamentals = readFundamentals(res.ok ? await res.json() : {}, new Date().toISOString());
   };
-
-  try {
-    const [subRes, factsRes] = await Promise.all([
-      fetch(`https://data.sec.gov/submissions/CIK${padded}.json`, {
-        headers: SEC_HEADERS,
-        cache: 'no-store',
-      }),
-      fetch(`https://data.sec.gov/api/xbrl/companyfacts/CIK${padded}.json`, {
-        headers: SEC_HEADERS,
-        cache: 'no-store',
-      }),
-    ]);
-
-    const recentFilings: SecHighlight[] = [];
-    let recentSubObj:
-      | {
-          form?: string[];
-          filingDate?: string[];
-          accessionNumber?: string[];
-          primaryDocument?: string[];
-        }
-      | undefined;
-
-    if (subRes.ok) {
-      const sub = await subRes.json();
-      const recent = sub?.filings?.recent;
-      recentSubObj = recent;
-      const keepForms = new Set(['10-K', '10-Q', '8-K', 'SC 13D', 'SC 13D/A']);
-      if (recent?.form?.length) {
-        for (let i = 0; i < Math.min(40, recent.form.length) && recentFilings.length < 4; i++) {
-          const form = String(recent.form[i]);
-          if (!keepForms.has(form)) continue;
-          const filedAt = String(recent.filingDate[i]);
-          const acc = String(recent.accessionNumber[i]).replace(/-/g, '');
-          const doc = String(recent.primaryDocument[i] ?? '');
-          const desc = String(recent.primaryDocDescription[i] || `Form ${form}`);
-          recentFilings.push({
-            filingType: `SEC ${form}`,
-            filedAt,
-            headline: `Official SEC ${form} (${filedAt}): ${desc}`,
-            url: `https://www.sec.gov/Archives/edgar/data/${Number(padded)}/${acc}/${doc}`,
-          });
-        }
-      }
-    }
-
-    // Fetch verified open-market SEC Form 4 insider buys & sells
-    const insiderTrades = companyId
-      ? await fetchRecentForm4Trades(padded, companyId, recentSubObj, 6)
-      : [];
-
-    if (!factsRes.ok) {
-      return {
-        ...empty,
-        recentFilings,
-        insiderTrades,
-        latestFilingDate: recentFilings[0]?.filedAt ?? null,
-        latestFilingForm: recentFilings[0]?.filingType ?? null,
-        latestFilingUrl: recentFilings[0]?.url ?? null,
-      };
-    }
-
-    const facts = await factsRes.json();
-    const usGaap: UsGaapMap = facts?.facts?.['us-gaap'] ?? {};
-    const dei: UsGaapMap = facts?.facts?.['dei'] ?? {};
-
-    const revs = latestAnnualOrQuarterlyValues(usGaap, [
-      'RevenueFromContractWithCustomerExcludingAssessedTax',
-      'Revenues',
-      'SalesRevenueNet',
-      'InvestmentIncomeInterest',
-      'InvestmentIncomeNet',
-      'InterestAndDividendIncomeOperating',
-      'GrossInvestmentIncomeOperating',
-    ]);
-    const grossProfits = latestAnnualOrQuarterlyValues(usGaap, ['GrossProfit']);
-    const opIncomes = latestAnnualOrQuarterlyValues(usGaap, [
-      'OperatingIncomeLoss',
-      'NetInvestmentIncome',
-      'IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest',
-    ]);
-    const netIncomes = latestAnnualOrQuarterlyValues(usGaap, [
-      'NetIncomeLoss',
-      'NetInvestmentIncome',
-      'ProfitLoss',
-    ]);
-    const daRows = latestAnnualOrQuarterlyValues(usGaap, [
-      'DepreciationDepletionAndAmortization',
-      'DepreciationAndAmortization',
-      'Depreciation',
-    ]);
-    const ocfRows = latestAnnualOrQuarterlyValues(usGaap, [
-      'NetCashProvidedByUsedInOperatingActivities',
-      'NetCashProvidedByUsedInOperatingActivitiesContinuingOperations',
-    ]);
-    const capexRows = latestAnnualOrQuarterlyValues(usGaap, [
-      'PaymentsToAcquirePropertyPlantAndEquipment',
-      'PaymentsToAcquireProductiveAssets',
-      'CapitalExpendituresIncurredButNotYetPaid',
-    ]);
-
-    let shares = latestAnnualOrQuarterlyValues(
-      usGaap,
-      ['WeightedAverageNumberOfDilutedSharesOutstanding', 'CommonStockSharesOutstanding'],
-      'shares'
-    );
-    if (!shares.length) {
-      shares = latestAnnualOrQuarterlyValues(dei, ['EntityCommonStockSharesOutstanding'], 'shares');
-    }
-
-    // Balance sheet instants
-    const cashUsdM = latestInstantUsdM(usGaap, [
-      'CashAndCashEquivalentsAtCarryingValue',
-      'CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents',
-      'Cash',
-    ]);
-    const longDebt = latestInstantUsdM(usGaap, [
-      'DebtLongtermAndShorttermCombinedAmount',
-      'LongTermDebtAndCapitalLeaseObligations',
-      'LongTermDebt',
-      'LongTermDebtNoncurrent',
-      'DebtInstrumentCarryingAmount',
-      'LineOfCredit',
-      'NotesPayable',
-    ]);
-    const shortDebt = latestInstantUsdM(usGaap, [
-      'LongTermDebtCurrent',
-      'ShortTermBorrowings',
-      'DebtCurrent',
-    ]);
-    const totalDebtUsdM =
-      longDebt !== null
-        ? round1(longDebt + (shortDebt !== null && longDebt !== shortDebt ? shortDebt : 0))
-        : shortDebt;
-
-    const equityUsdM = latestInstantUsdM(usGaap, [
-      'StockholdersEquity',
-      'AssetsNet',
-      'StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest',
-    ]);
-
-    // Annual & YoY revenue growth
-    const latestAnnualRev = revs.find((r) => r.days >= 330);
-    const priorAnnualRev = latestAnnualRev
-      ? revs.find((r) => r.days >= 330 && r.end < latestAnnualRev.end)
-      : undefined;
-
-    const latestQRev = revs.find((r) => r.days >= 70 && r.days <= 110);
-    const priorYearQRev = latestQRev
-      ? revs.find(
-          (r) =>
-            r.days >= 70 &&
-            r.days <= 110 &&
-            Math.abs(Date.parse(latestQRev.end) - Date.parse(r.end) - 365 * 86_400_000) <
-              45 * 86_400_000
-        )
-      : undefined;
-
-    let revenueGrowthYoyPct: number | null = null;
-    if (latestQRev && priorYearQRev && priorYearQRev.val > 0) {
-      revenueGrowthYoyPct = round1(((latestQRev.val - priorYearQRev.val) / priorYearQRev.val) * 100);
-    } else if (latestAnnualRev && priorAnnualRev && priorAnnualRev.val > 0) {
-      revenueGrowthYoyPct = round1(
-        ((latestAnnualRev.val - priorAnnualRev.val) / priorAnnualRev.val) * 100
-      );
-    }
-
-    const revRef = latestAnnualRev ?? latestQRev;
-    const gpRef = revRef
-      ? grossProfits.find((g) => g.end === revRef.end && Math.abs(g.days - revRef.days) < 20)
-      : undefined;
-    const opRef = revRef
-      ? opIncomes.find((o) => o.end === revRef.end && Math.abs(o.days - revRef.days) < 20)
-      : undefined;
-
-    const grossMarginPct =
-      revRef && gpRef && revRef.val > 0 ? round1((gpRef.val / revRef.val) * 100) : null;
-    const operatingMarginPct =
-      revRef && opRef && revRef.val > 0 ? round1((opRef.val / revRef.val) * 100) : null;
-
-    const revenueUsdM = latestAnnualUsdM(revs);
-    const operatingIncomeUsdM = latestAnnualUsdM(opIncomes);
-    const netIncomeUsdM = latestAnnualUsdM(netIncomes);
-    const daUsdM = latestAnnualUsdM(daRows);
-    const ebitdaUsdM =
-      operatingIncomeUsdM !== null
-        ? round1(operatingIncomeUsdM + (daUsdM !== null && daUsdM > 0 ? daUsdM : 0))
-        : null;
-
-    const ocfUsdM = latestAnnualUsdM(ocfRows);
-    const capexUsdM = latestAnnualUsdM(capexRows);
-    const fcfUsdM =
-      ocfUsdM !== null
-        ? round1(ocfUsdM - (capexUsdM !== null ? Math.abs(capexUsdM) : 0))
-        : null;
-
-    const netDebtEbitda =
-      totalDebtUsdM !== null && ebitdaUsdM !== null && ebitdaUsdM > 0
-        ? round1((totalDebtUsdM - (cashUsdM ?? 0)) / ebitdaUsdM)
-        : null;
-
-    const latestShares = shares[0];
-    const priorYearShares = latestShares
-      ? shares.find(
-          (s) =>
-            Math.abs(Date.parse(latestShares.end) - Date.parse(s.end) - 365 * 86_400_000) <
-            60 * 86_400_000
-        )
-      : undefined;
-    const sharesChangeYoyPct =
-      latestShares && priorYearShares && priorYearShares.val > 0
-        ? round2(((latestShares.val - priorYearShares.val) / priorYearShares.val) * 100)
-        : null;
-
-    return {
-      latestFilingDate: recentFilings[0]?.filedAt ?? revRef?.filed ?? null,
-      latestFilingForm: recentFilings[0]?.filingType ?? revRef?.form ?? null,
-      latestFilingUrl: recentFilings[0]?.url ?? null,
-      revenueUsdM,
-      revenueGrowthYoyPct,
-      grossMarginPct,
-      operatingMarginPct,
-      operatingIncomeUsdM,
-      netIncomeUsdM,
-      ebitdaUsdM,
-      fcfUsdM,
-      cashUsdM,
-      totalDebtUsdM,
-      equityUsdM,
-      netDebtEbitda,
-      dilutedShares: latestShares ? latestShares.val : null,
-      sharesChangeYoyPct,
-      recentFilings,
-      insiderTrades,
-    };
-  } catch {
-    return empty;
-  }
+  const readSubmissions = async () => {
+    const res = await secFetch(`https://data.sec.gov/submissions/CIK${padded}.json`);
+    if (!res.ok) return;
+    const submissions = await res.json();
+    const recent: RecentSubmissions = submissions?.filings?.recent ?? {};
+    snapshot.filings = readFilings(padded, recent);
+    snapshot.issuer = readIssuer(submissions);
+    snapshot.insiderTrades = await fetchRecentForm4Trades(padded, companyId, recent, knownTrades);
+  };
+  await Promise.allSettled([readFacts(), readSubmissions()]);
+  return snapshot;
 }
 
 /**
  * Pure, unit-testable claim evaluator: compares a falsifiable ThesisClaim against
  * observed SEC XBRL metrics to assign `on_track`, `watch`, `broken`, or `unresolved`.
+ * A metric that is null has no usable value in the filings, so an earlier grade is withdrawn.
  */
 export function evaluateThesisClaim(
   claim: ThesisClaim,
@@ -487,8 +562,17 @@ export function evaluateThesisClaim(
   }
 
   const observed = observedMetrics[claim.metricKey];
-  if (observed === null || observed === undefined || Number.isNaN(observed)) {
-    return claim;
+  if (observed === undefined) return claim;
+  if (observed === null || Number.isNaN(observed)) {
+    return {
+      ...claim,
+      status: 'unresolved',
+      latestObservedValue: null,
+      latestEvidenceSummary: null,
+      latestFilingUrl: null,
+      latestFilingDate: null,
+      updatedAt: new Date().toISOString(),
+    };
   }
 
   let status: ClaimStatus = 'unresolved';
@@ -512,8 +596,8 @@ export function evaluateThesisClaim(
     status,
     latestObservedValue: observed,
     latestEvidenceSummary: `Latest SEC XBRL reports ${claim.metricKey} = ${observed} (threshold ${claim.operator} ${target}).`,
-    latestFilingUrl: filingUrl ?? claim.latestFilingUrl,
-    latestFilingDate: filingDate ?? claim.latestFilingDate,
+    latestFilingUrl: filingUrl,
+    latestFilingDate: filingDate,
     updatedAt: new Date().toISOString(),
   };
 }

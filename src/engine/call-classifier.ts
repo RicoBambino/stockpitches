@@ -62,8 +62,10 @@ const NEGATIVE_CUE = [
   /\bdon'?t own\b/i,
 ];
 
+/** Only in a headline: an excerpt that opens with "Short note on…" says nothing about a position. */
+const SHORT_HEADLINE = /^\s*short\b/i;
+
 const SHORT_CUE = [
-  /^\s*short\b/i,
   /\(short\)/i,
   /\bshort (thesis|case|idea|report)\b/i,
   /\bwe are short\b/i,
@@ -187,7 +189,7 @@ export function classifyPost(post: PostToClassify): PostClassification {
   if (CLOSED_POSITION.some((r) => r.test(text))) return coverage('closed_position');
 
   const isUpdate = UPDATE_TITLE.test(title);
-  const shortStated = SHORT_CUE.some((r) => r.test(title) || r.test(excerpt));
+  const shortStated = SHORT_HEADLINE.test(title) || SHORT_CUE.some((r) => r.test(title) || r.test(excerpt));
 
   if (post.feedStance === 'short' || shortStated) {
     return {
@@ -210,6 +212,8 @@ export function classifyPost(post: PostToClassify): PostClassification {
   if (post.requiresExplicitCue || isUpdate || !inTitle) {
     return coverage(isUpdate ? 'update_only' : 'direction_unclear', isUpdate);
   }
+  // Two stocks or several topics in the headline: nothing says which one the author favors.
+  if (titleTickers.length >= 2 || (title.match(/;/g) ?? []).length >= 2) return coverage('direction_unclear');
   return { kind: 'call', direction: 'long', basis: 'inferred', reason: null, isUpdate };
 }
 

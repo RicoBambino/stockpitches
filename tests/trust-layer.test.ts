@@ -77,6 +77,17 @@ describe('post classification', () => {
       basis: 'stated',
     });
   });
+
+  it('does not credit an author with a side when the headline covers two stocks or several topics', () => {
+    expect(classifyPost({ ...base, title: 'Tablets ($ABC $XYZ): starter orders are the bigger warning sign' }).kind).toBe('coverage');
+    expect(classifyPost({ ...base, title: 'Theaters; the Abacus Foods deal; Is Acme cheap?' }).kind).toBe('coverage');
+    expect(classifyPost({ ...base, title: 'Why I am buying Abacus Foods ($ABC) over $XYZ' }).direction).toBe('long');
+  });
+
+  it('reads "short" as a side only in the headline', () => {
+    expect(classifyPost({ ...base, title: 'Abacus Foods (ABC)', excerpt: 'Short note on Abacus before the holidays.' }).direction).toBe('long');
+    expect(classifyPost({ ...base, title: 'Short Abacus Foods (ABC)' }).direction).toBe('short');
+  });
 });
 
 describe('verified entries', () => {

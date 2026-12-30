@@ -6,12 +6,23 @@ export interface SecIssuer {
   cik: string; // 10-digit zero-padded CIK
 }
 
-const SEC_HEADERS = {
-  'User-Agent':
-    process.env.SEC_USER_AGENT ||
-    'StockPitches.com Research Engine (research@stockpitches.com)',
-  Accept: 'application/json',
-};
+const SEC_USER_AGENT =
+  process.env.SEC_USER_AGENT || 'StockPitches.com Research Engine (research@stockpitches.com)';
+const SEC_MIN_GAP_MS = 130; // EDGAR's fair access policy allows at most 10 requests a second
+let nextSecSlot = 0;
+
+/** Every EDGAR request goes through here, so that parallel workers share one rate limit. */
+export async function secFetch(url: string): Promise<Response> {
+  const now = Date.now();
+  const slot = Math.max(now, nextSecSlot);
+  nextSecSlot = slot + SEC_MIN_GAP_MS;
+  if (slot > now) await new Promise((r) => setTimeout(r, slot - now));
+  return fetch(url, {
+    headers: { 'User-Agent': SEC_USER_AGENT },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(30_000),
+  });
+}
 
 /**
  * Extra non-ticker uppercase abbreviations that appear constantly in equity write-ups.
@@ -49,10 +60,7 @@ export async function loadSecTickerUniverse(): Promise<Map<string, SecIssuer>> {
   if (cachedUniverse) return cachedUniverse;
   const map = new Map<string, SecIssuer>();
   try {
-    const res = await fetch('https://www.sec.gov/files/company_tickers.json', {
-      headers: SEC_HEADERS,
-      cache: 'no-store',
-    });
+    const res = await secFetch('https://www.sec.gov/files/company_tickers.json');
     if (!res.ok) return map;
     const raw = (await res.json()) as Record<
       string,

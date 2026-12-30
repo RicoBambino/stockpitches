@@ -45,6 +45,8 @@ export function computeOneDayChangePct(bars: DailyBar[]): number {
  * Measures return strictly from the NEXT TRADING DAY'S OPEN after `publishedAt`
  * to eliminate announcement-day pop / look-ahead bias, benchmarked against real
  * daily OHLCV bars of `IWM` (small caps) or `SPY` (mid/large caps).
+ * Returns null when there is no session after publication yet, or when the benchmark history
+ * starts after publication, because the first stored bar would then be an arbitrary entry.
  */
 export function computeNextOpenReturn(
   publishedAtIso: string,
@@ -57,16 +59,13 @@ export function computeNextOpenReturn(
   const sortedStock = [...stockBars].sort((a, b) => a.date.localeCompare(b.date));
   const sortedBench = [...benchmarkBars].sort((a, b) => a.date.localeCompare(b.date));
   const pubDate = publishedAtIso.slice(0, 10); // YYYY-MM-DD
+  if (sortedBench[0].date > pubDate) return null;
 
   // Strictly next trading day AFTER publication date (T+1 open)
-  const entryBar =
-    sortedStock.find((b) => b.date > pubDate) ??
-    sortedStock[sortedStock.length - 1];
+  const entryBar = sortedStock.find((b) => b.date > pubDate);
+  const benchEntry = entryBar && sortedBench.find((b) => b.date >= entryBar.date);
+  if (!entryBar || !benchEntry) return null;
   const latestBar = sortedStock[sortedStock.length - 1];
-
-  const benchEntry =
-    sortedBench.find((b) => b.date >= entryBar.date) ??
-    sortedBench[sortedBench.length - 1];
   const benchLatest = sortedBench[sortedBench.length - 1];
 
   const entryOpen = splitAdjustedOpen(entryBar);
@@ -77,7 +76,8 @@ export function computeNextOpenReturn(
   const rawStockRet = ((latestBar.adjClose - entryOpen) / entryOpen) * 100;
   const directionalReturn = stance === 'short' ? -rawStockRet : rawStockRet;
   const benchRet = ((benchLatest.adjClose - benchEntryOpen) / benchEntryOpen) * 100;
-  const alpha = directionalReturn - benchRet;
+  // Excess return in the direction of the call: a short wins when the stock lags the benchmark.
+  const alpha = stance === 'short' ? benchRet - rawStockRet : rawStockRet - benchRet;
 
   return {
     entryTradeDate: entryBar.date,
