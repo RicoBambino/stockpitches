@@ -1,70 +1,116 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
+import { MIN_SESSIONS_TO_SCORE } from '@/engine/calls';
+import { INSIDER_WINDOW_DAYS, MIN_COVERAGE_PCT } from '@/engine/signal-score';
+import { COST_PCT_PER_SIDE } from '@/engine/simulator';
+import { MIN_CALLS_TO_RANK } from '@/engine/track-record';
 import { SITE_URL } from '@/lib/format';
+import { TextPage } from '@/components/TextPage';
 
 export const metadata: Metadata = {
-  title: 'Return, Benchmark & Living Thesis Methodology',
+  title: 'How scoring works',
   description:
-    'How StockPitches.com verifies stock pitches, measures returns from next trading day open vs. IWM/SPY, and evaluates Living Thesis claims via SEC EDGAR XBRL.',
+    'What counts as a call, how returns are measured against the index, how SEC checks are graded, and what we leave out.',
   alternates: { canonical: `${SITE_URL}/methodology` },
 };
 
 export default function MethodologyPage() {
   return (
-    <div className="container page-shell" style={{ maxWidth: 860 }}>
-      <div className="hero-eyebrow">Transparency &amp; Auditability</div>
-      <h1 className="dossier-title" style={{ marginTop: 4 }}>
-        Methodology: Returns, Benchmarks &amp; Living Theses
-      </h1>
+    <TextPage
+      title="How scoring works"
+      intro="The rules are the same for every author, and we would rather leave a call out than guess."
+    >
+      <h2>What counts as a call</h2>
+      <p>
+        A post becomes a call when it takes a side on one stock. Link roundups, interviews, portfolio reviews and neutral
+        commentary are listed on the stock’s page but never scored. If the author says long, short, buying or selling, we
+        use their words. If a write-up makes a clear case without naming a side, we read it from the text and say so next to
+        the call.
+      </p>
+      <p>
+        Each author gets one call per stock and side. Later posts about it count as follow-ups, so nobody earns credit twice
+        for the same idea.
+      </p>
 
-      <section className="dossier-card" style={{ marginTop: 22 }}>
-        <h2>1. Pitch Verification &amp; Human Review</h2>
-        <p style={{ color: 'var(--text-secondary)' }}>
-          Every published pitch on StockPitches.com must include a verified HTTP-200 link to the
-          original public source, exact publication date, true author and publisher attribution,
-          and a brief verbatim supporting excerpt. Automated RSS discoveries enter a private{' '}
-          <code>pending_review</code> queue and are never auto-published without human review.
-          Losing pitches are never deleted.
-        </p>
-      </section>
+      <h2>Entry price and return</h2>
+      <p>
+        The clock starts at the opening price on the first trading day after the post. That is the earliest price a reader
+        could reasonably have paid. Prices are adjusted for splits and dividends. For a short, a falling stock is a gain.
+      </p>
+      <p>
+        Every return is compared with an index fund over the same days: IWM for companies worth less than $5 billion, SPY for
+        larger ones. “Versus index” is the difference in percentage points. For a short, it is how far the stock fell behind
+        the index.
+      </p>
+      <p>
+        A call is scored once it has {MIN_SESSIONS_TO_SCORE} trading days behind it. If our price history does not reach back
+        to the post, we show the call without a score.
+      </p>
 
-      <section className="dossier-card">
-        <h2>2. Next-Trading-Day Open Return &amp; Benchmark Alpha</h2>
-        <p style={{ color: 'var(--text-secondary)' }}>
-          To prevent announcement-day pop and look-ahead bias, entry price is measured strictly at
-          the <strong>split-adjusted opening price of the first trading day after publication</strong>{' '}
-          (<code>T+1 open</code>). Returns for short pitches are inverted so a declining stock
-          generates positive short return. Small caps (<code>&lt;$5B</code>) are benchmarked
-          against <strong>IWM</strong> (Russell 2000 ETF); mid and large caps (<code>≥$5B</code>)
-          are benchmarked against <strong>SPY</strong> (S&amp;P 500 ETF) over the exact same daily
-          trading window. Daily <code>1D</code> changes reflect true prior-trading-day close to
-          latest close.
-        </p>
-      </section>
+      <h2>Author records</h2>
+      <p>
+        An author is ranked after {MIN_CALLS_TO_RANK} scored calls. The rank uses the average result against the index, pulled
+        toward zero when there are few calls, and a single result counts for no more than 60 points either way. Next to each
+        hit rate we show the range the true rate probably sits in, using a 95% Wilson interval. With four or five calls that
+        range is wide, and it should be.
+      </p>
 
-      <section className="dossier-card">
-        <h2>3. Living Thesis Claims &amp; SEC EDGAR XBRL Grading</h2>
-        <p style={{ color: 'var(--text-secondary)' }}>
-          Each verified pitch is decomposed into 3–5 falsifiable claims (revenue growth, gross or
-          operating margins, share-count dilution guardrails, balance-sheet leverage, or named
-          corporate catalysts). As official SEC EDGAR 10-Q, 10-K, 8-K, and Form 4 filings are
-          published, each claim is graded objectively:
-        </p>
-        <ul className="debate-list" style={{ marginTop: 10 }}>
-          <li><strong>ON TRACK / ACHIEVED:</strong> Latest official SEC filing meets or exceeds the claim threshold.</li>
-          <li><strong>WATCH:</strong> Metric sits within a narrow tolerance band of the threshold or catalyst is pending.</li>
-          <li><strong>BROKEN:</strong> Latest filing materially contradicts the core claim, triggering a Thesis Broken alert.</li>
-          <li><strong>UNRESOLVED:</strong> Insufficient post-pitch SEC filings available yet.</li>
-        </ul>
-      </section>
+      <h2>SEC checks</h2>
+      <p>
+        We turn a pitch into a few numbers that would have to hold for it to work, such as revenue growth or operating
+        margin, and compare them with the company’s latest filings. Checks taken from the write-up are labelled that way.
+        When a pitch gives no numbers we use a standard set, and we never present those as the author’s claims.
+      </p>
+      <ul>
+        <li>
+          <strong>Checks pass:</strong> the filings meet the numbers.
+        </li>
+        <li>
+          <strong>Mixed checks:</strong> some pass, and some miss.
+        </li>
+        <li>
+          <strong>Checks fail:</strong> a number taken from the pitch fails, or at least two of the standard ones do.
+        </li>
+        <li>
+          <strong>Awaiting filings:</strong> nothing to grade yet.
+        </li>
+      </ul>
+      <p>
+        If two figures in a filing cannot both be right, we withhold them and say why on the stock’s page.
+      </p>
 
-      <section className="dossier-card">
-        <h2>4. Author Sample-Size Disclosures</h2>
-        <p style={{ color: 'var(--text-secondary)' }}>
-          Small samples produce noisy win rates. Author profiles always display exact tracked pitch
-          counts alongside mandatory confidence badges: <code>n &lt; 5</code> (Small sample — too
-          early to judge), <code>5–14</code> (Emerging sample), and <code>15+</code> (Established).
-        </p>
-      </section>
-    </div>
+      <h2>The signal</h2>
+      <p>
+        The signal runs from 0 to 100, with 50 as neutral. It measures how much separate evidence lines up behind a call: how
+        many independent authors agree (25%), their records (20%), the SEC checks (25%), insider trades in the last{' '}
+        {INSIDER_WINDOW_DAYS} days (15%) and today’s price compared with the entry (15%). For a short, a high signal supports
+        the short.
+      </p>
+      <p>
+        Missing parts are left out and pull the total toward 50. If less than {MIN_COVERAGE_PCT}% of the weight has evidence,
+        we show no number. The signal is not a forecast, and it does not reward a stock for having already gone up.
+      </p>
+
+      <h2>The simulator</h2>
+      <p>
+        It puts the same amount into each matching call and compares it with the same dollars in the S&amp;P 500 on the same
+        days. It charges {COST_PCT_PER_SIDE}% each way and leaves out taxes and the cost of borrowing shares to short. These
+        are hypothetical results. Nobody traded them.
+      </p>
+
+      <h2>What this cannot tell you</h2>
+      <p>
+        The record is short and covers the publications we follow, which is not every publication. We link to each author’s
+        original post, so read it before you act on anything here. Found a mistake? Write to{' '}
+        <a href="mailto:corrections@stockpitches.com" className="text-link">
+          corrections@stockpitches.com
+        </a>{' '}
+        and it will show up in the{' '}
+        <Link href="/corrections" className="text-link">
+          corrections log
+        </Link>
+        .
+      </p>
+    </TextPage>
   );
 }

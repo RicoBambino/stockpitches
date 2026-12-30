@@ -1,0 +1,73 @@
+.feed {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.feed li {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.feed li:last-child {
+  border-bottom: 0;
+}
+
+.compact li {
+  padding: 11px 0;
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+
+.positive {
+  background: var(--accent-emerald-soft);
+  color: var(--accent-emerald);
+}
+
+.negative {
+  background: var(--accent-crimson-soft);
+  color: var(--accent-crimson);
+}
+
+.neutral {
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+}
+
+.body {
+  padding-top: 4px;
+}
+
+.title {
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.title:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.body p {
+  margin: 3px 0 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.feed time {
+  padding-top: 5px;
+  font-size: 13px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}

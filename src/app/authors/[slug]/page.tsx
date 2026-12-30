@@ -1,190 +1,186 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ExternalLink } from 'lucide-react';
-import { getAllAuthors, getAuthorBySlug, getPitchesForAuthor } from '@/lib/repository';
-import { formatDateShort, formatSignedPct, SITE_URL, withReferralUtm } from '@/lib/format';
+import { getAllAuthors, getAuthorBySlug, getCallsForAuthor, getLiveStore, getPitchesForAuthor, getTrackRecord } from '@/lib/repository';
+import { DEFAULT_RULES, simulate } from '@/engine/simulator';
+import { toIdeaRow } from '@/lib/ideas';
+import { formatDay, SITE_URL, withReferralUtm } from '@/lib/format';
+import { MIN_CALLS_TO_RANK } from '@/engine/track-record';
+import { CopyBadge } from '@/components/CopyBadge';
+import { FollowAuthor } from '@/components/FollowAuthor';
+import { Ledger } from '@/components/Ledger';
+import { LineChart } from '@/components/LineChart';
+import { Pct } from '@/components/ui';
+import styles from './page.module.css';
+
+// Every known page is built ahead of time, so there is no loading state to stream.
+export const instant = false;
 
 export function generateStaticParams() {
   return getAllAuthors().map((a) => ({ slug: a.slug }));
 }
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}): Promise<Metadata> {
-  const { slug } = await params;
-  const author = getAuthorBySlug(slug);
-  if (!author) return { title: 'Author Not Found' };
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const author = getAuthorBySlug((await params).slug);
+  if (!author) return { title: 'Author not found' };
+  const r = getTrackRecord(author.id);
   return {
-    title: `${author.firm} (${author.name}) Stock Pitches & Track Record`,
-    description: `Browse ${author.pitchCount} verified stock pitches by ${author.name} (${author.firm}). Measured from next trading day open against IWM/SPY benchmark.`,
+    title: `${author.firm} track record`,
+    description: r.scoredCalls
+      ? `${author.firm}: ${r.scoredCalls} scored stock ${r.scoredCalls === 1 ? 'call' : 'calls'}, ${r.avgAlphaPct! > 0 ? '+' : ''}${r.avgAlphaPct} points against the index on average. Every call, including the losers.`
+      : `Stocks discussed by ${author.firm}, with links to the original posts.`,
     alternates: { canonical: `${SITE_URL}/authors/${author.slug}` },
   };
 }
 
-export default async function AuthorDetailPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
-  const { slug } = await params;
-  const author = getAuthorBySlug(slug);
+export default async function AuthorPage({ params }: { params: Promise<{ slug: string }> }) {
+  const author = getAuthorBySlug((await params).slug);
   if (!author) notFound();
-  const pitches = getPitchesForAuthor(author.id);
-  const lowSample = author.pitchCount < 10;
+
+  const record = getTrackRecord(author.id);
+  const calls = getCallsForAuthor(author.id);
+  const mentions = getPitchesForAuthor(author.id)
+    .filter((p) => p.classification?.kind === 'coverage')
+    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+  const store = getLiveStore();
+  const { summary, curve } = simulate(calls, store.dailyPrices, { ...DEFAULT_RULES, direction: 'both' });
 
   return (
     <div className="container page-shell">
       <nav className="breadcrumb" aria-label="Breadcrumb">
-        <Link href="/">Database</Link>
-        <span>/</span>
-        <Link href="/authors">Authors &amp; Funds</Link>
-        <span>/</span>
-        <strong style={{ color: 'var(--text-primary)' }}>{author.firm}</strong>
+        <Link href="/authors">Scoreboard</Link>
+        <span aria-hidden="true">/</span>
+        <span>{author.firm}</span>
       </nav>
-
-      <header className="dossier-header-card">
-        <div className="dossier-header-top">
-          <div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-              <span className="pill pill-outline">{author.authorType}</span>
-              {lowSample && (
-                <span className="pill pill-amber">
-                  Small sample (n = {author.pitchCount})
-                </span>
-              )}
-            </div>
-            <h1 className="dossier-title">{author.firm}</h1>
-            <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 8 }}>{author.name}</div>
-            <p style={{ margin: 0, color: 'var(--text-secondary)', maxWidth: 680 }}>{author.bio}</p>
-          </div>
-          {author.websiteUrl && (
-            <a
-              href={withReferralUtm(author.websiteUrl)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn btn-secondary"
-            >
-              Visit Source <ExternalLink size={14} />
-            </a>
-          )}
+      <header className={styles.top}>
+        <div>
+          <h1 className="display">{author.firm}</h1>
+          <p>{author.bio}</p>
         </div>
-
-        <div className="dossier-metrics-grid" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
-          <div className="stat-cell">
-            <div className="stat-cell-label">Hit Rate (Beat Bench)</div>
-            <div className="stat-cell-val mono">{author.hitRatePct.toFixed(1)}%</div>
-          </div>
-          <div className="stat-cell">
-            <div className="stat-cell-label">Average Return (T+1 Open)</div>
-            <div
-              className="stat-cell-val mono"
-              style={{
-                color:
-                  author.avgReturnPct >= 0 ? 'var(--accent-emerald)' : 'var(--accent-crimson)',
-              }}
-            >
-              {formatSignedPct(author.avgReturnPct)}
-            </div>
-          </div>
-          <div className="stat-cell">
-            <div className="stat-cell-label">Avg Alpha vs. Benchmark</div>
-            <div
-              className="stat-cell-val mono"
-              style={{
-                color:
-                  author.avgAlphaPct >= 0 ? 'var(--accent-emerald)' : 'var(--accent-crimson)',
-              }}
-            >
-              {formatSignedPct(author.avgAlphaPct)}
-            </div>
-          </div>
-          <div className="stat-cell">
-            <div className="stat-cell-label">Top Tracked Call</div>
-            <div className="stat-cell-val mono">
-              {author.bestCallTicker} ({formatSignedPct(author.bestCallReturnPct)})
-            </div>
-          </div>
+        <div className={styles.actions}>
+          <FollowAuthor slug={author.slug} firm={author.firm} />
+          <a href={withReferralUtm(author.websiteUrl)} target="_blank" rel="noopener" className="btn btn-secondary">
+            Read their work
+          </a>
         </div>
       </header>
 
-      <section className="dossier-card">
-        <h2>Verified Stock Pitches ({pitches.length})</h2>
-        {pitches.map((pitch) => (
-          <article key={pitch.id} className="pitch-card">
-            <div className="pitch-card-head">
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                  <Link href={`/stocks/${pitch.companyTicker.toLowerCase()}`} className="ticker-badge">
-                    {pitch.companyTicker}
-                  </Link>
-                  <span
-                    className={`pill ${
-                      pitch.stance === 'short'
-                        ? 'pill-crimson'
-                        : pitch.stance === 'watch'
-                          ? 'pill-amber'
-                          : 'pill-emerald'
-                    }`}
-                  >
-                    {pitch.stance.toUpperCase()}
-                  </span>
-                  <span style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
-                    {formatDateShort(pitch.publishedAt)}
-                  </span>
-                </div>
-                <h3 className="pitch-card-title">
-                  <Link href={`/stocks/${pitch.companyTicker.toLowerCase()}`}>{pitch.title}</Link>
-                </h3>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span
-                  className={`pill mono ${pitch.alphaPct >= 0 ? 'pill-emerald' : 'pill-crimson'}`}
-                >
-                  {formatSignedPct(pitch.alphaPct)} α
-                </span>
-                <a
-                  href={withReferralUtm(pitch.canonicalUrl)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn btn-ghost btn-sm"
-                  title="Read original pitch"
-                >
-                  <ExternalLink size={13} />
-                </a>
-              </div>
+      {record.scoredCalls > 0 && (
+        <>
+          <dl className={`figures ${styles.figures}`}>
+            <div>
+              <dt>Average versus index</dt>
+              <dd>
+                <Pct value={record.avgAlphaPct} />
+                <small>per call</small>
+              </dd>
             </div>
-            <p style={{ margin: '8px 0 0', color: 'var(--text-secondary)', fontSize: 14 }}>
-              {pitch.summary}
+            <div>
+              <dt>Beat the index</dt>
+              <dd>
+                {Math.round(record.hitRatePct!)}%
+                <small>
+                  likely {record.hitRateLowPct}% to {record.hitRateHighPct}%
+                </small>
+              </dd>
+            </div>
+            <div>
+              <dt>Scored calls</dt>
+              <dd>
+                {record.scoredCalls}
+                <small>{record.unscoredCalls ? `${record.unscoredCalls} not scored` : 'all scored'}</small>
+              </dd>
+            </div>
+            <div>
+              <dt>Best call</dt>
+              <dd>
+                {record.best!.ticker}
+                <small>
+                  <Pct value={record.best!.alphaPct} digits={0} />
+                </small>
+              </dd>
+            </div>
+            {record.scoredCalls > 1 && (
+              <div>
+                <dt>Worst call</dt>
+                <dd>
+                  {record.worst!.ticker}
+                  <small>
+                    <Pct value={record.worst!.alphaPct} digits={0} />
+                  </small>
+                </dd>
+              </div>
+            )}
+          </dl>
+          {record.scoredCalls < MIN_CALLS_TO_RANK && (
+            <p className={styles.early}>
+              {record.scoredCalls === 1 ? 'One call is' : `${record.scoredCalls} calls are`} too few to judge anyone. Treat these numbers as a start,
+              not a verdict.
             </p>
-          </article>
-        ))}
-      </section>
+          )}
+        </>
+      )}
 
-      <div
-        className="panel-light"
-        style={{
-          marginTop: 20,
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: 12,
-          fontSize: 13,
-          color: 'var(--text-secondary)',
-        }}
-      >
-        <span>
-          <strong>Are you {author.name} ({author.firm})?</strong> StockPitches.com is an independent
-          research index sending referral traffic to your publication. Claim this profile, update
-          attribution, or request removal within 24 hours.
-        </span>
-        <Link href="/terms#author-removal" className="btn btn-secondary btn-sm">
-          Claim Profile or Request Removal
-        </Link>
-      </div>
+      {summary && curve.length > 1 && (
+        <section className={`card ${styles.chart}`}>
+          <h2>
+            $1,000 in each call since {formatDay(summary.from)}: <Pct value={summary.returnPct} />, against{' '}
+            <Pct value={summary.benchmarkPct} /> for the S&amp;P 500
+          </h2>
+          <LineChart
+            label={`Return of following ${author.firm} compared with the S&P 500`}
+            dates={curve.map((c) => c.date)}
+            series={[
+              { label: `Following ${author.firm}`, color: 'var(--series-1)', values: curve.map((c) => c.strategyPct) },
+              { label: 'Same dollars in the S&P 500', color: 'var(--series-2)', values: curve.map((c) => c.benchmarkPct) },
+            ]}
+            height={280}
+          />
+        </section>
+      )}
+
+      {calls.length > 0 && (
+        <section className="section">
+          <div className="section-head">
+            <h2>Every call</h2>
+          </div>
+          <Ledger rows={calls.map(toIdeaRow)} showAuthor={false} />
+        </section>
+      )}
+
+      {mentions.length > 0 && (
+        <section className="section">
+          <div className="section-head">
+            <h2>Other posts</h2>
+            <p>Roundups, updates and commentary. These never count for or against the author.</p>
+          </div>
+          <ul className={styles.mentions}>
+            {mentions.slice(0, 12).map((p) => (
+              <li key={p.id}>
+                <Link href={`/stocks/${p.companyTicker.toLowerCase()}`} className="ticker-badge">
+                  {p.companyTicker}
+                </Link>
+                <a href={withReferralUtm(p.canonicalUrl)} target="_blank" rel="noopener">
+                  {p.title}
+                </a>
+                <span className="muted small">{formatDay(p.publishedAt)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className={`section ${styles.owner}`}>
+        <h2 className="display">Is this your work?</h2>
+        <p>
+          You can correct a call, add context, or ask us to remove your posts. Email{' '}
+          <a href="mailto:editorial@stockpitches.com" className="text-link">
+            editorial@stockpitches.com
+          </a>{' '}
+          from your publication’s address. A paid plan never changes a score.
+        </p>
+        {record.scoredCalls > 0 && <CopyBadge slug={author.slug} firm={author.firm} siteUrl={SITE_URL} />}
+      </section>
     </div>
   );
 }

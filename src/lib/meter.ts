@@ -1,7 +1,8 @@
 import crypto from 'node:crypto';
+import { FREE_LIMITS } from '@/lib/plans';
 
 export const METER_COOKIE_NAME = 'sp_dossier_meter';
-export const FREE_METER_LIMIT = 2;
+export const FREE_METER_LIMIT = FREE_LIMITS.dossiers;
 
 /**
  * Permanent full-access showcase dossiers so first-time visitors and search engines

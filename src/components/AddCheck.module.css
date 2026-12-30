@@ -1,0 +1,46 @@
+.lead {
+  margin: 6px 0 14px;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.form label:first-child,
+.form button {
+  grid-column: 1 / -1;
+}
+
+.form button {
+  min-height: 40px;
+}
+
+.mine {
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.mine li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.remove {
+  align-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 13px;
+  color: var(--text-muted);
+  text-decoration: underline;
+  cursor: pointer;
+}

@@ -1,123 +1,140 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Crown, LogIn, LogOut, Sparkles } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { usePro } from '@/context/ProContext';
-import type { Company } from '@/lib/types';
 import { formatSignedPct } from '@/lib/format';
+import { TRIAL_DAYS } from '@/lib/plans';
+import styles from './SiteHeader.module.css';
 
-const NAV_ITEMS = [
-  { href: '/', label: 'Database' },
-  { href: '/best-stocks', label: 'Living Theses' },
-  { href: '/authors', label: 'Authors' },
-  { href: '/watchlist', label: 'Portfolio Radar' },
-  { href: '/methodology', label: 'Methodology' },
+const PRIMARY = [
+  { href: '/', label: 'Ideas' },
+  { href: '/setups', label: 'Setups' },
+  { href: '/authors', label: 'Scoreboard' },
+  { href: '/simulator', label: 'Simulator' },
+  { href: '/signals', label: 'Signals' },
+  { href: '/portfolio', label: 'Portfolio' },
   { href: '/pricing', label: 'Pricing' },
 ];
 
-export function SiteHeader({ topMovers }: { topMovers: Company[] }) {
+const MORE = [
+  { href: '/shorts', label: 'Short reports' },
+  { href: '/insiders', label: 'Insider buying' },
+  { href: '/brief', label: 'Weekly brief' },
+  { href: '/methodology', label: 'How scoring works' },
+];
+
+export interface RibbonItem {
+  id: string;
+  slug: string;
+  ticker: string;
+  direction: 'long' | 'short';
+  alphaPct: number;
+}
+
+export function SiteHeader({ ribbon }: { ribbon: RibbonItem[] }) {
   const pathname = usePathname();
-  const { isPro, authenticated, entitlement, signOut, watchlist } = usePro();
+  const { isPro, authenticated, entitlement, signOut, setViewAsPro, portfolio } = usePro();
+  // Remembering where the menu was opened closes it on navigation without an effect.
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const open = openOn === pathname;
+
+  const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href));
+  const link = (item: { href: string; label: string }) => (
+    <Link
+      key={item.href}
+      href={item.href}
+      aria-current={isActive(item.href) ? 'page' : undefined}
+      className={styles.link}
+      onClick={() => setOpenOn(null)}
+    >
+      {item.label}
+      {item.href === '/portfolio' && portfolio.positions.length > 0 && (
+        <span className={styles.count}>{portfolio.positions.length}</span>
+      )}
+    </Link>
+  );
 
   return (
     <>
-      <div className="ticker-ribbon">
-        <div className="container ticker-ribbon-inner">
-          <span className="ticker-ribbon-label">Verified US/CA Small &amp; Mid-Cap Pitches</span>
-          {topMovers.slice(0, 7).map((co) => (
-            <Link key={co.id} href={`/stocks/${co.slug}`} className="ticker-chip">
-              <span className="ticker-chip-sym mono">{co.ticker}</span>
-              <span className="ticker-chip-score mono">${co.currentPrice.toFixed(2)}</span>
-              <span
-                className={`mono ${
-                  co.avgAlphaPct >= 0 ? 'ticker-chip-pos' : 'ticker-chip-neg'
-                }`}
-              >
-                {formatSignedPct(co.avgAlphaPct)} vs {co.benchmarkTicker}
-              </span>
+      <a href="#main" className="skip-link">
+        Skip to content
+      </a>
+      {entitlement.canPreview && (
+        <div className={styles.preview}>
+          <span>{entitlement.viewingAsPro ? 'You are seeing the site as a subscriber.' : 'You are seeing the site as a free visitor.'}</span>
+          <button type="button" onClick={() => setViewAsPro(!entitlement.viewingAsPro)}>
+            {entitlement.viewingAsPro ? 'View as a free visitor' : 'View as a subscriber'}
+          </button>
+        </div>
+      )}
+      <div className={styles.ribbon}>
+        <div className={`container ${styles.ribbonInner}`}>
+          <span className={styles.ribbonLabel}>Latest scored calls, versus the index</span>
+          {ribbon.map((item) => (
+            <Link key={item.id} href={`/stocks/${item.slug}`} className={styles.chip}>
+              <strong>{item.ticker}</strong>
+              <span>{item.direction}</span>
+              <span className={item.alphaPct >= 0 ? styles.chipUp : styles.chipDown}>{formatSignedPct(item.alphaPct)}</span>
             </Link>
           ))}
         </div>
       </div>
 
-      <header className="site-header">
-        <div className="container header-inner">
-          <Link href="/" className="brand-mark" aria-label="StockPitches.com home">
+      <header className={styles.header}>
+        <div className={`container ${styles.inner}`}>
+          <Link href="/" className="brand-mark" aria-label="StockPitches home">
             <span className="brand-monogram">S</span>
-            <span className="brand-name">
-              StockPitches<span className="brand-tld">.com</span>
-            </span>
+            <span className="brand-name">StockPitches</span>
           </Link>
 
-          <nav className="nav-links" aria-label="Primary navigation">
-            {NAV_ITEMS.map((item) => {
-              const active =
-                item.href === '/'
-                  ? pathname === '/'
-                  : pathname.startsWith(item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`nav-link ${active ? 'nav-link-active' : ''}`}
-                >
-                  {item.label}
-                  {item.href === '/watchlist' && watchlist.length > 0 && (
-                    <span
-                      className="mono"
-                      style={{
-                        marginLeft: 5,
-                        fontSize: 11,
-                        padding: '1px 5px',
-                        borderRadius: 999,
-                        background: 'var(--bg-subtle)',
-                      }}
-                    >
-                      {watchlist.length}
-                    </span>
-                  )}
-                </Link>
-              );
-            })}
+          <nav className={styles.nav} aria-label="Main">
+            {PRIMARY.map(link)}
           </nav>
 
-          <div className="header-actions">
+          <div className={styles.actions}>
             {authenticated ? (
-              <>
-                <span className="hide-mobile" style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
-                  {entitlement.email}
-                </span>
-                <button
-                  type="button"
-                  onClick={signOut}
-                  className="btn btn-ghost btn-sm"
-                  aria-label="Sign out"
-                >
-                  <LogOut size={14} />
-                  <span className="hide-mobile">Sign out</span>
-                </button>
-              </>
+              <Link href="/account" className="btn btn-ghost btn-sm">
+                Account
+              </Link>
             ) : (
-              <Link href="/login" className="btn btn-ghost btn-sm">
-                <LogIn size={14} />
+              <Link href="/login" className={`btn btn-ghost btn-sm ${styles.signIn}`}>
                 Sign in
               </Link>
             )}
-
-            {isPro ? (
+            {!isPro && (
               <Link href="/pricing" className="btn btn-emerald btn-sm">
-                <Crown size={14} />
-                Pro
-              </Link>
-            ) : (
-              <Link href="/pricing" className="btn btn-primary btn-sm">
-                <Sparkles size={14} />
-                Reader Pass — $7/mo
+                <span>
+                  Try Pro free<span className="hide-mobile"> for {TRIAL_DAYS} days</span>
+                </span>
               </Link>
             )}
+            <button
+              type="button"
+              className={styles.menuButton}
+              aria-expanded={open}
+              aria-controls="site-menu"
+              aria-label={open ? 'Close menu' : 'Open menu'}
+              onClick={() => setOpenOn(open ? null : pathname)}
+            >
+              {open ? <X size={20} /> : <Menu size={20} />}
+            </button>
           </div>
         </div>
+        {open && (
+          <nav id="site-menu" className={`container ${styles.menu}`} aria-label="Menu">
+            {[...PRIMARY, ...MORE].map(link)}
+            {authenticated ? (
+              <button type="button" className={styles.link} onClick={signOut}>
+                Sign out
+              </button>
+            ) : (
+              link({ href: '/login', label: 'Sign in' })
+            )}
+          </nav>
+        )}
       </header>
     </>
   );

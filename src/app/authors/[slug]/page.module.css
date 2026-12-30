@@ -1,0 +1,94 @@
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px 40px;
+  margin-bottom: 28px;
+}
+
+.top h1 {
+  font-size: clamp(34px, 5vw, 50px);
+  line-height: 1.08;
+}
+
+.top p {
+  max-width: 640px;
+  margin: 10px 0 0;
+  color: var(--text-secondary);
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+.figures {
+  padding: 22px 0;
+  border-top: 1px solid var(--border-strong);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.early {
+  max-width: 680px;
+  margin: 14px 0 0;
+  color: var(--text-secondary);
+}
+
+.chart {
+  margin-top: 26px;
+}
+
+.chart h2 {
+  margin-bottom: 14px;
+}
+
+.mentions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mentions li {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: baseline;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.mentions li > :first-child {
+  justify-self: start;
+}
+
+.mentions li a:nth-child(2):hover {
+  text-decoration: underline;
+}
+
+.owner {
+  max-width: 720px;
+}
+
+.owner h2 {
+  font-size: 26px;
+}
+
+.owner p {
+  color: var(--text-secondary);
+}
+
+@media (max-width: 720px) {
+  .top {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .mentions li {
+    grid-template-columns: 66px minmax(0, 1fr);
+  }
+
+  .mentions li > :last-child {
+    grid-column: 2;
+  }
+}

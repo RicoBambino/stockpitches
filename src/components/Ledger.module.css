@@ -1,0 +1,139 @@
+.ledger {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.head,
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 78px 98px 132px 138px 116px;
+  align-items: center;
+  gap: 16px;
+  padding: 0 20px;
+}
+
+.head {
+  min-height: 40px;
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border-hairline);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.row {
+  min-height: 66px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.row:hover {
+  background: var(--bg-elevated);
+}
+
+.idea {
+  min-width: 0;
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 700;
+}
+
+.name > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name:hover > span:last-child {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.meta {
+  display: block;
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.meta a:hover {
+  color: var(--text-primary);
+  text-decoration: underline;
+}
+
+.num {
+  text-align: right;
+  font-weight: 600;
+}
+
+.head .num {
+  font-weight: 600;
+}
+
+.bench {
+  display: inline-block;
+  min-width: 46px;
+  margin-left: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  text-align: left;
+}
+
+@media (max-width: 1020px) {
+  .head,
+  .row {
+    grid-template-columns: minmax(0, 1fr) 74px 124px 130px;
+  }
+
+  .ret,
+  .signal,
+  .head > :nth-child(3),
+  .head > :nth-child(6) {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .head {
+    display: none;
+  }
+
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 3px 14px;
+    padding: 13px 16px;
+  }
+
+  .idea {
+    grid-row: 1 / 3;
+  }
+
+  .side {
+    order: 2;
+    text-align: right;
+  }
+
+  .alpha {
+    order: 1;
+  }
+
+  .bench {
+    min-width: 0;
+  }
+
+  .checks {
+    display: none;
+  }
+}

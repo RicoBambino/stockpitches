@@ -1,9 +1,14 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  async redirects() {
+    return [
+      { source: '/best-stocks', destination: '/setups', permanent: true },
+      { source: '/watchlist', destination: '/portfolio', permanent: true },
+    ];
+  },
 };
 
 export default nextConfig;

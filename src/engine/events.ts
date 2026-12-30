@@ -32,6 +32,9 @@ const MIN_INSIDER_USD = 25_000;
 const usd = (v: number) =>
   v >= 1_000_000 ? `$${(v / 1_000_000).toFixed(1)}M` : `$${Math.round(v / 1_000).toLocaleString('en-US')}K`;
 
+const buyerName = (role: string) =>
+  !role ? 'An insider' : /10%/.test(role) ? 'A 10% owner' : /^director$/i.test(role) ? 'A director' : role;
+
 /** Everything that changed, dated by when it happened rather than when we noticed. */
 export function buildEvents(
   calls: Call[],
@@ -132,7 +135,7 @@ export function buildEvents(
         title:
           people.length > 1
             ? `${people.length} insiders bought ${usd(total)} of ${co.name}`
-            : `${newest.insiderRole || 'An insider'} bought ${usd(total)} of ${co.name}`,
+            : `${buyerName(newest.insiderRole)} bought ${usd(total)} of ${co.name}`,
         detail: `${people.slice(0, 3).join(', ')} on the open market, reported on SEC Form 4.`,
         tone: 'positive',
         sourceUrl: newest.filingUrl,

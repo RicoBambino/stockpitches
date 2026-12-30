@@ -1,29 +1,124 @@
 import type { Metadata } from 'next';
-import { PricingCards } from '@/components/PricingCards';
+import Link from 'next/link';
 import { SITE_URL } from '@/lib/format';
+import { FREE_LIMITS, FOUNDING_SEATS, PRICES_USD, PRO_LIMITS, REFUND_DAYS, TRIAL_DAYS } from '@/lib/plans';
+import { getCalls, getEvents, getSetups } from '@/lib/repository';
+import { PricingCards } from '@/components/PricingCards';
+import styles from './page.module.css';
 
 export const metadata: Metadata = {
-  title: 'Pricing — Free Metered Dossiers & $7/mo Reader Pass',
-  description:
-    'Read 2 complete Decision Dossiers free every month plus showcase deep dives, or unlock unlimited SEC XBRL Living Thesis dossiers and Form 4 insider tracking for $7/mo ($59/yr; Founding Pass $39/yr).',
+  title: 'Pricing',
+  description: `Free to read. Pro is $${PRICES_USD.pro.month} a month or $${PRICES_USD.pro.year} a year, with a ${TRIAL_DAYS}-day trial that needs no card.`,
   alternates: { canonical: `${SITE_URL}/pricing` },
 };
 
+const COMPARE: [string, string, string][] = [
+  ['Every call, with its result against the index', 'Yes', 'Yes'],
+  ['Author scoreboard and track records', 'Yes', 'Yes'],
+  ['Short reports and insider buying', 'Yes', 'Yes'],
+  ['Full dossiers: filings behind each check, signal parts, insider trades', `${FREE_LIMITS.dossiers} a month`, 'All of them'],
+  ['Setups', 'Top result of each', 'Full lists'],
+  ['Failed checks, insider buying and big moves', `${FREE_LIMITS.signalDelayDays} days late`, 'As soon as we have them'],
+  ['Strategy simulator', 'Four ready-made tests', 'Any rules you like'],
+  ['Portfolio', `${FREE_LIMITS.positions} stocks`, `${PRO_LIMITS.positions} stocks`],
+  ['Your own checks', `${FREE_LIMITS.theses}`, `${PRO_LIMITS.theses}`],
+  ['Email alerts for your stocks and authors', 'No', 'Yes'],
+  ['Weekly brief', 'Yes', 'Yes, with your stocks first'],
+  ['Spreadsheet export and API', 'No', 'Yes'],
+];
+
+const QUESTIONS: [string, React.ReactNode][] = [
+  [
+    'Will this tell me what to buy?',
+    'No. It shows what others have publicly recommended, how those calls turned out, and what the filings say. The decision stays with you.',
+  ],
+  [
+    'How long is the track record?',
+    'Short. Most calls are less than a year old, and few authors have more than five. We show how uncertain that makes each number, and we would rather you knew before you paid.',
+  ],
+  [
+    'What happens when the trial ends?',
+    'If you never added a card, it simply stops and you are back on the free plan. If you did, Stripe emails you before the first charge.',
+  ],
+  [
+    'How do I cancel?',
+    `Open your account and choose Manage billing. It takes two clicks and nobody will try to talk you out of it. If you change your mind within ${REFUND_DAYS} days of a payment, write to us and we refund it in full.`,
+  ],
+  [
+    'Where do the numbers come from?',
+    <>
+      Prices are end of day. Company figures come from SEC filings, and we link the filing.{' '}
+      <Link href="/methodology" className="text-link">
+        Read how scoring works
+      </Link>{' '}
+      or see{' '}
+      <Link href="/corrections" className="text-link">
+        what we have corrected
+      </Link>
+      .
+    </>,
+  ],
+  ['Can an author pay for a better score?', 'No. Authors cannot pay to be listed, ranked, or removed from a losing call.'],
+];
+
 export default function PricingPage() {
+  const waiting = getSetups().reduce((n, s) => n + Math.max(0, s.rows.length - FREE_LIMITS.setupRows), 0);
   return (
     <div className="container page-shell">
-      <div style={{ textAlign: 'center', maxWidth: 680, margin: '0 auto 30px' }}>
-        <div className="hero-eyebrow">Impulse-Friendly Research Pricing</div>
-        <h1 className="dossier-title" style={{ marginTop: 6 }}>
-          Know if a stock pitch&apos;s thesis is still true — for $7/mo.
-        </h1>
-        <p style={{ color: 'var(--text-secondary)', fontSize: 16, margin: '10px 0 0' }}>
-          Read our full showcase dossiers and 2 free metered picks every month. Upgrade to the
-          Reader Pass for unlimited SEC XBRL claim tracking, Form 4 insider buys/sells, and alerts.
+      <header className={`page-head ${styles.head}`}>
+        <h1>Know when the story changes on a stock you own.</h1>
+        <p>
+          Reading is free. Pro watches for you: {getCalls().length} calls, {getEvents().length} signals and {waiting} more
+          setups on the board today.
         </p>
-      </div>
-
+      </header>
       <PricingCards />
+      <p className={`muted small ${styles.founding}`}>
+        The founding price is for the first {FOUNDING_SEATS} members and stays the same for as long as you keep the
+        subscription.
+      </p>
+
+      <section className="section">
+        <div className="section-head">
+          <h2>What you get</h2>
+        </div>
+        <div className="table-card">
+          <table className={`data-table ${styles.compare}`}>
+            <thead>
+              <tr>
+                <th>
+                  <span className="visually-hidden">Feature</span>
+                </th>
+                <th>Free</th>
+                <th>Pro</th>
+              </tr>
+            </thead>
+            <tbody>
+              {COMPARE.map(([feature, free, pro]) => (
+                <tr key={feature}>
+                  <th scope="row">{feature}</th>
+                  <td className="muted">{free}</td>
+                  <td>{pro}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="section-head">
+          <h2>Before you decide</h2>
+        </div>
+        <dl className={styles.questions}>
+          {QUESTIONS.map(([q, a]) => (
+            <div key={q}>
+              <dt>{q}</dt>
+              <dd>{a}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
     </div>
   );
 }

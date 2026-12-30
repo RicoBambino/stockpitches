@@ -1,159 +1,168 @@
-import React, { Suspense } from 'react';
+import { Suspense } from 'react';
 import Link from 'next/link';
-import { ArrowRight, CheckCircle2, FileCheck2 } from 'lucide-react';
-import {
-  getAllAuthors,
-  getAllCompanies,
-  getAllPitches,
-  getPlatformStats,
-  getTaxonomyFacets,
-} from '@/lib/repository';
-import { formatCurrency, formatSignedPct } from '@/lib/format';
-import { Sparkline } from '@/components/Sparkline';
-import { DatabaseExplorer } from '@/components/DatabaseExplorer';
+import { getAllAuthors, getCalls, getEvents, getLiveStore, getSetups, getTaxonomyFacets, getTrackRecord } from '@/lib/repository';
+import { getEveryCallStudy, getIdeaRows } from '@/lib/ideas';
+import { formatDay } from '@/lib/format';
+import { freeCutoff, visibleEvents } from '@/lib/signals';
+import { MIN_CALLS_TO_RANK } from '@/engine/track-record';
+import { EventFeed } from '@/components/EventFeed';
+import { IdeaExplorer } from '@/components/IdeaExplorer';
+import { Ledger } from '@/components/Ledger';
+import { LineChart } from '@/components/LineChart';
+import { NewsletterBox } from '@/components/NewsletterBox';
+import { SetupLine } from '@/components/SetupCard';
+import { HitRate, Pct } from '@/components/ui';
+import styles from './page.module.css';
 
 export default function HomePage() {
-  const companies = getAllCompanies({ sort: 'conviction' });
-  const pitches = getAllPitches();
-  const authors = getAllAuthors();
-  const facets = getTaxonomyFacets();
-  const stats = getPlatformStats();
-  const top4 = companies.slice(0, 4);
+  const store = getLiveStore();
+  const { summary, curve } = getEveryCallStudy();
+  const calls = getCalls();
+  const rows = getIdeaRows();
+  const setups = getSetups().filter((s) => s.rows.length);
+  const ranked = getAllAuthors()
+    .map((a) => ({ author: a, record: getTrackRecord(a.id) }))
+    .filter(({ record }) => record.scoredCalls >= MIN_CALLS_TO_RANK)
+    .sort((a, b) => b.record.skillScore! - a.record.skillScore!);
+  const spread = ranked.length > 5 ? [...ranked.slice(0, 3), ...ranked.slice(-2)] : ranked;
+  const sources = new Set(calls.map((c) => c.authorId)).size;
 
   return (
     <>
-      <section className="hero-section">
-        <div className="container hero-grid">
-          <div>
-            <div className="hero-eyebrow">US &amp; Canadian Small/Mid-Cap Living Theses</div>
-            <h1 className="hero-title">
-              Is this stock pitch&apos;s thesis still true today?
-            </h1>
-            <p className="hero-subtitle">
-              StockPitches.com turns verified public stock pitches into testable claims—measured
-              strictly from the next trading day&apos;s open against IWM/SPY and audited against
-              official SEC EDGAR XBRL filings so you know which theses hold up and which broke.
-            </p>
-            <div className="hero-cta-row">
-              <Link href="/best-stocks" className="btn btn-primary">
-                <CheckCircle2 size={15} />
-                Explore Living Theses
-              </Link>
-              <Link href="/methodology" className="btn btn-secondary">
-                <FileCheck2 size={15} />
-                Audit Our Methodology
-              </Link>
-            </div>
-          </div>
-
-          <div className="kpi-strip">
-            <div className="kpi-card">
-              <div className="kpi-label">Verified Pitches</div>
-              <div className="kpi-value mono">{stats.totalPitches}</div>
-              <div className="kpi-sub">100% live HTTP-200 verified sources</div>
-            </div>
-            <div className="kpi-card">
-              <div className="kpi-label">Tracked Claims</div>
-              <div className="kpi-value mono">{stats.totalClaims}</div>
-              <div className="kpi-sub">Audited via official SEC EDGAR XBRL</div>
-            </div>
-            <div className="kpi-card">
-              <div className="kpi-label">Claims On Track</div>
-              <div className="kpi-value mono" style={{ color: 'var(--accent-emerald)' }}>
-                {stats.intactClaims}
-              </div>
-              <div className="kpi-sub">Confirmed by latest 10-Q / 10-K</div>
-            </div>
-            <div className="kpi-card">
-              <div className="kpi-label">Claims Broken</div>
-              <div className="kpi-value mono" style={{ color: 'var(--accent-crimson)' }}>
-                {stats.brokenClaims}
-              </div>
-              <div className="kpi-sub">Flagged transparently when filings miss</div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="featured-strip-section">
-        <div className="container">
-          <div className="section-header-row">
-            <h2 className="section-title">Featured Verified Small &amp; Mid-Cap Pitches</h2>
-            <Link href="/best-stocks" className="section-link">
-              Full Living Theses Tracker <ArrowRight size={14} />
+      <section className={`container ${styles.hero}`}>
+        <div className={styles.pitch}>
+          <h1 className="display">Every stock pitch, scored.</h1>
+          <p>
+            Newsletters tell you what to buy. Few come back to say how it went. We time-stamp each public pitch, measure it
+            against the index from the next market open, and check it against the SEC filings that follow.
+          </p>
+          <div className={styles.actions}>
+            <Link href="#ideas" className="btn btn-primary">
+              See the ideas
+            </Link>
+            <Link href="/portfolio" className="btn btn-secondary">
+              Check the stocks I own
             </Link>
           </div>
+          <dl className="figures">
+            <div>
+              <dt>Calls tracked</dt>
+              <dd>{calls.length}</dd>
+            </div>
+            <div>
+              <dt>Authors</dt>
+              <dd>{sources}</dd>
+            </div>
+            <div>
+              <dt>Updated</dt>
+              <dd>{formatDay(store.lastUpdatedAt).replace(/, \d{4}$/, '')}</dd>
+            </div>
+          </dl>
+        </div>
+        {summary && (
+          <div className={`card ${styles.study}`}>
+            <h2>
+              $1,000 in every long call would be{' '}
+              <span className={summary.beatPct >= 0 ? 'up' : 'down'}>
+                {Math.abs(summary.beatPct)} points {summary.beatPct >= 0 ? 'ahead of' : 'behind'}
+              </span>{' '}
+              the S&amp;P 500
+            </h2>
+            <LineChart
+              label="Total return of every long call compared with the same money in the S&P 500"
+              dates={curve.map((c) => c.date)}
+              series={[
+                { label: `All ${summary.count} long calls`, color: 'var(--series-1)', values: curve.map((c) => c.strategyPct) },
+                { label: 'Same dollars in the S&P 500', color: 'var(--series-2)', values: curve.map((c) => c.benchmarkPct) },
+              ]}
+              height={250}
+            />
+            <p className="small muted">
+              Bought at the open after each pitch and still held, after 0.1% trading costs. Following everyone is not the
+              edge. <Link href="/simulator" className="text-link">Test your own rules</Link>
+            </p>
+          </div>
+        )}
+      </section>
 
-          <div className="featured-grid">
-            {top4.map((co, index) => (
-              <Link key={co.id} href={`/stocks/${co.slug}`} className="featured-card">
-                <div className="featured-card-top">
-                  <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-                      <span
-                        className="mono"
-                        style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)' }}
-                      >
-                        #{index + 1}
-                      </span>
-                      <span className="ticker-badge">{co.ticker}</span>
-                    </div>
-                    <div className="featured-card-name">{co.name}</div>
-                    <div className="featured-card-meta">
-                      {co.exchange} · {co.sector}
-                    </div>
-                  </div>
-                  <span className="pill pill-outline mono">vs {co.benchmarkTicker}</span>
+      <div className="container">
+        <section className={`section ${styles.split}`}>
+          <div>
+            <div className="section-head">
+              <h2>What just changed</h2>
+              <Link href="/signals" className="text-link">
+                All signals
+              </Link>
+            </div>
+            <EventFeed events={visibleEvents(getEvents(), false, freeCutoff(store.lastUpdatedAt)).slice(0, 7)} compact />
+          </div>
+          <div>
+            <div className="section-head">
+              <h2>Setups worth a look</h2>
+              <Link href="/setups" className="text-link">
+                All setups
+              </Link>
+            </div>
+            <div className={styles.setups}>
+              {setups.slice(0, 3).map((s) => (
+                <div key={s.id}>
+                  <p className={styles.question}>
+                    <Link href={`/setups#${s.id}`}>{s.question}</Link>
+                    <span className="mono muted small"> {s.rows.length}</span>
+                  </p>
+                  <ul>
+                    <SetupLine row={s.rows[0]} />
+                  </ul>
                 </div>
+              ))}
+            </div>
+          </div>
+        </section>
 
-                <div className="featured-card-bottom">
-                  <div>
-                    <div className="mono" style={{ fontSize: 14, fontWeight: 700 }}>
-                      {formatCurrency(co.currentPrice, co.currency)}
-                    </div>
-                    <div
-                      className="mono"
-                      style={{
-                        fontSize: 12,
-                        fontWeight: 600,
-                        color:
-                          co.avgAlphaPct >= 0
-                            ? 'var(--accent-emerald)'
-                            : 'var(--accent-crimson)',
-                      }}
-                    >
-                      {formatSignedPct(co.avgAlphaPct)} α · {co.pitchCount}{' '}
-                      {co.pitchCount === 1 ? 'pitch' : 'pitches'}
-                    </div>
-                  </div>
-                  <Sparkline
-                    data={co.sparkline}
-                    positive={co.avgAlphaPct >= 0}
-                    width={78}
-                    height={26}
-                  />
-                </div>
+        <section className="section">
+          <div className="section-head">
+            <h2>Who has been right?</h2>
+            <Link href="/authors" className="text-link">
+              Full scoreboard
+            </Link>
+            <p>
+              Ranked by results against the index, pulled toward zero when there are only a few calls. The band shows how
+              uncertain each hit rate still is.
+            </p>
+          </div>
+          <div className={styles.scores}>
+            {spread.map(({ author, record }) => (
+              <Link key={author.id} href={`/authors/${author.slug}`} className={styles.score}>
+                <strong>{author.firm}</strong>
+                <span className="muted small">{record.scoredCalls} scored calls</span>
+                <span className={styles.scoreHit}>
+                  <HitRate record={record} />
+                </span>
+                <span className={styles.scoreAlpha}>
+                  <Pct value={record.avgAlphaPct} /> <span className="muted small">per call</span>
+                </span>
               </Link>
             ))}
           </div>
-        </div>
-      </section>
+        </section>
 
-      <Suspense
-        fallback={
-          <div className="container" style={{ padding: '40px 24px' }}>
-            Loading verified stock pitches…
+        <section className="section" id="ideas" style={{ scrollMarginTop: 70 }}>
+          <div className="section-head">
+            <h2>All ideas</h2>
+            <p>
+              One line per author and stock. Follow-up posts count as updates, so nobody earns credit twice for the same
+              idea.
+            </p>
           </div>
-        }
-      >
-        <DatabaseExplorer
-          companies={companies}
-          pitches={pitches}
-          authors={authors}
-          countries={facets.countries}
-          sectors={facets.sectors}
-        />
-      </Suspense>
+          <Suspense fallback={<Ledger rows={rows.filter((r) => r.direction).slice(0, 15)} />}>
+            <IdeaExplorer rows={rows} sectors={getTaxonomyFacets().sectors} />
+          </Suspense>
+        </section>
+
+        <div className="section">
+          <NewsletterBox />
+        </div>
+      </div>
     </>
   );
 }

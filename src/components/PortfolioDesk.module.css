@@ -1,0 +1,138 @@
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 36px;
+}
+
+.add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 10px;
+}
+
+.add label {
+  grid-column: 1 / -1;
+}
+
+.add textarea {
+  height: auto;
+  min-height: 62px;
+  padding: 10px 12px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.add button {
+  align-self: stretch;
+  min-width: 88px;
+}
+
+.stocks,
+.facts,
+.theses {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stocks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
+  gap: 14px;
+}
+
+.stocks header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.name {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+a.name:hover,
+.facts a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin-right: -8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.icon:hover {
+  background: var(--bg-subtle);
+  color: var(--accent-crimson);
+}
+
+.money {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.1fr 1.3fr;
+  gap: 12px;
+  margin: 14px 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.money strong {
+  display: block;
+  padding-top: 9px;
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.number {
+  height: 36px;
+  margin-top: 3px;
+  padding: 0 9px;
+}
+
+.facts {
+  border-top: 1px solid var(--border-hairline);
+  font-size: 14px;
+}
+
+.facts li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 8px 0 0;
+}
+
+.theses li {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.follows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+
+@media (max-width: 720px) {
+  .money {
+    grid-template-columns: 1fr 1fr;
+  }
+}

@@ -4,7 +4,7 @@ import './globals.css';
 import { ProProvider } from '@/context/ProContext';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
-import { getAllCompanies } from '@/lib/repository';
+import { getCalls } from '@/lib/repository';
 import { SITE_NAME, SITE_URL } from '@/lib/format';
 
 const instrumentSerif = Instrument_Serif({
@@ -26,49 +26,41 @@ const jetbrainsMono = JetBrains_Mono({
   display: 'swap',
 });
 
+const DESCRIPTION =
+  'We track public stock pitches from independent authors, measure each one against the index from the next market open, and check the numbers in later SEC filings.';
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: 'StockPitches.com — Global Stock Pitches Database & Autonomous Conviction Rankings',
-    template: '%s | StockPitches.com',
+    default: 'StockPitches: every stock pitch, scored',
+    template: '%s | StockPitches',
   },
-  description:
-    'Search curated fund manager stock pitches, track performance and alpha since pitch date vs. the S&P 500, and discover the highest-conviction stocks ranked by our autonomous research engine.',
-  keywords: [
-    'stock pitches',
-    'stock pitch database',
-    'hedge fund stock pitches',
-    'investment thesis database',
-    'best stocks research',
-    'value investing write-ups',
-    'fund manager letters',
-  ],
+  description: DESCRIPTION,
   openGraph: {
     type: 'website',
     siteName: SITE_NAME,
     url: SITE_URL,
-    title: 'StockPitches.com — Global Stock Pitches Database & Conviction Engine',
-    description:
-      'Every top fund manager stock pitch, verified against SEC filings and live S&P 500 alpha.',
+    title: 'Every stock pitch, scored',
+    description: DESCRIPTION,
   },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'StockPitches.com — Autonomous Stock Pitch Intelligence',
-    description:
-      'Search global stock pitches, track author alpha, and rank the highest-conviction equities automatically.',
-  },
+  twitter: { card: 'summary_large_image', title: 'Every stock pitch, scored', description: DESCRIPTION },
   robots: {
     index: process.env.NEXT_PUBLIC_ALLOW_INDEXING === 'true',
     follow: process.env.NEXT_PUBLIC_ALLOW_INDEXING === 'true',
   },
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
-  const topMovers = getAllCompanies({ sort: 'conviction' }).slice(0, 8);
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const ribbon = getCalls()
+    .filter((c) => c.status === 'scored')
+    .slice(0, 12)
+    .map((c) => ({
+      id: c.id,
+      slug: c.companySlug,
+      ticker: c.ticker,
+      direction: c.direction,
+      alphaPct: c.alphaPct!,
+    }));
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -83,18 +75,12 @@ export default function RootLayout({
   };
 
   return (
-    <html
-      lang="en"
-      className={`${instrumentSerif.variable} ${plusJakarta.variable} ${jetbrainsMono.variable}`}
-    >
+    <html lang="en" className={`${instrumentSerif.variable} ${plusJakarta.variable} ${jetbrainsMono.variable}`}>
       <body>
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-        />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
         <ProProvider>
-          <SiteHeader topMovers={topMovers} />
-          <main>{children}</main>
+          <SiteHeader ribbon={ribbon} />
+          <main id="main">{children}</main>
           <SiteFooter />
         </ProProvider>
       </body>
