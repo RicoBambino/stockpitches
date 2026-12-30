@@ -308,7 +308,8 @@ export function readFundamentals(file: CompanyFacts, asOf: string): XbrlFundamen
     'PaymentsToAcquirePropertyPlantAndEquipment',
     'PaymentsToAcquireProductiveAssets',
     'PaymentsToAcquireOtherPropertyPlantAndEquipment',
-    'PaymentsForCapitalImprovements'
+    'PaymentsForCapitalImprovements',
+    'PaymentsToAcquireOtherProductiveAssets'
   );
 
   const single = (rows: Period[]) => twelveMonthsTogether(cutoff, rows)?.[0] ?? null;

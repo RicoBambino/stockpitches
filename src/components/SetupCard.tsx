@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { SetupRow } from '@/engine/setups';
 import { Pct, Side, SignalMeter } from '@/components/ui';
+import { formatDay } from '@/lib/format';
 import styles from './SetupCard.module.css';
 
 export function SetupLine({ row }: { row: SetupRow }) {
@@ -14,6 +15,7 @@ export function SetupLine({ row }: { row: SetupRow }) {
         <p>{row.why}</p>
         <p className="muted small">
           <Side direction={row.direction} /> from {row.authors.map((a) => a.firm).join(' and ')}
+          {row.authors.length === 1 && row.entryDate && `, scored since ${formatDay(row.entryDate)}`}
         </p>
       </div>
       <dl className={styles.facts}>

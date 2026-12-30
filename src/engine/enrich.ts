@@ -208,7 +208,7 @@ export function enrichStore(raw: EngineStore): EnrichedStore {
   let pitches = raw.pitches
     .map((p) => ({
       ...p,
-      status: p.status === 'pending_review' ? (REVIEWED_POSTS[p.id] ?? p.status) : p.status,
+      status: REVIEWED_POSTS[p.id] ?? p.status,
       supportingQuote: stripHtml(p.supportingQuote),
       summary: stripHtml(p.summary),
     }))

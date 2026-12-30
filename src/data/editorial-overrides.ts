@@ -22,6 +22,11 @@ export const EDITORIAL_OVERRIDES: Record<string, EditorialOverride> = {
     reason: 'not_research',
     note: 'A macro podcast episode that mentions MercadoLibre, not a pitch on it.',
   },
+  'p-rss-53jn14': {
+    kind: 'coverage',
+    reason: 'direction_unclear',
+    note: 'About how one drug will be priced. The part anyone can read does not take a side on Lilly stock.',
+  },
   'p-rss-mmf705': {
     kind: 'coverage',
     reason: 'direction_unclear',
@@ -31,7 +36,9 @@ export const EDITORIAL_OVERRIDES: Record<string, EditorialOverride> = {
 
 /**
  * Decisions on posts that waited for review because the company was not certain from the headline.
- * `npm run review` lists what is still waiting and prints the lines to add here.
+ * `npm run review` lists what is still waiting and prints the lines to add here. These always win over
+ * the automatic match. Reject a post only for naming the wrong stock or no single one, never for how
+ * the call turned out: the site promises that losing calls stay.
  */
 export const REVIEWED_POSTS: Record<string, 'published' | 'rejected'> = {
   'p-rss-m9gwsh': 'published', // Immunic: Busted Biotech, Some Hair

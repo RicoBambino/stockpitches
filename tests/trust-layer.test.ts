@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { classifyPost } from '@/engine/call-classifier';
 import { findEntry } from '@/engine/calls';
 import { enrichStore } from '@/engine/enrich';
+import { computeSignal } from '@/engine/signal-score';
 import { DEFAULT_RULES, simulate } from '@/engine/simulator';
 import { computeTrackRecord, wilsonInterval } from '@/engine/track-record';
 import { getLiveStore, loadEngineStore } from '@/lib/repository';
 import { gradeUserThesis } from '@/lib/portfolio';
-import type { Call, DailyBar } from '@/lib/types';
+import type { Call, Company, DailyBar } from '@/lib/types';
 
 const bar = (date: string, open: number, close = open): DailyBar => ({
   date,
@@ -149,6 +150,28 @@ describe('simulator', () => {
   it('ends the curve where the summary says it does', () => {
     const r = simulate([call({})], { ABC: rising, SPY: flat }, DEFAULT_RULES);
     expect(r.curve.at(-1)!.strategyPct).toBeCloseTo(r.summary!.returnPct, 0);
+  });
+});
+
+describe('signal: independent agreement', () => {
+  const agreement = (calls: Call[]) =>
+    computeSignal({
+      company: { insiderTrades: [] } as unknown as Company,
+      calls,
+      claims: [],
+      records: new Map(),
+      asOf: '2026-12-30',
+    }).pillars.find((p) => p.key === 'agreement')!;
+
+  it('is neutral for a lone author, however often they repeat the call', () => {
+    expect(agreement([call({})]).score).toBe(50);
+    expect(agreement([call({}), call({ id: 'c2' })]).score).toBe(50);
+  });
+
+  it('rises with a second author and falls when one disagrees', () => {
+    const second = { id: 'c2', authorId: 'a2' };
+    expect(agreement([call({}), call(second)])).toMatchObject({ score: 68, detail: '2 authors long, none against' });
+    expect(agreement([call({}), call({ ...second, direction: 'short' })]).score).toBeLessThan(50);
   });
 });
 

@@ -62,8 +62,10 @@ export function computeSignal(params: {
   const lead = side === 'short' ? shorts : longs;
   const against = side === 'short' ? longs : shorts;
 
-  const net = lead.length - against.length;
-  const agreement = clamp(45 + net * 18);
+  // One author cannot agree with anybody, so a lone call is neutral here.
+  const authorsFor = new Set(lead.map((c) => c.authorId)).size;
+  const authorsAgainst = new Set(against.map((c) => c.authorId)).size;
+  const agreement = clamp(50 + (authorsFor - authorsAgainst - 1) * 18);
 
   const ranked = lead
     .map((c) => records.get(c.authorId))
@@ -98,7 +100,7 @@ export function computeSignal(params: {
       label: 'Independent agreement',
       weight: 25,
       score: agreement,
-      detail: `${lead.length} ${side} ${lead.length === 1 ? 'call' : 'calls'}${against.length ? ` against ${against.length}` : ', none against'}`,
+      detail: `${authorsFor} ${authorsFor === 1 ? 'author' : 'authors'} ${side}, ${authorsAgainst || 'none'} against`,
     },
     {
       key: 'callers',

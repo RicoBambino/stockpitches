@@ -82,12 +82,18 @@ export function LineChart({
   const path = (values: number[]) => values.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join('');
 
   const ticks = niceTicks(min, max);
+  // Past a year, month names repeat, so each label carries its year.
+  const needsYear = Date.parse(dates[dates.length - 1]) - Date.parse(dates[0]) > 365 * 86_400_000;
   const months = dates.reduce<{ i: number; text: string }[]>((out, d, i) => {
     if (i === 0 || d.slice(0, 7) === dates[i - 1].slice(0, 7)) return out;
-    const text = new Date(`${d}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' });
+    const text = new Date(`${d}T00:00:00Z`).toLocaleDateString('en-US', {
+      month: 'short',
+      year: needsYear ? 'numeric' : undefined,
+      timeZone: 'UTC',
+    });
     return [...out, { i, text }];
   }, []);
-  const every = Math.max(1, Math.ceil((months.length * 44) / plotW));
+  const every = Math.max(1, Math.ceil((months.length * (needsYear ? 84 : 44)) / plotW));
   const shownMonths = months.filter((_, k) => k % every === 0);
 
   const markerIndex = (date: string) => {

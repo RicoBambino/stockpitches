@@ -108,6 +108,17 @@ describe('XBRL fundamentals', () => {
     expect(f.operatingMarginPct).toBe(10); // 100 / 1,000, never 100 / 1,200
   });
 
+  it('reads capital spending filed as other productive assets, as Verizon does', () => {
+    const f = readFundamentals(
+      facts({
+        NetCashProvidedByUsedInOperatingActivities: yearToDate(37137, 29936, 28023),
+        PaymentsToAcquireOtherProductiveAssets: yearToDate(17011, 11926, 12263),
+      }),
+      AS_OF
+    );
+    expect(f.fcfUsdM).toBe(22376); // 39,050 of operating cash less 16,674
+  });
+
   it('subtracts the prior-year stretch as first filed after a division was sold', () => {
     const f = readFundamentals(facts({ Revenues: yearToDate(1000, 500, 700, 450) }), AS_OF);
     expect(f.revenueUsdM).toBe(800); // the fiscal year still holds the sold division, and so does 700

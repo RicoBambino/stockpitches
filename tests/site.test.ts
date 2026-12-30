@@ -65,7 +65,7 @@ it('describes writing styles in words', () => {
   expect(describeStyles(['deep-value', 'microcaps', 'compounders'])).toBe('Deep value, small companies');
 });
 
-it('shows approved posts, hides rejected ones and never overrules a published post', () => {
+it('shows approved posts and hides rejected ones, whatever the automatic match said', () => {
   const shown = new Set(getAllPitches().map((p) => p.id));
   for (const p of getLiveStore().pitches.filter((p) => p.id in REVIEWED_POSTS)) {
     expect(shown.has(p.id), p.title).toBe(p.status === 'published');
