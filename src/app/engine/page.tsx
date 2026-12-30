@@ -57,7 +57,7 @@ export default function StatusPage() {
         <div className="section-head">
           <h2>Recent updates</h2>
         </div>
-        <div className="table-card">
+        <div className="table-card" role="region" aria-label="Recent updates" tabIndex={0}>
           <table className="data-table">
             <thead>
               <tr>
