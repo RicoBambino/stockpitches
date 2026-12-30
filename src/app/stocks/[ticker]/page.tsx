@@ -373,24 +373,26 @@ export default async function StockPage({ params }: { params: Promise<{ ticker: 
           <p className={styles.about}>{company.description}</p>
           <p className={styles.verdict}>{headline(company, calls)}</p>
         </div>
-        <dl className={styles.quick}>
-          <div>
-            <dt>Last close</dt>
-            <dd>
-              {company.currentPrice > 0 ? formatCurrency(company.currentPrice, company.currency) : 'n/a'}{' '}
-              <small>
-                <Pct value={company.priceChange1dPct} digits={2} />
-              </small>
-            </dd>
-          </div>
-          <div>
-            <dt>Signal</dt>
-            <dd>
-              <SignalMeter score={company.signal?.score} large />
-            </dd>
-          </div>
+        <div className={styles.quick}>
+          <dl>
+            <div>
+              <dt>Last close</dt>
+              <dd>
+                {company.currentPrice > 0 ? formatCurrency(company.currentPrice, company.currency) : 'n/a'}{' '}
+                <small>
+                  <Pct value={company.priceChange1dPct} digits={2} />
+                </small>
+              </dd>
+            </div>
+            <div>
+              <dt>Signal</dt>
+              <dd>
+                <SignalMeter score={company.signal?.score} large />
+              </dd>
+            </div>
+          </dl>
           <AddToPortfolio ticker={company.ticker} />
-        </dl>
+        </div>
       </header>
 
       <div className={styles.grid}>

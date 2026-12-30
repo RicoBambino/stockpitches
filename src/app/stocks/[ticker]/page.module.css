@@ -33,7 +33,8 @@
   text-wrap: pretty;
 }
 
-.quick {
+.quick,
+.quick dl {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;

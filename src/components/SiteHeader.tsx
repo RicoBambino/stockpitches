@@ -63,14 +63,14 @@ export function SiteHeader({ ribbon }: { ribbon: RibbonItem[] }) {
         Skip to content
       </a>
       {entitlement.canPreview && (
-        <div className={styles.preview}>
+        <div className={styles.preview} role="region" aria-label="Preview">
           <span>{entitlement.viewingAsPro ? 'You are seeing the site as a subscriber.' : 'You are seeing the site as a free visitor.'}</span>
           <button type="button" onClick={() => setViewAsPro(!entitlement.viewingAsPro)}>
             {entitlement.viewingAsPro ? 'View as a free visitor' : 'View as a subscriber'}
           </button>
         </div>
       )}
-      <div className={styles.ribbon}>
+      <div className={styles.ribbon} role="region" aria-label="Latest calls">
         <div className={`container ${styles.ribbonInner}`}>
           <span className={styles.ribbonLabel}>Latest scored calls, versus the index</span>
           {ribbon.map((item) => (
