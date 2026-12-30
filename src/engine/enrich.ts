@@ -1,5 +1,5 @@
 import { COMPANY_PROFILES, COUNTRY_CODES } from '@/data/company-profiles';
-import { EDITORIAL_OVERRIDES, STALE_FUNDAMENTALS } from '@/data/editorial-overrides';
+import { EDITORIAL_OVERRIDES, REVIEWED_POSTS, STALE_FUNDAMENTALS } from '@/data/editorial-overrides';
 import { VERIFIED_THESIS_CLAIMS } from '@/data/verified-seed';
 import { buildCalls } from '@/engine/calls';
 import { classifyPost, COMMENTARY_FIRST_AUTHOR_IDS } from '@/engine/call-classifier';
@@ -202,7 +202,9 @@ export function enrichStore(raw: EngineStore): EnrichedStore {
   const rawNames = new Map(raw.companies.map((c) => [c.id, c.name]));
   const profiled = new Map(raw.companies.map((c) => [c.id, applyProfile(c)]));
 
-  let pitches = raw.pitches.map((p) => classify(p, profiled.get(p.companyId), rawNames.get(p.companyId) ?? p.companyName));
+  let pitches = raw.pitches
+    .map((p) => (p.status === 'pending_review' ? { ...p, status: REVIEWED_POSTS[p.id] ?? p.status } : p))
+    .map((p) => classify(p, profiled.get(p.companyId), rawNames.get(p.companyId) ?? p.companyName));
   const pitchById = new Map(pitches.map((p) => [p.id, p]));
 
   const claims = raw.claims

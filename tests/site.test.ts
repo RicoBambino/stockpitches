@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { REVIEWED_POSTS } from '@/data/editorial-overrides';
 import type { FeedEvent } from '@/engine/events';
 import { DEFAULT_RULES } from '@/engine/simulator';
 import { describeStyles } from '@/lib/format';
 import { parseHoldings } from '@/lib/holdings';
+import { getAllPitches, getLiveStore } from '@/lib/repository';
 import { freeCutoff, visibleEvents } from '@/lib/signals';
 import { isPreset, parseRules, toQuery } from '@/lib/simulator-rules';
 
@@ -61,4 +63,12 @@ describe('free signal delay', () => {
 
 it('describes writing styles in words', () => {
   expect(describeStyles(['deep-value', 'microcaps', 'compounders'])).toBe('Deep value, small companies');
+});
+
+it('shows approved posts, hides rejected ones and never overrules a published post', () => {
+  const shown = new Set(getAllPitches().map((p) => p.id));
+  for (const p of getLiveStore().pitches.filter((p) => p.id in REVIEWED_POSTS)) {
+    expect(shown.has(p.id), p.title).toBe(p.status === 'published');
+    expect(p.status, p.title).toBe(REVIEWED_POSTS[p.id]);
+  }
 });

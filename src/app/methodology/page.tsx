@@ -31,6 +31,10 @@ export default function MethodologyPage() {
         Each author gets one call per stock and side. Later posts about it count as follow-ups, so nobody earns credit twice
         for the same idea.
       </p>
+      <p>
+        A post goes live by itself only when its headline or an explicit ticker names the company. Otherwise a person checks it
+        first.
+      </p>
 
       <h2>Entry price and return</h2>
       <p>

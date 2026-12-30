@@ -53,7 +53,13 @@ Everything a reader sees is computed from that file when the site loads it:
 | `plausibility.ts` | which figures are withheld |
 | `signal-score.ts`, `setups.ts`, `events.ts`, `simulator.ts` | the signal, screens, feed and simulator |
 
-`src/data/editorial-overrides.ts` holds corrections made by hand. Add an entry to `/corrections` when you change it.
+A post goes live by itself only when the headline or an explicit ticker names the company. The rest wait for you:
+
+```bash
+npm run review
+```
+
+It lists what is waiting and prints the lines to add to `src/data/editorial-overrides.ts`. That file also holds corrections made by hand. Add an entry to `/corrections` when you change it.
 
 ## Going live with payments
 

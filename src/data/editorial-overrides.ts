@@ -22,6 +22,34 @@ export const EDITORIAL_OVERRIDES: Record<string, EditorialOverride> = {
     reason: 'not_research',
     note: 'A macro podcast episode that mentions MercadoLibre, not a pitch on it.',
   },
+  'p-rss-mmf705': {
+    kind: 'coverage',
+    reason: 'direction_unclear',
+    note: 'A preview of the Vylor spin-off. The ticker now covers only one of the two businesses it describes, so there is no fair score.',
+  },
+};
+
+/**
+ * Decisions on posts that waited for review because the company was not certain from the headline.
+ * `npm run review` lists what is still waiting and prints the lines to add here.
+ */
+export const REVIEWED_POSTS: Record<string, 'published' | 'rejected'> = {
+  'p-rss-m9gwsh': 'published', // Immunic: Busted Biotech, Some Hair
+  'p-rss-567tzr': 'published', // ADI Global Distribution: Busted Spinoff, Housing Pessimism
+  'p-rss-tz8fxt': 'published', // DS Smith: EMEA Packaging Spinoff from IP
+  'p-rss-7ltc6m': 'published', // TSMC: The Toll Road of the AI Economy
+  'p-rss-xear7z': 'published', // Braemar Hotels & Resorts: Updated Thoughts
+  'p-rss-4di4y0': 'published', // Seritage Growth Properties: Final Stages of Liquidation
+  'p-rss-4g6lvn': 'published', // Netflix: "Our Strategy Is Unchanged"
+  'p-rss-mmf705': 'published', // Quick Value #331 - Corteva / Vylor Spin-Off
+  'p-rss-qw1cxj': 'published', // Braemar Hotels & Resorts: Internalizing Management
+  'p-rss-2ipkju': 'published', // Investcorp Credit Management BDC
+  'p-rss-tq255s': 'published', // Take-Two Interactive Quick Pitch
+  'p-rss-gi8ujq': 'published', // Green Dot: Creating a Standalone BaaS Bank
+  'p-rss-woz701': 'published', // Liberty Global: a look back at a closed options trade
+  'p-rss-bu0d06': 'rejected', // About Evolution AB, not Evotec
+  'p-rss-24w9xk': 'rejected', // A podcast about two spin-offs
+  'p-rss-tjsv4a': 'rejected', // A podcast about a way of investing, not Kontoor
 };
 
 /**
