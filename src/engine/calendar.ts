@@ -1,7 +1,7 @@
 import type { Call, Company, ThesisClaim } from '@/lib/types';
 import { HORIZONS, MIN_SESSIONS_TO_SCORE } from '@/engine/calls';
 
-export type CalendarType = 'report' | 'milestone';
+export type CalendarType = 'report' | 'due' | 'milestone';
 
 export interface CalendarItem {
   id: string;
@@ -17,6 +17,7 @@ export interface CalendarItem {
 
 export const CALENDAR_LABELS: Record<CalendarType, string> = {
   report: 'Company reports',
+  due: 'Author deadlines',
   milestone: 'Call milestones',
 };
 
@@ -119,6 +120,23 @@ export function buildCalendar(
         }${checks ? ` ${checks} ${checks === 1 ? 'check is' : 'checks are'} graded again.` : ''}`,
       });
     }
+  }
+
+  // Dates the authors named themselves, for claims that are still open.
+  const callByPost = new Map(calls.flatMap((c) => c.pitchIds.map((id) => [id, c] as const)));
+  for (const cl of claims) {
+    const c = callByPost.get(cl.pitchId);
+    if (cl.origin !== 'author' || !cl.deadlineDate || cl.status !== 'unresolved' || !c) continue;
+    items.push({
+      ticker: c.ticker,
+      companySlug: c.companySlug,
+      companyName: c.companyName,
+      id: `due:${cl.id}`,
+      date: cl.deadlineDate,
+      type: 'due',
+      title: cl.statement,
+      detail: `Said by ${c.authorFirm}, ${c.direction} ${c.companyName}.`,
+    });
   }
 
   for (const c of calls) {

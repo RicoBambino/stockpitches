@@ -88,6 +88,11 @@
   font-weight: 600;
 }
 
+.due {
+  background: var(--accent-amber-soft);
+  color: var(--accent-amber);
+}
+
 .report {
   background: var(--accent-emerald-soft);
   color: var(--accent-emerald);

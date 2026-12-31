@@ -118,7 +118,7 @@ export function CalendarList({ items, asOf }: { items: CalendarItem[]; asOf: str
                     <p>{i.detail}</p>
                   </div>
                   <span className={`${styles.type} ${styles[i.type]}`}>
-                    {{ report: 'Report', milestone: 'Milestone' }[i.type]}
+                    {{ report: 'Report', due: 'Deadline', milestone: 'Milestone' }[i.type]}
                   </span>
                 </li>
               ))}

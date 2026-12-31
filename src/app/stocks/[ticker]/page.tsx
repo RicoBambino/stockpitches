@@ -14,6 +14,7 @@ import {
   getNotes,
   getPitchesForCompany,
   getResults,
+  getSaid,
   toJournalStock,
 } from '@/lib/repository';
 import { getServerEntitlement } from '@/lib/auth';
@@ -33,6 +34,7 @@ import { InsiderTrades } from '@/components/InsiderTrades';
 import { JournalCard } from '@/components/Journal';
 import { Ledger } from '@/components/Ledger';
 import { PriceAlertCard } from '@/components/PriceAlertForm';
+import { SaidByAuthor } from '@/components/AuthorSaid';
 import { ResultsCard } from '@/components/ResultsCard';
 import { StockChart } from '@/components/StockChart';
 import { UnlockDossier } from '@/components/UnlockDossier';
@@ -186,7 +188,7 @@ function CallCard({ call }: { call: Call }) {
 
 function Checks({ claims, calls, full }: { claims: ThesisClaim[]; calls: Call[]; full: boolean }) {
   const groups = calls
-    .map((call) => ({ call, claims: distinctClaims(claims.filter((c) => call.pitchIds.includes(c.pitchId))) }))
+    .map((call) => ({ call, claims: distinctClaims(claims.filter((c) => c.origin !== 'author' && call.pitchIds.includes(c.pitchId))) }))
     .filter((g) => g.claims.length);
   if (!groups.length) return <p className="muted">No checks yet. They start with the first call.</p>;
   return groups.map(({ call, claims: list }) => {
@@ -196,7 +198,7 @@ function Checks({ claims, calls, full }: { claims: ThesisClaim[]; calls: Call[];
         <p className="muted small">
           {own
             ? `Numbers this ${call.direction} case depends on, chosen by us to match the pitch.`
-            : `Our standard checks for a ${call.direction}. They are not claims the author made.`}
+            : `Our standard checks for a ${call.direction}. They are not claims ${call.authorFirm} made.`}
         </p>
         <ul className={styles.checks}>
           {list.map((c) => (
@@ -229,7 +231,7 @@ function Evidence({ company, access }: { company: Company; access: DossierAccess
   return (
     <>
       <section className="card">
-        <h2>Do the filings back it up?</h2>
+        <h2>Our own checks</h2>
         <Checks claims={claims} calls={calls} full={full} />
       </section>
 
@@ -302,6 +304,7 @@ export default async function StockPage({ params }: { params: Promise<{ ticker: 
     { label: 'All history', data: chartRange(company.ticker, company.benchmarkTicker, null) },
   ].flatMap((r) => (r && r.data ? [{ label: r.label, ...r.data }] : []));
   const history = getHistory(company.ticker);
+  const spoken = calls.filter((c) => c.targets.length || c.exits.length || getSaid(c).length);
   const firstCall = calls.at(-1);
   const priced = valuationBase(company, history);
   // Revenue growth says little about a lender or a property company.
@@ -410,6 +413,18 @@ export default async function StockPage({ params }: { params: Promise<{ ticker: 
               <Link href="/timing" className="text-link small">
                 Is it too late? See how calls do as they age
               </Link>
+            </section>
+          )}
+
+          {spoken.length > 0 && (
+            <section className="card" id="said">
+              <h2>{spoken.length === 1 ? 'What the author said' : 'What the authors said'}</h2>
+              <p className="muted small">
+                Their own words, checked against what {company.name} has filed. We do not add claims they did not make.
+              </p>
+              {spoken.map((c) => (
+                <SaidByAuthor key={c.id} call={c} claims={getSaid(c)} />
+              ))}
             </section>
           )}
 

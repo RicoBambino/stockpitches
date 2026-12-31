@@ -35,6 +35,9 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY }}
           EODHD_API_KEY: ${{ secrets.EODHD_API_KEY }}
+          # Optional. Without both, only plainly stated price targets are read from new posts.
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          POST_READER_MODEL: ${{ vars.POST_READER_MODEL }}
           SEC_USER_AGENT: "StockPitches.com Research Engine (research@stockpitches.com)"
         run: npm run engine:run
 

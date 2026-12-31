@@ -60,11 +60,22 @@ export default function MethodologyPage() {
         range is wide, and it should be.
       </p>
 
+      <h2>What the author said</h2>
+      <p>
+        We read each post for the author’s own price target, the claims that will turn out true or false, and when they plan to
+        sell. We keep a claim only with the exact words it comes from, and we show those words next to it. Paid posts are read
+        only as far as anyone can open them.
+      </p>
+      <p>
+        Where a company’s filings can settle a claim, we grade it. If the date is still ahead, it waits. If filings cannot
+        settle it, we say so. A target counts as reached on the first day the stock trades there after our entry, with prices
+        adjusted for dividends and splits. When an author gives only a percentage, we work out the price from our entry.
+      </p>
+
       <h2>SEC checks</h2>
       <p>
-        We turn a pitch into a few numbers that would have to hold for it to work, such as revenue growth or operating
-        margin, and compare them with the company’s latest filings.
-        We choose these checks, and we never present them as the author’s claims.
+        Next to the author’s claims we run a few checks of our own, such as revenue growth or operating margin, against the
+        company’s latest filings. We choose these checks, and we never present them as the author’s claims.
       </p>
       <ul>
         <li>
@@ -74,7 +85,7 @@ export default function MethodologyPage() {
           <strong>Mixed checks:</strong> some pass, and some miss.
         </li>
         <li>
-          <strong>Checks fail:</strong> a number taken from the pitch fails, or at least two of the standard ones do.
+          <strong>Checks fail:</strong> one of the author’s own claims fails, or at least two checks do.
         </li>
         <li>
           <strong>Awaiting filings:</strong> nothing to grade yet.

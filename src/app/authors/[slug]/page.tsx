@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getAllAuthors, getAuthorBySlug, getCallsForAuthor, getLiveStore, getPitchesForAuthor, getTrackRecord } from '@/lib/repository';
+import { getAllAuthors, getAuthorBySlug, getCallsForAuthor, getLiveStore, getPitchesForAuthor, getSaid, getTrackRecord } from '@/lib/repository';
 import { DEFAULT_RULES, simulate } from '@/engine/simulator';
 import { toIdeaRow } from '@/lib/ideas';
 import { formatDay, SITE_URL, withReferralUtm } from '@/lib/format';
 import { MIN_CALLS_TO_RANK } from '@/engine/track-record';
+import { CLAIM_LABELS, claimLabel } from '@/components/AuthorSaid';
 import { CopyBadge } from '@/components/CopyBadge';
 import { FollowAuthor } from '@/components/FollowAuthor';
 import { Ledger } from '@/components/Ledger';
@@ -46,6 +47,16 @@ export default async function AuthorPage({ params }: { params: Promise<{ slug: s
     .filter((p) => p.classification?.kind === 'coverage')
     .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
   const store = getLiveStore();
+  // Settled claims first, then the ones with the nearest date.
+  const said = calls
+    .flatMap((call) => getSaid(call).map((claim) => ({ call, claim })))
+    .sort(
+      (a, b) =>
+        Number(a.claim.status === 'unresolved') - Number(b.claim.status === 'unresolved') ||
+        (a.claim.deadlineDate ?? '9999').localeCompare(b.claim.deadlineDate ?? '9999')
+    );
+  const settled = said.filter((s) => s.claim.status !== 'unresolved');
+  const held = settled.filter((s) => s.claim.status === 'on_track' || s.claim.status === 'achieved');
   const { summary, curve } = simulate(calls, store.dailyPrices, { ...DEFAULT_RULES, direction: 'both' });
 
   return (
@@ -154,6 +165,33 @@ export default async function AuthorPage({ params }: { params: Promise<{ slug: s
             <h2>Every call</h2>
           </div>
           <Ledger rows={calls.map(toIdeaRow)} showAuthor={false} />
+        </section>
+      )}
+
+      {said.length > 0 && (
+        <section className="section">
+          <div className="section-head">
+            <h2>What they said would happen</h2>
+            <p>
+              {settled.length
+                ? `${held.length} of ${settled.length} ${settled.length === 1 ? 'claim' : 'claims'} we can test today ${held.length === 1 ? 'holds' : 'hold'} up in the filings.`
+                : 'None of these can be tested yet.'}
+            </p>
+          </div>
+          <ul className={styles.said}>
+            {said.slice(0, 10).map(({ call, claim }) => (
+              <li key={claim.id}>
+                <Link href={`/calls/${call.id}`} className="ticker-badge">
+                  {call.ticker}
+                </Link>
+                <div>
+                  {claim.statement}
+                  <p className="muted small">{claim.latestEvidenceSummary}</p>
+                </div>
+                <strong className={`small ${CLAIM_LABELS[claim.status].tone}`}>{claimLabel(claim)}</strong>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 

@@ -57,6 +57,8 @@ function call(over: Partial<Call>): Call {
     horizons: {},
     priceVsEntryPct: 10,
     targetPrice: null,
+    targets: [],
+    exits: [],
     health: 'intact',
     ...over,
   };

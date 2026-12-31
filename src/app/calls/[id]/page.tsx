@@ -4,8 +4,9 @@ import { notFound } from 'next/navigation';
 import { HORIZONS, MIN_SESSIONS_TO_SCORE } from '@/engine/calls';
 import { formatCurrency, formatDay, SITE_URL, withReferralUtm } from '@/lib/format';
 import { receiptSummary, receiptTitle, verdict } from '@/lib/receipt';
-import { getCallById, getCalls, getTrackRecord } from '@/lib/repository';
+import { getCallById, getCalls, getSaid, getTrackRecord } from '@/lib/repository';
 import { chartRange } from '@/lib/series';
+import { SaidByAuthor } from '@/components/AuthorSaid';
 import { LineChart } from '@/components/LineChart';
 import { ShareCard } from '@/components/ShareCard';
 import { Health, HitRate, Pct, Side } from '@/components/ui';
@@ -40,6 +41,7 @@ export default async function CallPage({ params }: { params: Promise<{ id: strin
   const range = call.entryDate ? chartRange(call.ticker, call.benchmarkTicker, call.entryDate) : null;
   const record = getTrackRecord(call.authorId);
   const others = getCalls().filter((c) => c.companyId === call.companyId && c.id !== call.id);
+  const said = getSaid(call);
   const reached = HORIZONS.filter((h) => call.horizons[h.key]);
 
   const steps: { title: string; detail: React.ReactNode }[] = [
@@ -138,6 +140,13 @@ export default async function CallPage({ params }: { params: Promise<{ id: strin
                   { label: call.benchmarkTicker, color: 'var(--series-2)', values: range.benchmark },
                 ]}
               />
+            </section>
+          )}
+
+          {(said.length > 0 || call.targets.length > 0 || call.exits.length > 0) && (
+            <section className="card">
+              <h2>What {call.authorFirm} said</h2>
+              <SaidByAuthor call={call} claims={said} showWho={false} />
             </section>
           )}
 

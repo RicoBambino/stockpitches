@@ -32,6 +32,16 @@ export const EDITORIAL_OVERRIDES: Record<string, EditorialOverride> = {
     reason: 'direction_unclear',
     note: 'A preview of the Vylor spin-off. The ticker now covers only one of the two businesses it describes, so there is no fair score.',
   },
+  'p-rss-x6xfwl': {
+    kind: 'call',
+    direction: 'short',
+    note: 'The author rates Hawkins a short with a $97 target. We had it down as a long.',
+  },
+  'p-rss-b3537u': {
+    kind: 'coverage',
+    reason: 'direction_unclear',
+    note: 'The author likes Shopify but says to wait for about $130, with the stock near $160. That is not a call to buy it now.',
+  },
 };
 
 /**

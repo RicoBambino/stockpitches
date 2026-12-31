@@ -653,16 +653,16 @@ export function evaluateThesisClaim(
 
 /**
  * Rolls claim statuses up into one pitch-level health.
- * One failed claim breaks a pitch when that claim was written for the pitch. The standard
- * guardrails are generic, so a single failure is only pressure; it takes two to call it broken.
+ * One failed claim breaks a pitch when it is about this pitch: said by the author, or picked for it.
+ * The standard guardrails are generic, so a single failure is only pressure; it takes two to break it.
  */
 export function computeThesisHealth(claims: ThesisClaim[]): ThesisHealth {
   if (!claims.length) return 'pending_filings';
   const count = (status: ClaimStatus) => claims.filter((c) => c.status === status).length;
   const achieved = count('achieved');
-  const breaksAt = claims.some((c) => c.origin !== 'standard') ? 1 : 2;
+  const isOwnBroken = claims.some((c) => c.origin !== 'standard' && c.status === 'broken');
 
-  if (count('broken') >= breaksAt) return 'broken';
+  if (isOwnBroken || count('broken') >= 2) return 'broken';
   if (achieved === claims.length) return 'played_out';
   if (count('broken') + count('watch') >= 1) return 'under_pressure';
   if (count('on_track') + achieved >= 1) return 'intact';

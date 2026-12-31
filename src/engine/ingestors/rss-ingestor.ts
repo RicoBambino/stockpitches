@@ -34,6 +34,8 @@ export interface RssIngestionResult {
   newPitches: Pitch[];
   newCompanies: Company[];
   newAuthors: Author[];
+  /** What the feed gave of each new post, by pitch id. Read once for claims and never stored. */
+  texts: Map<string, string>;
   telemetry: FeedHarvestTelemetry[];
   logs: string[];
 }
@@ -149,6 +151,7 @@ async function fetchSingleFeed(
   secUniverse: Map<string, SecIssuer>,
   discoveredCompanyByTicker: Map<string, Company>,
   discoveredAuthorsById: Map<string, Author>,
+  texts: Map<string, string>,
   maxNewPerFeed = 5
 ): Promise<{
   pitches: Pitch[];
@@ -257,9 +260,12 @@ async function fetchSingleFeed(
         .slice(0, 5)}`;
 
       existingUrls.add(link);
+      const id = `p-rss-${Math.abs(hashString(link)).toString(36)}`;
+      const body = stripHtml(extractRawTag(block, 'content:encoded') || extractRawTag(block, 'content'));
+      texts.set(id, body.length > description.length ? body : description);
 
       matched.push({
-        id: `p-rss-${Math.abs(hashString(link)).toString(36)}`,
+        id,
         slug: pitchSlug,
         status: reviewStatus({ matchConfidence, classification, isDated }),
         companyId: company.id,
@@ -334,6 +340,7 @@ export async function ingestPublicRssFeeds(
   const existingAuthorIds = new Set(existingAuthors.map((a) => a.id));
   const discoveredCompanyByTicker = new Map<string, Company>();
   const discoveredAuthorsById = new Map<string, Author>();
+  const texts = new Map<string, string>();
 
   const maxNewPerFeed = options.maxNewPerFeed ?? 4;
   const maxNewCompaniesTotal = options.maxNewCompaniesTotal ?? 35;
@@ -348,6 +355,7 @@ export async function ingestPublicRssFeeds(
         secUniverse,
         discoveredCompanyByTicker,
         discoveredAuthorsById,
+        texts,
         maxNewPerFeed
       )
     )
@@ -384,6 +392,7 @@ export async function ingestPublicRssFeeds(
     newPitches,
     newCompanies: allowedNewCompanies,
     newAuthors,
+    texts,
     telemetry,
     logs,
   };

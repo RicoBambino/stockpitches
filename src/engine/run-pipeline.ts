@@ -1,6 +1,8 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { canReadClaims, readPost } from '@/engine/read-post';
+import { STANDARD_CHECKS } from '@/engine/standard-checks';
 import { VERIFIED_THESIS_CLAIMS } from '@/data/verified-seed';
 import { enrichStore } from '@/engine/enrich';
 import { readHistory } from '@/engine/financial-history';
@@ -56,39 +58,13 @@ async function runInBatches<T, R>(
 
 /** The same three guardrails for every call. They are ours, never something the author claimed. */
 export function buildStandardClaims(pitch: Pitch, direction: CallDirection): ThesisClaim[] {
-  const isShort = direction === 'short';
-  const checks: Pick<
-    ThesisClaim,
-    'claimType' | 'statement' | 'metricKey' | 'operator' | 'targetValue'
-  >[] = [
-    {
-      claimType: 'xbrl_metric',
-      statement: isShort
-        ? `Short Guardrail: YoY revenue growth stays muted (≤ 10.0%) in official SEC filings.`
-        : `Top-line momentum holds positive (≥ 3.0% YoY revenue growth) in official SEC filings.`,
-      metricKey: 'revenue_growth_yoy_pct',
-      operator: isShort ? '<=' : '>=',
-      targetValue: isShort ? 10 : 3,
-    },
-    {
-      claimType: 'xbrl_metric',
-      statement: isShort
-        ? `Short Guardrail: GAAP operating margin remains pressured (≤ 10.0%).`
-        : `GAAP operating profitability remains intact (≥ 8.0% operating margin).`,
-      metricKey: 'operating_margin_pct',
-      operator: isShort ? '<=' : '>=',
-      targetValue: isShort ? 10 : 8,
-    },
-    {
-      claimType: 'dilution_guardrail',
-      statement: isShort
-        ? `Watch share count expansion / capital raises (dilution tracking).`
-        : `Diluted share count stays disciplined (≤ 2.5% YoY dilution).`,
-      metricKey: 'shares_change_yoy_pct',
-      operator: isShort ? '>=' : '<=',
-      targetValue: isShort ? 0 : 2.5,
-    },
-  ];
+  const checks = Object.entries(STANDARD_CHECKS).map(([metricKey, sides]) => ({
+    claimType: metricKey === 'shares_change_yoy_pct' ? ('dilution_guardrail' as const) : ('xbrl_metric' as const),
+    statement: sides[direction].statement,
+    metricKey,
+    operator: sides[direction].operator,
+    targetValue: sides[direction].value,
+  }));
   return checks.map((check, i) => ({
     ...check,
     id: deterministicUuid(`${pitch.id}:claim:${i + 1}`),
@@ -352,6 +328,33 @@ export async function runAutonomousEngine(
     const stanceById = new Map(site.pitches.map((p) => [p.id, p.stance]));
     const classifiedPitches = rawPitches.map((p) => ({ ...p, stance: stanceById.get(p.id) ?? p.stance }));
 
+    // Only new posts are read, and only the part their feed gives away.
+    const words = { ...store.words };
+    const unread: string[] = [];
+    let readCount = 0;
+    await runInBatches(validNewPitches, 3, 0, async (p) => {
+      const kind = site.pitches.find((s) => s.id === p.id)?.classification;
+      const text = rssResult.texts.get(p.id);
+      if (kind?.kind !== 'call' || !kind.direction || !text) return;
+      const before = (dailyPrices[p.companyTicker] ?? []).filter((b) => b.date <= p.publishedAt.slice(0, 10)).at(-1);
+      const read = await readPost({
+        text,
+        title: p.title,
+        company: p.companyName,
+        ticker: p.companyTicker,
+        direction: kind.direction,
+        publishedAt: p.publishedAt,
+        price: before?.close ?? null,
+      });
+      if (read.note) unread.push(`${p.companyTicker}: ${read.note}`);
+      if (read.words) {
+        words[p.id] = read.words;
+        readCount += 1;
+      }
+    });
+    logs.push(`Author claims: found some in ${readCount} of ${validNewPitches.length} new posts${canReadClaims() ? '' : ' (price targets only, no reader is set up)'}`);
+    if (unread.length) logs.push(`Author claims: could not read ${unread.join(', ')}`);
+
     let claimsEvaluated = 0;
     const updatedClaims = assignClaims(store.claims, classifiedPitches).map((claim) => {
       const reported = reportedByCompany.get(claim.companyId);
@@ -394,6 +397,7 @@ export async function runAutonomousEngine(
       dailyPrices,
       reported,
       filings: filingNotes,
+      words,
       lastUpdatedAt: completedAt.toISOString(),
     };
     const top3 = enrichStore({ ...refreshed, engineRuns: [] })

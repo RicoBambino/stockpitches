@@ -429,6 +429,11 @@ export function getPitchesForCompany(companyId: string): Pitch[] {
     .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
 }
 
+/** What the author said in the posts behind a call. The checks we add are left out. */
+export function getSaid(call: Call): ThesisClaim[] {
+  return getLiveStore().claims.filter((c) => c.origin === 'author' && call.pitchIds.includes(c.pitchId));
+}
+
 export function getClaimsForCompany(companyId: string): ThesisClaim[] {
   return getLiveStore()
     .claims.filter((c) => c.companyId === companyId)

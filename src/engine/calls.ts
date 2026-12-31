@@ -7,6 +7,8 @@ import type {
   HorizonReturn,
   Pitch,
 } from '@/lib/types';
+import type { AuthorWords } from '@/data/author-words';
+import { placeTargets } from '@/engine/author-words';
 import { extractPriceTarget } from '@/engine/call-classifier';
 import { splitAdjustedOpen } from '@/engine/returns';
 
@@ -135,7 +137,8 @@ export function measureCall(
 export function buildCalls(
   pitches: Pitch[],
   companies: Map<string, Company>,
-  dailyPrices: Record<string, DailyBar[]>
+  dailyPrices: Record<string, DailyBar[]>,
+  wordsOf: (pitchId: string) => AuthorWords | undefined = () => undefined
 ): Call[] {
   const groups = new Map<string, Pitch[]>();
   for (const p of pitches) {
@@ -156,10 +159,17 @@ export function buildCalls(
     const bars = dailyPrices[company.ticker] ?? [];
     const bench = dailyPrices[company.benchmarkTicker] ?? dailyPrices.SPY ?? [];
     const perf = measureCall(first.publishedAt, direction, bars, bench);
-    const target = posts
-      .map((p) => p.targetPrice ?? extractPriceTarget(`${p.title} ${p.supportingQuote}`))
-      .filter((t): t is number => t !== null)
-      .pop();
+    // The latest post with a target counts, so an author can change their mind.
+    const targets = posts
+      .map((p) => {
+        const words = wordsOf(p.id);
+        if (words) return words.targets ?? [];
+        const text = `${p.title} ${p.supportingQuote}`;
+        const low = p.targetPrice ?? extractPriceTarget(text);
+        return low === null ? [] : [{ kind: 'target' as const, low, quote: '' }];
+      })
+      .findLast((t) => t.length > 0);
+    const placed = placeTargets(targets ?? [], direction, perf?.entryPrice ?? null, perf ? bars.filter((b) => b.date >= perf.entryDate) : []);
 
     calls.push({
       id,
@@ -194,7 +204,9 @@ export function buildCalls(
       worstPct: perf?.worstPct ?? null,
       priceVsEntryPct: perf?.priceVsEntryPct ?? null,
       horizons: perf?.horizons ?? {},
-      targetPrice: target ?? null,
+      targetPrice: placed.find((t) => t.kind === 'target')?.low ?? null,
+      targets: placed,
+      exits: posts.map((p) => wordsOf(p.id)?.exits ?? []).findLast((x) => x.length > 0) ?? [],
       health: first.thesisHealth,
     });
   }

@@ -1,12 +1,15 @@
+import { AUTHOR_WORDS } from '@/data/author-words';
 import { COMPANY_PROFILES, COUNTRY_CODES } from '@/data/company-profiles';
 import { EDITORIAL_OVERRIDES, REVIEWED_POSTS, STALE_FUNDAMENTALS } from '@/data/editorial-overrides';
 import { VERIFIED_THESIS_CLAIMS } from '@/data/verified-seed';
+import { gradeAuthorClaims } from '@/engine/author-words';
 import { buildCalls } from '@/engine/calls';
 import { classifyPost, COMMENTARY_FIRST_AUTHOR_IDS } from '@/engine/call-classifier';
 import { dropRepeats } from '@/engine/filing-notes';
 import { buildEvents, type FeedEvent } from '@/engine/events';
 import { isFinancialCompany, withholdImplausibleFundamentals } from '@/engine/plausibility';
 import { buildSetups, type Setup } from '@/engine/setups';
+import { STANDARD_CHECKS } from '@/engine/standard-checks';
 import { withReported } from '@/engine/reported';
 import { computeSignal } from '@/engine/signal-score';
 import { PUBLIC_RESEARCH_FEEDS } from '@/engine/sources';
@@ -66,21 +69,6 @@ const METRIC_LABELS: Record<string, { label: string; unit: '%' | 'x' }> = {
   shares_change_yoy_pct: { label: 'Share count change', unit: '%' },
 };
 
-const STANDARD_STATEMENTS: Record<string, Record<'long' | 'short', string>> = {
-  revenue_growth_yoy_pct: {
-    long: 'Revenue is growing at least 3% a year',
-    short: 'Revenue growth stays at or below 10% a year',
-  },
-  operating_margin_pct: {
-    long: 'Operating margin is at least 8%',
-    short: 'Operating margin stays at or below 10%',
-  },
-  shares_change_yoy_pct: {
-    long: 'Share count grows no more than 2.5% a year',
-    short: 'Share count keeps rising (dilution)',
-  },
-};
-
 function describeEvidence(claim: ThesisClaim): string {
   const metric = METRIC_LABELS[claim.metricKey ?? ''];
   if (!metric || claim.latestObservedValue === null || claim.targetValue === null) return claim.latestEvidenceSummary ?? '';
@@ -103,15 +91,15 @@ function periodicFiling(company: Company): { url: string; date: string | null } 
 
 function regradeClaim(claim: ThesisClaim, company: Company | undefined, isShort: boolean): ThesisClaim | null {
   const origin = claim.origin ?? (THESIS_CLAIM_IDS.has(claim.id) ? 'thesis' : 'standard');
-  const base: ThesisClaim = { ...claim, origin };
+  // A post can be moved to the other side after its checks were stored, so the limits follow the side.
+  const check = origin === 'standard' ? STANDARD_CHECKS[claim.metricKey ?? '']?.[isShort ? 'short' : 'long'] : undefined;
+  const base: ThesisClaim = check
+    ? { ...claim, origin, statement: check.statement, operator: check.operator, targetValue: check.value }
+    : { ...claim, origin };
   if (!company || !claim.metricKey) return base;
   // Lenders and REITs do not report these in a way the standard thresholds can judge.
   if (origin === 'standard' && isFinancialCompany(company) && claim.metricKey !== 'shares_change_yoy_pct') return null;
 
-  const statement =
-    origin === 'standard'
-      ? (STANDARD_STATEMENTS[claim.metricKey]?.[isShort ? 'short' : 'long'] ?? claim.statement)
-      : claim.statement;
   const fromCompany: Record<string, number | null | undefined> = {
     revenue_growth_yoy_pct: company.revenueGrowthYoyPct,
     operating_margin_pct: company.operatingMarginPct,
@@ -126,7 +114,6 @@ function regradeClaim(claim: ThesisClaim, company: Company | undefined, isShort:
   if (observed === null || observed === undefined || stale) {
     return {
       ...base,
-      statement,
       status: 'unresolved',
       latestObservedValue: null,
       latestEvidenceSummary: 'No reliable figure in the latest SEC data yet.',
@@ -138,7 +125,6 @@ function regradeClaim(claim: ThesisClaim, company: Company | undefined, isShort:
   const graded = evaluateThesisClaim(base, { [claim.metricKey]: observed }, filing?.url ?? null, filing?.date ?? null);
   return {
     ...graded,
-    statement,
     latestFilingUrl: filing?.url ?? null,
     latestFilingDate: filing?.date ?? null,
     latestEvidenceSummary: describeEvidence(graded),
@@ -223,14 +209,31 @@ export function enrichStore(raw: EngineStore): EnrichedStore {
     .map((p) => classify(p, profiled.get(p.companyId), rawNames.get(p.companyId) ?? p.companyName));
   const pitchById = new Map(pitches.map((p) => [p.id, p]));
 
-  const claims = raw.claims
+  const wordsOf = (id: string) => AUTHOR_WORDS[id] ?? raw.words?.[id];
+  const notesOf = (ticker: string) => dropRepeats(raw.filings?.[ticker]?.notes ?? []);
+  const isCall = (id: string) => pitchById.get(id)?.classification?.kind === 'call';
+  // What the author said comes first, then the checks we add to every call.
+  const said = pitches.flatMap((p) => {
+    const company = profiled.get(p.companyId);
+    if (!company || !isCall(p.id)) return [];
+    return gradeAuthorClaims(p, wordsOf(p.id), {
+      company,
+      history: raw.reported?.[company.ticker]?.history ?? null,
+      notes: notesOf(company.ticker),
+      filing: periodicFiling(company),
+      isStale: STALE_FUNDAMENTALS[company.ticker] !== undefined,
+      asOf,
+    });
+  });
+  const ours = raw.claims
     .map((c) => regradeClaim(c, profiled.get(c.companyId), pitchById.get(c.pitchId)?.stance === 'short'))
-    .filter((c): c is ThesisClaim => c !== null && pitchById.get(c.pitchId)?.classification?.kind === 'call');
+    .filter((c): c is ThesisClaim => c !== null && isCall(c.pitchId));
+  const claims = [...said, ...ours];
   const claimsByPitch = new Map<string, ThesisClaim[]>();
   for (const c of claims) claimsByPitch.set(c.pitchId, [...(claimsByPitch.get(c.pitchId) ?? []), c]);
   pitches = pitches.map((p) => ({ ...p, thesisHealth: computeThesisHealth(claimsByPitch.get(p.id) ?? []) }));
 
-  const calls = buildCalls(pitches, profiled, dailyPrices);
+  const calls = buildCalls(pitches, profiled, dailyPrices, wordsOf);
   const callByPitch = new Map(calls.flatMap((c) => c.pitchIds.map((id) => [id, c] as const)));
   pitches = pitches.map((p) => {
     const call = callByPitch.get(p.id);
@@ -306,7 +309,7 @@ export function enrichStore(raw: EngineStore): EnrichedStore {
     setups: buildSetups(calls, companyById, claimsByPitch, asOf),
     events: buildEvents(calls, companies, claims, dailyPrices, {
       historyOf: (ticker) => raw.reported?.[ticker]?.history ?? null,
-      notesOf: (ticker) => dropRepeats(raw.filings?.[ticker]?.notes ?? []),
+      notesOf,
       since: new Date(Date.parse(asOf) - FILING_DAYS * 86_400_000).toISOString().slice(0, 10),
     }),
     companyById,

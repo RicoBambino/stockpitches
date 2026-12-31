@@ -44,12 +44,14 @@
   margin-bottom: 14px;
 }
 
+.said,
 .mentions {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.said li,
 .mentions li {
   display: grid;
   grid-template-columns: 74px minmax(0, 1fr) auto;
@@ -59,12 +61,17 @@
   border-bottom: 1px solid var(--border-hairline);
 }
 
+.said li > :first-child,
 .mentions li > :first-child {
   justify-self: start;
 }
 
 .mentions li a:nth-child(2):hover {
   text-decoration: underline;
+}
+
+.said p {
+  margin: 3px 0 0;
 }
 
 .owner {

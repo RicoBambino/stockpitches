@@ -1,3 +1,4 @@
+import type { AuthorWords } from '@/data/author-words';
 import type { FilingNotes } from '@/engine/filing-notes';
 import type { Reported } from '@/engine/reported';
 
@@ -105,10 +106,27 @@ export interface ThesisClaim {
   latestFilingDate: string | null;
   updatedAt: string;
   /**
-   * `thesis`: written for this specific pitch. `standard`: the same StockPitches guardrail applied
-   * to every company, which must never be presented as something the author claimed.
+   * `author`: said by the author, with the quote. `thesis`: chosen by StockPitches for this specific
+   * pitch. `standard`: the same guardrail applied to every company. Only the first may ever be
+   * presented as something the author claimed.
    */
-  origin?: 'thesis' | 'standard';
+  origin?: 'author' | 'thesis' | 'standard';
+  /** `author` claims only: the author's exact words. */
+  quote?: string;
+}
+
+/** A price the author gave. Reaching it is measured from our entry, the same for everyone. */
+export interface CallTarget {
+  kind: 'target' | 'best_case' | 'downside';
+  low: number;
+  high: number;
+  by: string | null;
+  quote: string;
+  /** Set when the view belongs to a guest, not to the author. */
+  whose: string | null;
+  /** We worked the price out from a percentage. */
+  isDerived: boolean;
+  reachedOn: string | null;
 }
 
 export interface InsiderTrade {
@@ -257,7 +275,11 @@ export interface Call {
   horizons: Partial<Record<HorizonKey, HorizonReturn>>;
   /** Raw price move since entry, unsigned by direction. Negative means it is cheaper now. */
   priceVsEntryPct: number | null;
+  /** The low end of the author's own target. Null without one, or when it is only a best case. */
   targetPrice: number | null;
+  targets: CallTarget[];
+  /** How the author said they would get out, in our words, each with the quote. */
+  exits: { says: string; quote: string }[];
   health: ThesisHealth;
 }
 
@@ -378,6 +400,8 @@ export interface EngineStore {
   reported?: Reported;
   /** What each company told the SEC between its reports, by ticker. */
   filings?: Record<string, FilingNotes>;
+  /** Targets and claims read from new posts, by pitch id. The ones we read by hand win over these. */
+  words?: Record<string, AuthorWords>;
   engineRuns: EngineRun[];
   lastUpdatedAt: string;
 }

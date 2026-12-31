@@ -195,20 +195,18 @@ export function buildEvents(
         sourceUrl: null,
       });
     }
-    if (c.targetPrice && c.direction === 'long' && c.targetPrice > c.entryPrice) {
-      const hit = bars.find((b) => b.high >= c.targetPrice!);
-      if (hit) {
-        events.push({
-          ...base,
-          id: `target:${c.id}`,
-          type: 'target_reached',
-          date: hit.date,
-          title: `${c.companyName} reached ${c.authorFirm}’s $${c.targetPrice} target`,
-          detail: `Entry was $${c.entryPrice} on ${c.entryDate}.`,
-          tone: 'positive',
-          sourceUrl: null,
-        });
-      }
+    const target = c.targets.find((t) => t.kind === 'target' && t.reachedOn);
+    if (target) {
+      events.push({
+        ...base,
+        id: `target:${c.id}`,
+        type: 'target_reached',
+        date: target.reachedOn!,
+        title: `${c.companyName} reached ${c.authorFirm}’s $${target.low} target`,
+        detail: `Entry was $${c.entryPrice} on ${c.entryDate}.`,
+        tone: 'positive',
+        sourceUrl: null,
+      });
     }
   }
 
