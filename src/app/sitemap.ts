@@ -24,6 +24,7 @@ const STATIC = [
   '/replay',
   '/compare',
   '/authors/compare',
+  '/authors/desk',
   '/portfolio',
   '/pricing',
   '/methodology',

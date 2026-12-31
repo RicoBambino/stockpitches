@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { formatCurrency, formatDay, withReferralUtm } from '@/lib/format';
+import type { AuthorNote } from '@/lib/author-desk';
 import type { Call, CallTarget, ThesisClaim } from '@/lib/types';
 import { Side } from '@/components/ui';
 import styles from './AuthorSaid.module.css';
@@ -89,11 +90,14 @@ function Targets({ call }: { call: Call }) {
 export function SaidByAuthor({
   call,
   claims,
+  notes = [],
   showWho = true,
   full = true,
 }: {
   call: Call;
   claims: ThesisClaim[];
+  /** The author's own verdicts, shown beside ours and never instead of them. */
+  notes?: AuthorNote[];
   showWho?: boolean;
   full?: boolean;
 }) {
@@ -109,25 +113,34 @@ export function SaidByAuthor({
       <Targets call={call} />
       {(claims.length > 0 || call.exits.length > 0) && (
         <ul className={styles.list}>
-          {claims.map((c) => (
-            <li key={c.id}>
-              <strong className={CLAIM_LABELS[c.status].tone}>{claimLabel(c)}</strong>
-              <div>
-                {c.statement}
-                <p className={styles.quote}>“{c.quote}”</p>
-                {c.latestEvidenceSummary && (
-                  <p className="small">
-                    {c.latestEvidenceSummary}{' '}
-                    {full && c.latestFilingUrl && (
-                      <a href={c.latestFilingUrl} target="_blank" rel="noopener" className="text-link">
-                        {c.latestFilingDate ? `Filing from ${formatDay(c.latestFilingDate)}` : 'See the filings'}
-                      </a>
-                    )}
-                  </p>
-                )}
-              </div>
-            </li>
-          ))}
+          {claims.map((c) => {
+            const own = notes.find((n) => n.kind === 'claim' && n.claimId === c.id);
+            return (
+              <li key={c.id}>
+                <strong className={CLAIM_LABELS[c.status].tone}>{claimLabel(c)}</strong>
+                <div>
+                  {c.statement}
+                  <p className={styles.quote}>“{c.quote}”</p>
+                  {c.latestEvidenceSummary && (
+                    <p className="small">
+                      {c.latestEvidenceSummary}{' '}
+                      {full && c.latestFilingUrl && (
+                        <a href={c.latestFilingUrl} target="_blank" rel="noopener" className="text-link">
+                          {c.latestFilingDate ? `Filing from ${formatDay(c.latestFilingDate)}` : 'See the filings'}
+                        </a>
+                      )}
+                    </p>
+                  )}
+                  {own && (
+                    <p className="small">
+                      {call.authorFirm} says this {own.verdict === 'right' ? 'came true' : 'did not come true'},{' '}
+                      {formatDay(own.toldOn)}.
+                    </p>
+                  )}
+                </div>
+              </li>
+            );
+          })}
           {call.exits.map((x) => (
             <li key={x.says}>
               <strong className="muted">Way out</strong>

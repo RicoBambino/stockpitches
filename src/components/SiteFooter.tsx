@@ -27,7 +27,7 @@ const TRUST = [
   ['/engine', 'Data status'],
   ['/feed.xml', 'RSS feed'],
   ['/disclaimer', 'Disclaimer'],
-  ['/terms#author-removal', 'For authors'],
+  ['/authors/desk', 'For authors'],
   ['/terms', 'Terms'],
   ['/privacy', 'Privacy'],
 ];

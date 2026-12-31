@@ -7,6 +7,9 @@ import { receiptSummary, receiptTitle, verdict } from '@/lib/receipt';
 import { getCallById, getCalls, getSaid, getTrackRecord } from '@/lib/repository';
 import { chartRange } from '@/lib/series';
 import { SaidByAuthor } from '@/components/AuthorSaid';
+import { AuthorWord } from '@/components/AuthorWord';
+import { notesFor } from '@/lib/author-desk';
+import { getAuthorVoice } from '@/lib/author-voice';
 import { LineChart } from '@/components/LineChart';
 import { ShareCard } from '@/components/ShareCard';
 import { Health, HitRate, Pct, Side } from '@/components/ui';
@@ -42,6 +45,7 @@ export default async function CallPage({ params }: { params: Promise<{ id: strin
   const record = getTrackRecord(call.authorId);
   const others = getCalls().filter((c) => c.companyId === call.companyId && c.id !== call.id);
   const said = getSaid(call);
+  const notes = notesFor(await getAuthorVoice(call.authorSlug), call.id);
   const reached = HORIZONS.filter((h) => call.horizons[h.key]);
 
   const steps: { title: string; detail: React.ReactNode }[] = [
@@ -148,10 +152,17 @@ export default async function CallPage({ params }: { params: Promise<{ id: strin
             </section>
           )}
 
+          {notes.some((n) => n.kind !== 'claim') && (
+            <section className="card">
+              <h2>From the author</h2>
+              <AuthorWord notes={notes} direction={call.direction} firm={call.authorFirm} />
+            </section>
+          )}
+
           {(said.length > 0 || call.targets.length > 0 || call.exits.length > 0) && (
             <section className="card">
               <h2>What {call.authorFirm} said</h2>
-              <SaidByAuthor call={call} claims={said} showWho={false} />
+              <SaidByAuthor call={call} claims={said} notes={notes} showWho={false} />
             </section>
           )}
 

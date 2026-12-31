@@ -55,7 +55,8 @@ create table if not exists stockpitches.author_notes (
   body text not null default '' check (char_length(body) <= 600),
   verdict text check (verdict in ('right', 'wrong')),
   sold_on date,
-  written_by uuid references auth.users(id) on delete set null,
+  -- What someone wrote leaves with their account.
+  written_by uuid not null references auth.users(id) on delete cascade,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   hidden_at timestamptz,

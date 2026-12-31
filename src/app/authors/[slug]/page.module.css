@@ -100,3 +100,29 @@
     grid-column: 2;
   }
 }
+
+.answers {
+  display: grid;
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.answers li {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.answers li > a {
+  justify-self: start;
+}
+
+@media (max-width: 640px) {
+  .answers li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+}

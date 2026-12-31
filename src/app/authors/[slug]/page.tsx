@@ -7,7 +7,9 @@ import { toIdeaRow } from '@/lib/ideas';
 import { formatDay, SITE_URL, withReferralUtm } from '@/lib/format';
 import { MIN_CALLS_TO_RANK } from '@/engine/track-record';
 import { CLAIM_LABELS, claimLabel } from '@/components/AuthorSaid';
+import { AuthorWord } from '@/components/AuthorWord';
 import { CopyBadge } from '@/components/CopyBadge';
+import { getAuthorVoice } from '@/lib/author-voice';
 import { FollowAuthor } from '@/components/FollowAuthor';
 import { Ledger } from '@/components/Ledger';
 import { LineChart } from '@/components/LineChart';
@@ -47,6 +49,12 @@ export default async function AuthorPage({ params }: { params: Promise<{ slug: s
   // A call already listed above with its own result is not repeated further down.
   const listed = new Set(calls.filter((c) => c.early).map((c) => c.id));
   const older = getOlderForAuthor(author.slug).filter((o) => !listed.has(o.id));
+  const voice = await getAuthorVoice(author.slug);
+  // Calls the author has something to say about, the latest first.
+  const answered = calls
+    .map((call) => ({ call, notes: voice.notes.filter((n) => n.callId === call.id && n.kind !== 'claim') }))
+    .filter((a) => a.notes.length > 0)
+    .sort((a, b) => b.notes[0].toldOn.localeCompare(a.notes[0].toldOn));
   const mentions = getPitchesForAuthor(author.id)
     .filter((p) => p.classification?.kind === 'coverage')
     .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
@@ -73,6 +81,7 @@ export default async function AuthorPage({ params }: { params: Promise<{ slug: s
       <header className={styles.top}>
         <div>
           <h1 className="display">{author.firm}</h1>
+          {voice.verified && <p className="pill pill-emerald">The author answers here</p>}
           <p>{author.bio}</p>
         </div>
         <div className={styles.actions}>
@@ -174,6 +183,25 @@ export default async function AuthorPage({ params }: { params: Promise<{ slug: s
 
       <OlderCalls calls={older} newer={new Set(calls.map((c) => c.id))} />
 
+      {answered.length > 0 && (
+        <section className="section">
+          <div className="section-head">
+            <h2>From the author</h2>
+            <p>Added by {author.firm} themselves. None of it counts in the record.</p>
+          </div>
+          <ul className={styles.answers}>
+            {answered.slice(0, 10).map(({ call, notes }) => (
+              <li key={call.id}>
+                <Link href={`/calls/${call.id}`} className="ticker-badge">
+                  {call.ticker}
+                </Link>
+                <AuthorWord notes={notes} direction={call.direction} firm={author.firm} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {said.length > 0 && (
         <section className="section">
           <div className="section-head">
@@ -226,11 +254,19 @@ export default async function AuthorPage({ params }: { params: Promise<{ slug: s
       <section className={`section ${styles.owner}`}>
         <h2 className="display">Is this your work?</h2>
         <p>
-          You can correct a call, add context, or ask us to remove your posts. Email{' '}
+          Reply to a call, tell readers when you sold, and say which of your claims came true. It is free and never changes a score.
+        </p>
+        <p>
+          <Link href={`/authors/desk?author=${author.slug}`} className="btn btn-primary">
+            Add your words
+          </Link>
+        </p>
+        <p className="muted small">
+          To correct a call or have your posts removed, write to{' '}
           <a href="mailto:editorial@stockpitches.com" className="text-link">
             editorial@stockpitches.com
           </a>{' '}
-          from your publication’s address. A paid plan never changes a score.
+          from your publication’s address.
         </p>
         {record.scoredCalls > 0 && <CopyBadge slug={author.slug} firm={author.firm} siteUrl={SITE_URL} />}
       </section>

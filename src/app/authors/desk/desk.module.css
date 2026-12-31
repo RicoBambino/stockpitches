@@ -1,0 +1,190 @@
+.points {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 18px 32px;
+  max-width: 980px;
+  margin: 0 0 30px;
+  padding: 0;
+  list-style: none;
+}
+
+.points p {
+  margin: 4px 0 0;
+  color: var(--text-secondary);
+}
+
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 14px;
+  max-width: 820px;
+}
+
+.panel p,
+.panel h2 {
+  margin: 0;
+}
+
+.panel [role='status']:empty {
+  display: none;
+}
+
+.waiting {
+  min-height: 190px;
+}
+
+.steps {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding-left: 20px;
+}
+
+.code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.code code {
+  padding: 8px 12px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  font-size: 13.5px;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pick {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  width: 100%;
+  max-width: 520px;
+}
+
+.owned {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.calls {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.calls li {
+  border-top: 1px solid var(--border-hairline);
+}
+
+.calls summary {
+  display: grid;
+  grid-template-columns: 66px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 13px 0;
+  cursor: pointer;
+}
+
+.calls summary > :first-child {
+  justify-self: start;
+}
+
+.calls summary > span > span {
+  display: block;
+  font-weight: 400;
+}
+
+.calls details[open] summary {
+  font-weight: 600;
+}
+
+.open {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 20px;
+  padding: 4px 0 22px 78px;
+}
+
+.form {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  width: 100%;
+}
+
+.form > label {
+  width: 100%;
+}
+
+.form textarea {
+  height: auto;
+  min-height: 84px;
+  padding: 10px 12px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.form .day {
+  max-width: 210px;
+}
+
+.claims {
+  display: grid;
+  gap: 14px;
+}
+
+.verdict {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.verdict legend {
+  padding: 0 0 6px;
+}
+
+.verdict div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+
+.verdict label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .open {
+    padding-left: 0;
+  }
+
+  .pick {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

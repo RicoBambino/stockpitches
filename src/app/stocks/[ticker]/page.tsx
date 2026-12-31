@@ -35,6 +35,9 @@ import { JournalCard } from '@/components/Journal';
 import { Ledger } from '@/components/Ledger';
 import { PriceAlertCard } from '@/components/PriceAlertForm';
 import { SaidByAuthor } from '@/components/AuthorSaid';
+import { AuthorWord } from '@/components/AuthorWord';
+import { notesFor, type AuthorNote } from '@/lib/author-desk';
+import { getAuthorVoice } from '@/lib/author-voice';
 import { ResultsCard } from '@/components/ResultsCard';
 import { StockChart } from '@/components/StockChart';
 import { UnlockDossier } from '@/components/UnlockDossier';
@@ -103,7 +106,7 @@ function distinctClaims(claims: ThesisClaim[]): ThesisClaim[] {
   return [...new Map(claims.map((c) => [c.statement, c])).values()];
 }
 
-function CallCard({ call }: { call: Call }) {
+function CallCard({ call, notes }: { call: Call; notes: AuthorNote[] }) {
   return (
     <article className={styles.call}>
       <header>
@@ -173,6 +176,7 @@ function CallCard({ call }: { call: Call }) {
           count toward the author’s record.
         </p>
       )}
+      <AuthorWord notes={notes} direction={call.direction} firm={call.authorFirm} />
       {Object.keys(call.horizons).length > 0 && (
         <p className={styles.horizons}>
           {HORIZONS.filter((h) => call.horizons[h.key]).map((h) => (
@@ -303,6 +307,9 @@ export default async function StockPage({ params }: { params: Promise<{ ticker: 
 
   const calls = getCallsForCompany(company.id);
   const mentions = getPitchesForCompany(company.id).filter((p) => p.classification?.kind === 'coverage');
+  const writers = [...new Set(calls.map((c) => c.authorSlug))];
+  const voices = new Map(await Promise.all(writers.map(async (slug) => [slug, await getAuthorVoice(slug)] as const)));
+  const notesOf = (c: Call) => notesFor(voices.get(c.authorSlug)!, c.id);
   const firstEntry = calls.map((c) => c.entryDate).filter((d): d is string => d !== null).sort()[0] ?? null;
   const ranges = [
     firstEntry && { label: 'Since the first call', data: chartRange(company.ticker, company.benchmarkTicker, firstEntry) },
@@ -414,7 +421,7 @@ export default async function StockPage({ params }: { params: Promise<{ ticker: 
             <section className="card">
               <h2>{calls.length === 1 ? 'The call' : `The calls (${calls.length})`}</h2>
               {calls.map((c) => (
-                <CallCard key={c.id} call={c} />
+                <CallCard key={c.id} call={c} notes={notesOf(c)} />
               ))}
               <Link href="/timing" className="text-link small">
                 Is it too late? See how calls do as they age
@@ -429,7 +436,7 @@ export default async function StockPage({ params }: { params: Promise<{ ticker: 
                 Their own words, checked against what {company.name} has filed. We do not add claims they did not make.
               </p>
               {spoken.map((c) => (
-                <SaidByAuthor key={c.id} call={c} claims={getSaid(c)} />
+                <SaidByAuthor key={c.id} call={c} claims={getSaid(c)} notes={notesOf(c)} />
               ))}
             </section>
           )}
