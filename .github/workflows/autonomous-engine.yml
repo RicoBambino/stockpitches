@@ -78,5 +78,5 @@ jobs:
         run: |
           if [ -n "$SITE_URL" ] && [ -n "$CRON_SECRET" ]; then
             sleep 300
-            curl -fsS --max-time 90 -H "Authorization: Bearer $CRON_SECRET" "$SITE_URL/api/cron/push"
+            curl -fsS --max-time 310 -H "Authorization: Bearer $CRON_SECRET" "$SITE_URL/api/cron/push"
           fi
