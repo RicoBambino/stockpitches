@@ -29,6 +29,8 @@ Pages were read on 29 December 2026. **[V]** means the vendor's own page. **[2H]
 
 | Gap | What we built |
 | --- | --- |
+| Readers cannot tell whether a price already assumes the good news | `/valuation` works out the growth a price needs, and compares it with what the company last reported |
+| Nobody says what being late costs | `/timing` measures buying a week, two weeks or two months after the pitch |
 | Nobody shows whether the pitch held up | SEC checks on every dossier, with the filing linked |
 | Returns are shown without the market | "Versus index" on every row, measured from the next open |
 | Records look better than they are | Hit rates with an uncertainty range. No ranking under three scored calls |
@@ -36,6 +38,8 @@ Pages were read on 29 December 2026. **[V]** means the vendor's own page. **[2H]
 | Ideas, filings and insider trades cost three subscriptions | One dossier, one portfolio page, one price |
 | Trackers start empty | Paste your holdings or open a broker file at `/start` and see who is long, who is short and which checks fail |
 | Nothing brings you back | An inbox, price alerts, saved screens that report new matches, and a calendar of what comes next |
+| Brokers show a gain without the market | `/portfolio/results` puts the same dollars into the S&P 500 on the day of each purchase |
+| Readers forget why they bought | A journal that brings each note back on a chosen day and asks whether it held up |
 | Readers never learn whether they are any good | "My calls" scores the reader by the same rules as the authors, and marks calls added after the fact |
 | Records are hard to check or pass on | A receipt for every call, with a share card that looks the same for wins and losses |
 | Cancelling is a fight | No card for the trial, 30-day refund, cancel in the billing page |
@@ -52,7 +56,7 @@ The old $7/mo plan is gone. At that price the card fee takes about 7% of each pa
 
 The line between free and Pro: **facts are free, attention is paid.** Free readers can look anything up. Pro watches for them, and gives them the working behind it.
 
-Search, the screener, comparing, the calendar and receipts are free, because they bring people in and give them something to share. Saving more than a few alerts, screens and calls is paid, and so are email, downloads and the past year of a reader's mix.
+Search, the screener, comparing, the map, the calculator, the calendar, public feeds and receipts are free, because they bring people in and give them something to share. Saving more than a few alerts, screens and calls is paid, and so are email, downloads and the past year of a reader's mix.
 
 ### What to expect
 

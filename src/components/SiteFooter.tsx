@@ -1,22 +1,28 @@
 import Link from 'next/link';
+import { ThemeChoice } from '@/components/ThemeChoice';
 import { getTaxonomyFacets } from '@/lib/repository';
 
 const RESEARCH = [
   ['/setups', 'Setups'],
   ['/authors', 'Author scoreboard'],
+  ['/map', 'Market map'],
   ['/screener', 'Stock screener'],
   ['/compare', 'Compare stocks'],
+  ['/valuation', 'What has to be true'],
   ['/calendar', 'Calendar'],
+  ['/timing', 'Is it too late?'],
   ['/simulator', 'Strategy simulator'],
   ['/shorts', 'Short reports'],
   ['/insiders', 'Insider buying'],
   ['/brief', 'Weekly brief'],
+  ['/review', 'Year in review'],
 ];
 
 const TRUST = [
   ['/methodology', 'How scoring works'],
   ['/corrections', 'Corrections'],
   ['/engine', 'Data status'],
+  ['/feed.xml', 'RSS feed'],
   ['/disclaimer', 'Disclaimer'],
   ['/terms#author-removal', 'For authors'],
   ['/terms', 'Terms'],
@@ -30,7 +36,7 @@ function Links({ title, items }: { title: string; items: string[][] }) {
       <ul className="footer-links">
         {items.map(([href, label]) => (
           <li key={href}>
-            <Link href={href}>{label}</Link>
+            {href.endsWith('.xml') ? <a href={href}>{label}</a> : <Link href={href}>{label}</Link>}
           </li>
         ))}
       </ul>
@@ -51,6 +57,7 @@ export function SiteFooter() {
             <p style={{ margin: 0, maxWidth: 320, fontSize: 14, color: '#94a3b8' }}>
               Losing calls stay on the page. Nobody pays to be listed, and nobody can pay to be ranked.
             </p>
+            <ThemeChoice />
           </div>
           <Links title="Research" items={RESEARCH} />
           <Links title="Sectors" items={sectors} />

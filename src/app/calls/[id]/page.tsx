@@ -7,7 +7,7 @@ import { receiptSummary, receiptTitle, verdict } from '@/lib/receipt';
 import { getCallById, getCalls, getTrackRecord } from '@/lib/repository';
 import { chartRange } from '@/lib/series';
 import { LineChart } from '@/components/LineChart';
-import { ShareCall } from '@/components/ShareCall';
+import { ShareCard } from '@/components/ShareCard';
 import { Health, HitRate, Pct, Side } from '@/components/ui';
 import styles from './page.module.css';
 
@@ -200,7 +200,14 @@ export default async function CallPage({ params }: { params: Promise<{ id: strin
         </div>
 
         <aside className={styles.side}>
-          <ShareCall id={call.id} title={receiptTitle(call)} text={`${receiptTitle(call)}: ${verdict(call)}`} ticker={call.ticker} />
+          <ShareCard
+            heading="Share this receipt"
+            card={`/calls/${call.id}/card`}
+            file={`stockpitches-${call.ticker.toLowerCase()}.png`}
+            title={receiptTitle(call)}
+            text={`${receiptTitle(call)}: ${verdict(call)}`}
+            note="Winning and losing calls get the same card."
+          />
           <section className="card">
             <h2>{call.authorFirm}</h2>
             <p>

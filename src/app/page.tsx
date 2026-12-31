@@ -1,10 +1,22 @@
 import { Suspense } from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
-import { getAllAuthors, getCalls, getEvents, getLiveStore, getSetups, getTaxonomyFacets, getTrackRecord } from '@/lib/repository';
+import {
+  getAllAuthors,
+  getCalls,
+  getEvents,
+  getLiveStore,
+  getReviewYears,
+  getSetups,
+  getTaxonomyFacets,
+  getTrackRecord,
+  getYearReview,
+} from '@/lib/repository';
 import { getEveryCallStudy, getIdeaRows } from '@/lib/ideas';
-import { formatDay } from '@/lib/format';
+import { formatDay, SITE_URL } from '@/lib/format';
 import { freeCutoff, visibleEvents } from '@/lib/signals';
 import { MIN_CALLS_TO_RANK } from '@/engine/track-record';
+import { yearHeadline } from '@/engine/year-review';
 import { EventFeed } from '@/components/EventFeed';
 import { IdeaExplorer } from '@/components/IdeaExplorer';
 import { Ledger } from '@/components/Ledger';
@@ -13,6 +25,10 @@ import { NewsletterBox } from '@/components/NewsletterBox';
 import { SetupLine } from '@/components/SetupCard';
 import { HitRate, Pct } from '@/components/ui';
 import styles from './page.module.css';
+
+export const metadata: Metadata = {
+  alternates: { canonical: SITE_URL, types: { 'application/rss+xml': `${SITE_URL}/feed.xml` } },
+};
 
 export default function HomePage() {
   const store = getLiveStore();
@@ -25,6 +41,8 @@ export default function HomePage() {
     .filter(({ record }) => record.scoredCalls >= MIN_CALLS_TO_RANK)
     .sort((a, b) => b.record.skillScore! - a.record.skillScore!);
   const spread = ranked.length > 5 ? [...ranked.slice(0, 3), ...ranked.slice(-2)] : ranked;
+  const [year] = getReviewYears();
+  const review = year ? getYearReview(String(year)) : null;
   const sources = new Set(calls.map((c) => c.authorId)).size;
 
   return (
@@ -145,6 +163,19 @@ export default function HomePage() {
             ))}
           </div>
         </section>
+
+        {review && (
+          <Link href={`/review/${year}`} className={styles.year}>
+            <span className="display">{year}</span>
+            <span>
+              <strong>{yearHeadline(review)}.</strong>
+              <span className="muted">
+                {review.calls} calls by {review.authors} authors. See the best, the worst, and what separated them.
+              </span>
+            </span>
+            <span className="text-link">Year in review</span>
+          </Link>
+        )}
 
         <section className="section" id="ideas" style={{ scrollMarginTop: 70 }}>
           <div className="section-head">

@@ -71,11 +71,13 @@
 .main,
 .side {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
   min-width: 0;
 }
 
-.main > section > h2 {
+.main > section > h2,
+.side > section > h2 {
   margin-bottom: 14px;
 }
 
@@ -272,4 +274,10 @@
     flex-direction: column;
     gap: 6px;
   }
+}
+
+.assumes {
+  margin: 0 0 8px;
+  font-size: 16px;
+  line-height: 1.5;
 }

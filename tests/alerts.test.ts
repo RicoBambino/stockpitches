@@ -44,7 +44,7 @@ const thesis = (over: Partial<UserThesis> = {}): UserThesis => ({
 });
 
 const portfolio = (over: Partial<Portfolio> = {}): Portfolio => ({ ...EMPTY_PORTFOLIO, ...over });
-const holding = (ticker: string) => ({ ticker, shares: null, costBasis: null, note: '', addedAt: '2026-12-01' });
+const holding = (ticker: string) => ({ ticker, shares: null, costBasis: null, boughtOn: null, note: '', addedAt: '2026-12-01' });
 const WEEK_AGO = alertsSince(NOW, null);
 
 describe('which alerts a reader gets', () => {

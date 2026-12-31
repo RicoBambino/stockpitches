@@ -27,6 +27,7 @@ export type SectorName =
   | 'Utilities';
 
 export const COUNTRY_CODES: Record<string, string> = {
+  Guernsey: 'GG',
   'United States': 'US',
   Canada: 'CA',
   'United Kingdom': 'GB',
@@ -166,6 +167,19 @@ const ROWS: Row[] = [
   ['SKIL', 'Skillsoft', 'Technology', 'Corporate learning', US, 'Corporate training content and software.'],
   ['HAIN', 'Hain Celestial', 'Consumer Staples', 'Packaged food', US, 'Natural and organic packaged foods, with heavy debt.'],
   ['PACS', 'PACS Group', 'Health Care', 'Skilled nursing', US, 'Operates skilled nursing facilities.'],
+  ['BUR', 'Burford Capital', 'Financials', 'Litigation Finance', 'Guernsey', 'Pays for commercial lawsuits in return for a share of the outcome.'],
+  ['TEVA', 'Teva Pharmaceutical', 'Health Care', 'Pharmaceuticals', 'Israel', 'One of the largest makers of generic medicines, with a growing branded business.', true],
+  ['VISN', 'Vistance Networks', 'Technology', 'Network Equipment', 'United States', 'Makes equipment for broadband and wireless networks. Formerly CommScope.'],
+  ['TIGR', 'UP Fintech', 'Financials', 'Online Brokerage', 'China', 'Runs the Tiger Brokers trading app for investors in Asia.'],
+  ['FWRD', 'Forward Air', 'Industrials', 'Freight & Logistics', 'United States', 'Moves time-sensitive freight by road and arranges transport for other carriers.'],
+  ['NFE', 'New Fortress Energy', 'Utilities', 'LNG & Power', 'United States', 'Ships liquefied natural gas and builds power plants that run on it.'],
+  ['CUBI', 'Customers Bancorp', 'Financials', 'Regional Bank', 'United States', 'Bank holding company for Customers Bank, which lends mainly to businesses.'],
+  ['LLY', 'Eli Lilly', 'Health Care', 'Pharmaceuticals', 'United States', 'Drug maker behind the diabetes and weight-loss medicines Mounjaro and Zepbound.', true],
+  ['FPH', 'Five Point Holdings', 'Real Estate', 'Land Development', 'United States', 'Plans and develops large residential communities in California.'],
+  ['KVYO', 'Klaviyo', 'Technology', 'Marketing Software', 'United States', 'Email and text marketing software for online stores.'],
+  ['NHI', 'National Health Investors', 'Real Estate', 'Health Care REIT', 'United States', 'Owns senior housing and medical buildings and leases them to operators.'],
+  ['UNH', 'UnitedHealth Group', 'Health Care', 'Health Insurance', 'United States', 'Largest US health insurer, and owner of the care and pharmacy business Optum.', true],
+  ['VZ', 'Verizon', 'Communication Services', 'Telecom', 'United States', 'Sells mobile and home internet service across the United States.', true],
 ];
 
 export const COMPANY_PROFILES: Map<string, CompanyProfile> = new Map(

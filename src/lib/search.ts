@@ -8,11 +8,16 @@ export interface SearchEntry {
 }
 
 export const SITE_PAGES: SearchEntry[] = [
+  ['/map', 'Market map', 'Every stock on one page, by sector'],
   ['/screener', 'Screener', 'Filter every stock by calls, checks and figures'],
   ['/compare', 'Compare stocks', 'Up to four side by side'],
+  ['/valuation', 'What has to be true', 'Valuation: the growth a price needs'],
   ['/calendar', 'Calendar', 'Company reports and call milestones ahead'],
   ['/setups', 'Setups', 'Situations worth a look'],
   ['/authors', 'Scoreboard', 'Who has been right'],
+  ['/authors/compare', 'Compare authors', 'Records side by side'],
+  ['/review', 'Year in review', 'The best and worst calls of the year'],
+  ['/timing', 'Is it too late?', 'Buying a week or a month after a call'],
   ['/simulator', 'Simulator', 'Test rules on past calls'],
   ['/signals', 'Signals', 'Everything that changed'],
   ['/shorts', 'Short reports', 'The case against'],
@@ -20,6 +25,8 @@ export const SITE_PAGES: SearchEntry[] = [
   ['/brief', 'Weekly brief', 'The week in one page'],
   ['/portfolio', 'Your portfolio', 'The stocks you own'],
   ['/portfolio/inbox', 'Your inbox', 'What changed for you'],
+  ['/portfolio/results', 'Your results', 'Your stocks against the same dollars in the S&P 500'],
+  ['/portfolio/journal', 'Journal', 'What you thought, and the price that day'],
   ['/portfolio/checkup', 'Portfolio checkup', 'What stands out in your mix'],
   ['/portfolio/alerts', 'Your alerts', 'Prices, checks and screens you watch'],
   ['/portfolio/calls', 'Your track record', 'Score your own calls'],

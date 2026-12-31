@@ -29,7 +29,10 @@ export default function AuthorsPage() {
         <h1>Scoreboard</h1>
         <p>
           Every author is judged on their own public calls, measured against the index from the next market open. Nobody
-          pays to appear here, and losing calls are never removed.
+          pays to appear here, and losing calls are never removed.{' '}
+          <Link href="/authors/compare" className="text-link">
+            Compare two or three
+          </Link>
         </p>
       </header>
 

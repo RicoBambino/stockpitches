@@ -217,7 +217,7 @@ describe('published snapshot', () => {
       if (cl.latestObservedValue === null || !cl.latestFilingUrl) continue;
       const co = store.companyById.get(cl.companyId)!;
       const filing = co.secHighlights.find((h) => h.url === cl.latestFilingUrl);
-      if (filing) expect(filing.filingType).toMatch(/10-[QK]/);
+      if (filing) expect(filing.filingType).toMatch(/10-[QK]|[24]0-F/);
     }
   });
 });

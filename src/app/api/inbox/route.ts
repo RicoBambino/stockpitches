@@ -1,5 +1,5 @@
 import { getServerEntitlement } from '@/lib/auth';
-import { buildAlertsForUser, reachedPriceAlerts, type AlertItem } from '@/lib/inbox';
+import { buildAlertsForUser, changeSinceNotes, reachedPriceAlerts, type AlertItem } from '@/lib/inbox';
 import { EMPTY_PORTFOLIO, PortfolioSchema } from '@/lib/portfolio';
 import { getCoverageCards, getEvents, getLiveStore } from '@/lib/repository';
 import { newScreenMatches } from '@/lib/screener';
@@ -14,6 +14,8 @@ export interface InboxAnswer {
   hidden: number;
   /** Price alert id to the day it was reached. */
   reached: Record<string, string>;
+  /** Note id to the price change since it was written, in percent. */
+  sinceNote: Record<string, number>;
   asOf: string;
 }
 
@@ -29,7 +31,8 @@ export async function POST(req: Request) {
     const events = getEvents();
     const since = new Date(Date.parse(store.lastUpdatedAt) - INBOX_DAYS * 86_400_000);
     const reached = reachedPriceAlerts(portfolio.priceAlerts, store.dailyPrices);
-    const extras = { reached, matches: newScreenMatches(portfolio.screens, getCoverageCards()) };
+    const matches = newScreenMatches(portfolio.screens, getCoverageCards());
+    const extras = { reached, matches, today: new Date().toISOString().slice(0, 10) };
     const all = buildAlertsForUser(portfolio, events, store, since, extras);
     const visible = visibleEvents(events, isPro, freeCutoff(store.lastUpdatedAt));
     const items = isPro ? all : buildAlertsForUser(portfolio, visible, store, since, extras);
@@ -37,6 +40,7 @@ export async function POST(req: Request) {
       items,
       hidden: all.length - items.length,
       reached: Object.fromEntries(reached),
+      sinceNote: changeSinceNotes(portfolio.notes, store.dailyPrices),
       asOf: store.lastUpdatedAt,
     } satisfies InboxAnswer);
   } catch (err) {

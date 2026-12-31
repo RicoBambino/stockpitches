@@ -18,7 +18,7 @@ export default function ScreenerPage() {
         <h1>Screener</h1>
         <p>Combine what people say about a stock with what its filings show. Every match is free to see.</p>
       </header>
-      <Suspense fallback={<div className="card muted">Loading the screener</div>}>
+      <Suspense fallback={<div className="card muted" style={{ minHeight: '100vh' }}>Loading the screener</div>}>
         <Screener cards={getCoverageCards()} />
       </Suspense>
       <p className="muted small">

@@ -26,6 +26,7 @@ export const PositionSchema = z.object({
   ticker,
   shares: z.number().positive().max(1e9).nullable().default(null),
   costBasis: z.number().positive().max(1e7).nullable().default(null),
+  boughtOn: z.iso.date().nullable().default(null),
   note: z.string().max(500).default(''),
   addedAt: z.string().max(40),
 });
@@ -61,6 +62,20 @@ export const OwnCallSchema = z.object({
   createdAt: z.string().max(40),
 });
 
+export const MAX_NOTE = 1000;
+
+/** A line in the reader's journal, with the price on the day so hindsight has less room. */
+export const NoteSchema = z.object({
+  id: z.string().min(1).max(40),
+  ticker,
+  text: z.string().max(MAX_NOTE),
+  price: z.number().positive().max(1e7).nullable().default(null),
+  /** The day the reader wants to look at it again. */
+  reviewOn: z.iso.date().nullable().default(null),
+  outcome: z.enum(['right', 'wrong']).nullable().default(null),
+  createdAt: z.string().max(40),
+});
+
 export const SavedScreenSchema = z.object({
   id: z.string().min(1).max(40),
   name: z.string().trim().min(1).max(60),
@@ -85,16 +100,20 @@ export const PortfolioSchema = z.object({
   priceAlerts: z.array(PriceAlertSchema).max(PRO_LIMITS.priceAlerts).default([]),
   calls: z.array(OwnCallSchema).max(PRO_LIMITS.calls).default([]),
   screens: z.array(SavedScreenSchema).max(PRO_LIMITS.screens).default([]),
+  notes: z.array(NoteSchema).max(PRO_LIMITS.notes).default([]),
+  /** The secret half of the reader's private calendar and feed addresses. */
+  feedKey: z.uuid().nullable().default(null),
   /** Keys of inbox items already read. */
   read: z.array(z.string().max(160)).max(MAX_READ).default([]),
 });
 
-export const ADDED_LATER = ['priceAlerts', 'calls', 'screens', 'read'] as const;
+export const ADDED_LATER = ['priceAlerts', 'calls', 'screens', 'notes', 'feedKey', 'read'] as const;
 
 export type Position = z.infer<typeof PositionSchema>;
 export type UserThesis = z.infer<typeof UserThesisSchema>;
 export type PriceAlert = z.infer<typeof PriceAlertSchema>;
 export type OwnCall = z.infer<typeof OwnCallSchema>;
+export type Note = z.infer<typeof NoteSchema>;
 export type SavedScreen = z.infer<typeof SavedScreenSchema>;
 export type Portfolio = z.infer<typeof PortfolioSchema>;
 
@@ -105,6 +124,8 @@ export const EMPTY_PORTFOLIO: Portfolio = {
   priceAlerts: [],
   calls: [],
   screens: [],
+  notes: [],
+  feedKey: null,
   read: [],
 };
 
@@ -161,4 +182,10 @@ export interface StockOption {
   ticker: string;
   slug: string;
   name: string;
+}
+
+export interface JournalStock extends StockOption {
+  price: number;
+  /** Our estimate of the next report, so a note can come back when there is something to compare it with. */
+  nextReport: string | null;
 }

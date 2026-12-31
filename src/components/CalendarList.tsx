@@ -6,7 +6,7 @@ import { CalendarPlus } from 'lucide-react';
 import { CALENDAR_LABELS, type CalendarItem, type CalendarType } from '@/engine/calendar';
 import { usePro } from '@/context/ProContext';
 import { saveFile, useAddress } from '@/lib/address';
-import { toIcs } from '@/lib/ics';
+import { calendarEvent, toIcs } from '@/lib/ics';
 import styles from './CalendarList.module.css';
 
 const WEEKS_SHOWN = 4;
@@ -75,7 +75,7 @@ export function CalendarList({ items, asOf }: { items: CalendarItem[]; asOf: str
             type="button"
             className="btn btn-secondary btn-sm"
             disabled={!list.length}
-            onClick={() => saveFile('stockpitches-calendar.ics', 'text/calendar', toIcs(list, new Date()))}
+            onClick={() => saveFile('stockpitches-calendar.ics', 'text/calendar', toIcs(list.map(calendarEvent), new Date()))}
           >
             <CalendarPlus size={15} aria-hidden="true" /> Add to my calendar
           </button>
@@ -133,7 +133,10 @@ export function CalendarList({ items, asOf }: { items: CalendarItem[]; asOf: str
       )}
       <p className="muted small">
         Every date is our estimate. Report dates follow the company’s earlier SEC filings, and it may announce its results
-        some days before it files. Check with the company before you rely on one.
+        some days before it files. Check with the company before you rely on one.{' '}
+        <Link href="/portfolio/alerts#apps" className="text-link">
+          Subscribe from your own calendar
+        </Link>
       </p>
     </div>
   );

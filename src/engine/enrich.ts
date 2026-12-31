@@ -6,6 +6,7 @@ import { classifyPost, COMMENTARY_FIRST_AUTHOR_IDS } from '@/engine/call-classif
 import { buildEvents, type FeedEvent } from '@/engine/events';
 import { isFinancialCompany, withholdImplausibleFundamentals } from '@/engine/plausibility';
 import { buildSetups, type Setup } from '@/engine/setups';
+import { withReported } from '@/engine/reported';
 import { computeSignal } from '@/engine/signal-score';
 import { PUBLIC_RESEARCH_FEEDS } from '@/engine/sources';
 import { computeThesisHealth, evaluateThesisClaim } from '@/engine/thesis-evaluator';
@@ -112,8 +113,12 @@ function regradeClaim(claim: ThesisClaim, company: Company | undefined, isShort:
     revenue_growth_yoy_pct: company.revenueGrowthYoyPct,
     operating_margin_pct: company.operatingMarginPct,
     net_debt_ebitda: company.netDebtEbitda,
+    gross_margin_pct: company.grossMarginPct,
+    shares_change_yoy_pct: company.sharesChangeYoyPct,
   };
-  const observed = claim.metricKey in fromCompany ? fromCompany[claim.metricKey] : claim.latestObservedValue;
+  const current = fromCompany[claim.metricKey];
+  // Undefined means this snapshot never read the figure, so the engine's own reading stands.
+  const observed = current === undefined ? claim.latestObservedValue : current;
   const stale = STALE_FUNDAMENTALS[company.ticker] !== undefined;
   if (observed === null || observed === undefined || stale) {
     return {
@@ -203,7 +208,7 @@ export function enrichStore(raw: EngineStore): EnrichedStore {
   }
 
   const rawNames = new Map(raw.companies.map((c) => [c.id, c.name]));
-  const profiled = new Map(raw.companies.map((c) => [c.id, applyProfile(c)]));
+  const profiled = new Map(raw.companies.map((c) => [c.id, applyProfile(withReported(c, raw.reported?.[c.ticker]))]));
 
   let pitches = raw.pitches
     .map((p) => ({

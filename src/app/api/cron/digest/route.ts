@@ -7,7 +7,7 @@ import { buildAlertsForUser, reachedPriceAlerts } from '@/lib/inbox';
 import { getEvents, getLiveStore, getSetups } from '@/lib/repository';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
 import { isAuthorizedCron, unauthorizedCron } from '../authorize';
-import { loadReaders, must, optedIn, PAGE, type Reader } from '../readers';
+import { loadReaders, must, optedIn, PAGE, type Reader } from '@/lib/readers';
 
 export const maxDuration = 60;
 
@@ -58,6 +58,7 @@ async function run(db: AdminDb, address: string, now: Date) {
     const personal = reader?.isPro
       ? buildAlertsForUser(reader.portfolio, events, store, new Date(content.from), {
           reached: reachedPriceAlerts(reader.portfolio.priceAlerts, store.dailyPrices),
+          today,
         })
       : [];
     if ((last && last > recent) || !digestHasNews(content, personal)) {

@@ -9,8 +9,10 @@ import {
   getCallsForCompany,
   getClaimsForCompany,
   getCompanyBySlugOrTicker,
+  getHistory,
   getLiveStore,
   getPitchesForCompany,
+  toJournalStock,
 } from '@/lib/repository';
 import { getServerEntitlement } from '@/lib/auth';
 import { evaluateDossierAccess, METER_COOKIE_NAME, verifyMeterCookie, type DossierAccessState } from '@/lib/meter';
@@ -20,8 +22,12 @@ import { chartRange } from '@/lib/series';
 import { HORIZONS } from '@/engine/calls';
 import { INSIDER_WINDOW_DAYS, summarizeInsiders } from '@/engine/signal-score';
 import type { Call, ClaimStatus, Company, CoverageReason, ThesisClaim } from '@/lib/types';
+import { valuationBase } from '@/engine/valuation-base';
+import { growthNeeded, START_MULTIPLE, START_WANT, START_YEARS, startingPoint } from '@/lib/valuation';
 import { AddCheck } from '@/components/AddCheck';
 import { AddToPortfolio } from '@/components/AddToPortfolio';
+import { FilingProgress } from '@/components/FilingProgress';
+import { JournalCard } from '@/components/Journal';
 import { Ledger } from '@/components/Ledger';
 import { PriceAlertCard } from '@/components/PriceAlertForm';
 import { StockChart } from '@/components/StockChart';
@@ -51,7 +57,8 @@ export async function generateMetadata({ params }: { params: Promise<{ ticker: s
   const title = `${company.name} (${company.ticker}): the pitch, the result, the filings`;
   const description = headline(company, getCallsForCompany(company.id));
   const url = `${SITE_URL}/stocks/${company.slug}`;
-  return { title, description, alternates: { canonical: url }, openGraph: { title, description, url, type: 'article' } };
+  const types = { 'application/rss+xml': `${url}/feed.xml` };
+  return { title, description, alternates: { canonical: url, types }, openGraph: { title, description, url, type: 'article' } };
 }
 
 const CLAIM_TEXT: Record<ClaimStatus, { label: string; tone: string }> = {
@@ -308,6 +315,13 @@ export default async function StockPage({ params }: { params: Promise<{ ticker: 
     { label: '6 months', data: chartRange(company.ticker, company.benchmarkTicker, null, 126) },
     { label: 'All history', data: chartRange(company.ticker, company.benchmarkTicker, null) },
   ].flatMap((r) => (r && r.data ? [{ label: r.label, ...r.data }] : []));
+  const history = getHistory(company.ticker);
+  const firstCall = calls.at(-1);
+  const priced = valuationBase(company, history);
+  // Revenue growth says little about a lender or a property company.
+  const base = priced?.financial ? null : priced;
+  const opening = base && startingPoint(base);
+  const needed = base ? growthNeeded(base, opening!) : 0;
   const related = getCalls()
     .filter((c) => c.sectorSlug === company.sectorSlug && c.companyId !== company.id)
     .slice(0, 5)
@@ -407,7 +421,18 @@ export default async function StockPage({ params }: { params: Promise<{ ticker: 
               {calls.map((c) => (
                 <CallCard key={c.id} call={c} />
               ))}
+              <Link href="/timing" className="text-link small">
+                Is it too late? See how calls do as they age
+              </Link>
             </section>
+          )}
+
+          {history && (
+            <FilingProgress
+              history={history}
+              name={company.name}
+              call={firstCall ? { date: firstCall.publishedAt.slice(0, 10), author: firstCall.authorFirm, first: calls.length > 1 } : null}
+            />
           )}
 
           <Suspense fallback={<div className="card muted">Loading the evidence</div>}>
@@ -461,6 +486,23 @@ export default async function StockPage({ params }: { params: Promise<{ ticker: 
               </a>
             )}
           </section>
+          {base && (
+            <section className="card">
+              <h2>What the price assumes</h2>
+              <p className={styles.assumes}>
+                To earn {START_WANT}% a year for {START_YEARS} years, revenue{' '}
+                <strong>{needed < 0 ? `can shrink ${Math.abs(needed)}%` : `has to grow ${needed}%`} a year</strong>.
+                {base.growthPct !== null && ` It ${base.growthPct < 0 ? 'shrank' : 'grew'} ${Math.abs(base.growthPct)}% last year.`}
+              </p>
+              <p className="muted small">
+                With a {opening!.margin}% profit margin and {START_MULTIPLE} times profit at the end.
+              </p>
+              <Link href={`/valuation?stock=${company.slug}`} className="text-link small">
+                Change the assumptions
+              </Link>
+            </section>
+          )}
+          <JournalCard stock={toJournalStock(company)} />
           {company.currentPrice > 0 && <PriceAlertCard ticker={company.ticker} last={company.currentPrice} />}
           <AddCheck
             ticker={company.ticker}

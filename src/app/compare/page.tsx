@@ -39,7 +39,7 @@ export default function ComparePage() {
         <h1>Compare stocks</h1>
         <p>Up to four side by side, against the S&P 500. The address keeps your choice, so you can share it.</p>
       </header>
-      <Suspense fallback={<div className="card muted">Loading the comparison</div>}>
+      <Suspense fallback={<div className="card muted" style={{ minHeight: '100vh' }}>Loading the comparison</div>}>
         <CompareDesk cards={cards} pairs={startingPairs(cards)} />
       </Suspense>
     </div>

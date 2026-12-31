@@ -5,10 +5,12 @@ import {
   formatMetric,
   gradeUserThesis,
   THESIS_METRICS,
+  type Note,
   type Portfolio,
   type PriceAlert,
   type UserThesis,
 } from '@/lib/portfolio';
+import { formatDay } from '@/lib/format';
 import type { DailyBar } from '@/lib/types';
 
 /**
@@ -20,7 +22,7 @@ export type AlertStore = Pick<EnrichedStore, 'calls' | 'companies'>;
 export interface AlertItem {
   /** Recorded once the email is accepted, so the same item is never sent twice. */
   key: string;
-  kind: 'check' | 'price' | 'screen' | 'stock' | 'author';
+  kind: 'check' | 'price' | 'screen' | 'note' | 'stock' | 'author';
   type?: EventType;
   ticker: string;
   companySlug: string;
@@ -45,7 +47,13 @@ export interface AlertExtras {
   /** Price alert id to the day its price was first reached. */
   reached?: ReadonlyMap<string, string>;
   matches?: ScreenMatch[];
+  /** Notes whose review day has come by this day are due. */
+  today?: string;
 }
+
+/** Where an item leads. A reminder opens the note, everything else the stock. */
+export const alertPath = (a: Pick<AlertItem, 'kind' | 'companySlug'>) =>
+  a.kind === 'note' ? '/portfolio/journal' : `/stocks/${encodeURIComponent(a.companySlug)}`;
 
 const lowerFirst = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
 
@@ -55,10 +63,13 @@ const lowerFirst = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + 
  */
 export const thesisKey = (t: UserThesis) => `thesis:${t.id}:${t.metric}${t.operator}${t.target}:fails`;
 export const priceKey = (a: PriceAlert) => `price:${a.id}:${a.direction}${a.price}`;
+/** A new review day makes a new reminder. */
+export const noteKey = (n: Pick<Note, 'id' | 'reviewOn'>) => `note:${n.id}:${n.reviewOn}`;
+export const isDue = (n: Pick<Note, 'reviewOn'>, today: string) => n.reviewOn !== null && n.reviewOn <= today;
 export const screenKey = (m: Pick<ScreenMatch, 'screenId' | 'ticker'>) => `screen:${m.screenId}:${m.ticker}`;
 
 /** These keys describe something that stays true, so their delivery records must not expire. */
-export const LASTING_KEYS = ['thesis:', 'price:', 'screen:'] as const;
+export const LASTING_KEYS = ['thesis:', 'price:', 'screen:', 'note:'] as const;
 
 function observedSentence(t: UserThesis, observed: number): string {
   const value = formatMetric(t.metric, observed);
@@ -78,6 +89,27 @@ export const formatPrice = (v: number) =>
 export const describePriceAlert = (a: Pick<PriceAlert, 'direction' | 'price'>) =>
   `closes ${a.direction === 'above' ? 'at or above' : 'at or below'} ${formatPrice(a.price)}`;
 
+/**
+ * A price from an earlier day, moved to where it would stand on `now`. The printed price counts, so
+ * only a split, never a dividend, puts it on a new scale.
+ */
+function carried(price: number, then: DailyBar, now: DailyBar): number {
+  const grown = (price * now.adjClose) / then.adjClose;
+  return grown / now.close > 1.4 || grown / now.close < 0.7 ? grown : now.close;
+}
+
+/** How far the price has moved since each note was written. */
+export function changeSinceNotes(notes: Note[], dailyPrices: Record<string, DailyBar[]>): Record<string, number> {
+  const changes: Record<string, number> = {};
+  for (const n of notes) {
+    const bars = dailyPrices[n.ticker] ?? [];
+    const base = bars.findLast((b) => b.date <= n.createdAt.slice(0, 10));
+    if (!base || !n.price) continue;
+    changes[n.id] = Math.round((carried(n.price, base, bars[bars.length - 1]) / n.price - 1) * 1000) / 10;
+  }
+  return changes;
+}
+
 /** The first close at or past the price, counting from the day the alert was set. */
 export function reachedPriceAlerts(
   alerts: PriceAlert[],
@@ -89,32 +121,29 @@ export function reachedPriceAlerts(
     const bars = dailyPrices[a.ticker] ?? [];
     const base = bars.findLast((b) => b.date <= from);
     if (!base) continue;
-    // Alerts are about the printed price. Only a split, never a dividend, puts it on a new scale.
-    const inAlertTerms = (b: DailyBar) => {
-      const grown = (a.basePrice * b.adjClose) / base.adjClose;
-      return grown / b.close > 1.4 || grown / b.close < 0.7 ? grown : b.close;
-    };
     const hit = bars.find(
-      (b) => b.date >= from && (a.direction === 'above' ? inAlertTerms(b) >= a.price : inAlertTerms(b) <= a.price)
+      (b) =>
+        b.date >= from &&
+        (a.direction === 'above' ? carried(a.basePrice, base, b) >= a.price : carried(a.basePrice, base, b) <= a.price)
     );
     if (hit) reached.set(a.id, hit.date);
   }
   return reached;
 }
 
-/** Events carry no author, but call-related ids end in the id of the call they are about. */
 function authorsByCall(store: AlertStore): Map<string, string> {
   return new Map(store.calls.map((c) => [c.id, c.authorSlug]));
 }
 
-const callIdOf = (eventId: string) => eventId.slice(eventId.indexOf(':') + 1);
+/** Events carry no author, but call-related ids end in the id of the call they are about. */
+export const callIdOf = (eventId: string) => eventId.slice(eventId.indexOf(':') + 1);
 
 export function buildAlertsForUser(
   portfolio: Portfolio,
   events: FeedEvent[],
   store: AlertStore,
   since: Date,
-  { reached = new Map(), matches = [] }: AlertExtras = {}
+  { reached = new Map(), matches = [], today = '' }: AlertExtras = {}
 ): AlertItem[] {
   const companies = new Map(store.companies.map((c) => [c.ticker.toUpperCase(), c]));
   const firstDay = since.toISOString().slice(0, 10);
@@ -168,6 +197,22 @@ export function buildAlertsForUser(
     });
   }
 
+  for (const n of portfolio.notes) {
+    const company = companies.get(n.ticker);
+    if (!company || !isDue(n, today)) continue;
+    alerts.push({
+      key: noteKey(n),
+      kind: 'note',
+      ticker: company.ticker,
+      companySlug: company.slug,
+      title: `Time to look at ${company.name} again`,
+      detail: n.text ? `You wrote: “${n.text}”` : `You wrote a note on ${formatDay(n.createdAt.slice(0, 10))} and asked for a reminder.`,
+      date: n.reviewOn,
+      tone: 'neutral',
+      sourceUrl: null,
+    });
+  }
+
   const held = new Set(portfolio.positions.map((p) => p.ticker.toUpperCase()));
   const follows = new Set(portfolio.follows);
   const authorOf = authorsByCall(store);
@@ -195,7 +240,7 @@ export function buildAlertsForUser(
 }
 
 /**
- * Recorded checks that no longer fail, price alerts that were removed, and stocks that left a screen.
+ * Recorded checks that no longer fail, price alerts and reminders that were removed, and stocks that left a screen.
  * Forgetting them lets the next one through. A missing figure is not a recovery, so those stay on record.
  */
 export function settledKeys(
@@ -210,6 +255,7 @@ export function settledKeys(
       .filter((t) => gradeUserThesis(t, companies.get(t.ticker.toUpperCase())).status !== 'holds')
       .map(thesisKey),
     ...portfolio.priceAlerts.map(priceKey),
+    ...portfolio.notes.map(noteKey),
     ...matches.map(screenKey),
   ]);
   return [...delivered].filter((key) => LASTING_KEYS.some((p) => key.startsWith(p)) && !open.has(key));

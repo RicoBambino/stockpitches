@@ -8,32 +8,13 @@ import { usePro } from '@/context/ProContext';
 import { formatUsdCompact } from '@/lib/format';
 import { parseHoldings } from '@/lib/holdings';
 import type { CoverageCard } from '@/lib/portfolio';
+import { DateCell, NumberCell } from '@/components/PositionCells';
 import { Health, Pct, Side, SignalMeter } from '@/components/ui';
 import styles from './PortfolioDesk.module.css';
 
 const EXAMPLE = ['TPB', 'SNDA', 'RBLX', 'MELI', 'PANW'];
 
 const money = (v: number) => v.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
-
-function NumberCell({ label, value, onSave }: { label: string; value: number | null; onSave: (v: number | null) => void }) {
-  return (
-    <input
-      key={value ?? 'empty'}
-      className={`input-control ${styles.number}`}
-      aria-label={label}
-      type="number"
-      min="0"
-      step="any"
-      inputMode="decimal"
-      placeholder="Add"
-      defaultValue={value ?? ''}
-      onBlur={(e) => {
-        const n = e.target.value === '' ? null : Number(e.target.value);
-        if (n !== value && (n === null || n > 0)) onSave(n);
-      }}
-    />
-  );
-}
 
 export function PortfolioDesk({ coverage }: { coverage: CoverageCard[] }) {
   const pro = usePro();
@@ -168,9 +149,17 @@ export function PortfolioDesk({ coverage }: { coverage: CoverageCard[] }) {
               <strong>{inbox.status === 'ready' ? `${inbox.unread} unread` : 'Inbox'}</strong>
               <span>What changed on your stocks</span>
             </Link>
+            <Link href="/portfolio/results">
+              <strong>Results</strong>
+              <span>You against the S&P 500</span>
+            </Link>
             <Link href="/portfolio/checkup">
               <strong>Checkup</strong>
               <span>Where your money is concentrated</span>
+            </Link>
+            <Link href="/portfolio/journal">
+              <strong>Journal</strong>
+              <span>Why you own each one</span>
             </Link>
             <Link href="/calendar?show=mine">
               <strong>Calendar</strong>
@@ -222,6 +211,10 @@ export function PortfolioDesk({ coverage }: { coverage: CoverageCard[] }) {
                         <label>
                           Average cost
                           <NumberCell label={`Average cost of ${card.ticker}`} value={position.costBasis} onSave={(costBasis) => pro.updatePosition(position.ticker, { costBasis })} />
+                        </label>
+                        <label>
+                          Bought on
+                          <DateCell label={`Day you bought ${card.ticker}`} value={position.boughtOn} onSave={(boughtOn) => pro.updatePosition(position.ticker, { boughtOn })} />
                         </label>
                         <div>
                           Price

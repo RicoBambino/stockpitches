@@ -9,13 +9,15 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <TextPage title="Privacy" intro="In effect from December 30, 2026.">
+    <TextPage title="Privacy" intro="In effect from December 31, 2026.">
       <h2>If you do not sign in</h2>
       <p>
-        Your portfolio, alerts, calls and followed authors are stored in your browser. To fill your inbox, your browser
-        sends us the tickers, authors, checks, prices and screens you watch. To score your own calls it sends the ticker,
-        side and dates, and for the checkup the proportions of your mix. We answer and keep none of it. Share counts, costs
-        and notes are never part of that. One cookie remembers which full dossiers you opened this month.
+        Your portfolio, alerts, calls, notes and followed authors are stored in your browser, and so is your choice of light
+        or dark. To fill your inbox, your browser sends us the tickers, authors, checks, prices and screens you watch, and
+        the dates and prices of your notes. To score your own calls it sends the ticker, side and dates. The checkup needs
+        the proportions of your mix, and your results also need the price you paid and the day you bought. We answer and keep
+        none of it. We are never sent how many shares you own or what your notes say. One cookie remembers which full
+        dossiers you opened this month.
       </p>
       <h2>If you sign up for the weekly brief</h2>
       <p>
@@ -24,9 +26,14 @@ export default function PrivacyPage() {
       </p>
       <h2>If you sign in</h2>
       <p>
-        We store your email address, your portfolio (tickers, and shares and cost if you enter them), your checks, price
-        alerts, saved screens and own calls, which inbox items you have read, the authors you follow, your email settings, and how often your API keys are used. A cookie keeps you signed in. Stripe handles payments. We store the status of your plan and Stripe’s customer
-        number, never your card details.
+        We store your email address, your portfolio (tickers, and shares, cost and purchase dates if you enter them), your
+        notes, checks, price alerts, saved screens and own calls, which inbox items you have read, the authors you follow,
+        your email settings, and how often your API keys are used. A cookie keeps you signed in. Stripe handles payments. We
+        store the status of your plan and Stripe’s customer number, never your card details.
+      </p>
+      <p>
+        If you switch on private links for your calendar app or feed reader, anyone who has a link can read what is in it. You
+        can replace or switch off the links at any time, and the old ones stop working at once.
       </p>
       <h2>What we use it for</h2>
       <p>

@@ -24,15 +24,35 @@ const FIRST: Item[] = [
   { href: '/signals', label: 'Signals' },
 ];
 
-const TOOLS: Item[] = [
-  { href: '/screener', label: 'Screener', note: 'Filter every stock your way' },
-  { href: '/compare', label: 'Compare', note: 'Up to four stocks side by side' },
-  { href: '/calendar', label: 'Calendar', note: 'Reports and milestones ahead' },
-  { href: '/simulator', label: 'Simulator', note: 'Test rules on past calls' },
-  { href: '/shorts', label: 'Short reports', note: 'The case against' },
-  { href: '/insiders', label: 'Insider buying', note: 'Executives using their own money' },
-  { href: '/brief', label: 'Weekly brief', note: 'The week in one page' },
-  { href: '/methodology', label: 'How scoring works', note: 'The rules behind every number' },
+const TOOLS: { title: string; items: Item[] }[] = [
+  {
+    title: 'Find ideas',
+    items: [
+      { href: '/map', label: 'Market map', note: 'Every stock on one page' },
+      { href: '/screener', label: 'Screener', note: 'Filter stocks your way' },
+      { href: '/shorts', label: 'Short reports', note: 'The case against' },
+      { href: '/insiders', label: 'Insider buying', note: 'Executives using their own money' },
+      { href: '/calendar', label: 'Calendar', note: 'Reports and milestones ahead' },
+    ],
+  },
+  {
+    title: 'Test an idea',
+    items: [
+      { href: '/valuation', label: 'What has to be true', note: 'The growth a price needs' },
+      { href: '/compare', label: 'Compare stocks', note: 'Up to four side by side' },
+      { href: '/timing', label: 'Is it too late?', note: 'How calls do as they age' },
+      { href: '/simulator', label: 'Simulator', note: 'Test rules on past calls' },
+    ],
+  },
+  {
+    title: 'Look back',
+    items: [
+      { href: '/review', label: 'Year in review', note: 'The best and worst calls' },
+      { href: '/authors/compare', label: 'Compare authors', note: 'Records side by side' },
+      { href: '/brief', label: 'Weekly brief', note: 'The week in one page' },
+      { href: '/methodology', label: 'How scoring works', note: 'The rules behind every number' },
+    ],
+  },
 ];
 
 const LAST: Item[] = [
@@ -76,7 +96,7 @@ function ToolsMenu({ pathname, isActive }: { pathname: string; isActive: (href: 
       <button
         ref={button}
         type="button"
-        className={`${styles.link} ${TOOLS.some((t) => isActive(t.href)) ? styles.current : ''}`}
+        className={`${styles.link} ${TOOLS.some((g) => g.items.some((t) => isActive(t.href))) ? styles.current : ''}`}
         aria-expanded={open}
         aria-controls="tools-menu"
         onClick={() => setOpenOn(open ? null : pathname)}
@@ -84,16 +104,23 @@ function ToolsMenu({ pathname, isActive }: { pathname: string; isActive: (href: 
         Tools <ChevronDown size={15} aria-hidden="true" />
       </button>
       {open && (
-        <ul id="tools-menu" className={styles.toolsMenu}>
-          {TOOLS.map((t) => (
-            <li key={t.href}>
-              <Link href={t.href} aria-current={isActive(t.href) ? 'page' : undefined} onClick={() => setOpenOn(null)}>
-                <strong>{t.label}</strong>
-                <span>{t.note}</span>
-              </Link>
-            </li>
+        <div id="tools-menu" className={styles.toolsMenu}>
+          {TOOLS.map((g) => (
+            <div key={g.title}>
+              <h2>{g.title}</h2>
+              <ul>
+                {g.items.map((t) => (
+                  <li key={t.href}>
+                    <Link href={t.href} aria-current={isActive(t.href) ? 'page' : undefined} onClick={() => setOpenOn(null)}>
+                      <strong>{t.label}</strong>
+                      <span>{t.note}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
           ))}
-        </ul>
+        </div>
       )}
     </div>
   );
@@ -206,7 +233,13 @@ export function SiteHeader({ ribbon }: { ribbon: RibbonItem[] }) {
         </div>
         {open && (
           <nav id="site-menu" className={`container ${styles.menu}`} aria-label="Menu">
-            {[...FIRST, ...LAST, ...TOOLS].map(link)}
+            {[...FIRST, ...LAST].map(link)}
+            {TOOLS.map((g) => (
+              <div key={g.title} className={styles.menuGroup}>
+                <h2>{g.title}</h2>
+                {g.items.map(link)}
+              </div>
+            ))}
             {authenticated ? (
               <>
                 {link({ href: '/account', label: 'Account' })}

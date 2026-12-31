@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { AlertsDesk } from '@/components/AlertsDesk';
+import { PrivateLinks } from '@/components/PrivateLinks';
 import { SITE_URL } from '@/lib/format';
 import { getCoverageCards } from '@/lib/repository';
 
@@ -17,6 +18,9 @@ export default function AlertsPage() {
         <p>Set a price, a number from the filings, or a whole screen. We look after every update and tell you once.</p>
       </header>
       <AlertsDesk coverage={getCoverageCards()} />
+      <div className="section">
+        <PrivateLinks />
+      </div>
     </>
   );
 }

@@ -54,7 +54,7 @@ export function withholdImplausibleFundamentals(company: Company): Company {
   }
 
   const margin = next.operatingMarginPct;
-  if (margin !== null && (margin > 75 || margin < -300)) {
+  if (margin !== null && (margin > 85 || margin < -300)) {
     withhold(['operatingMarginPct'], 'The operating margin implied by the SEC data is outside a believable range, so it is withheld.');
   }
   if (next.revenueGrowthYoyPct !== null && (next.revenueGrowthYoyPct < -95 || next.revenueGrowthYoyPct > 400)) {
@@ -62,6 +62,13 @@ export function withholdImplausibleFundamentals(company: Company): Company {
   }
   if (next.peRatio !== null && next.peRatio < 2) {
     withhold(['peRatio'], 'The P/E is distorted by one-off gains, so it is withheld.');
+  }
+  if (next.peRatio !== null && next.marketCapUsdM > 0) {
+    const profit = next.marketCapUsdM / next.peRatio;
+    // Selling a building or revaluing a warrant can report a profit the business did not earn.
+    if ((revenue !== null && profit > revenue) || (next.operatingMarginPct !== null && next.operatingMarginPct < 0)) {
+      withhold(['peRatio'], 'Last year’s profit did not come from running the business, so the P/E is withheld.');
+    }
   }
   if (next.evEbitda !== null && next.evEbitda < 2) {
     withhold(['evEbitda'], 'EV/EBITDA is distorted by the filing data, so it is withheld.');

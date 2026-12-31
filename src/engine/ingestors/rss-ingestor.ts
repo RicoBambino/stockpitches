@@ -5,6 +5,7 @@ import {
   COMMENTARY_FIRST_AUTHOR_IDS,
   type PostClassification,
 } from '@/engine/call-classifier';
+import { UNCLASSIFIED_SECTOR } from '@/engine/reported';
 import { PUBLIC_RESEARCH_FEEDS, type FeedSource } from '@/engine/sources';
 import { matchCompanySafely } from '@/engine/ticker-resolver';
 import { slugify } from '@/lib/format';
@@ -104,9 +105,6 @@ export function reviewStatus(post: {
     post.matchConfidence === 'high' && post.classification.reason !== 'subject_unverified';
   return isAboutCompany && post.isDated ? 'published' : 'pending_review';
 }
-
-/** Placeholder until the SIC code has been read from the issuer's SEC submissions. */
-export const UNCLASSIFIED_SECTOR = 'Equities';
 
 function buildCompanyFromSecIssuer(issuer: SecIssuer, feed: FeedSource): Company {
   const ticker = issuer.ticker;

@@ -1,46 +1,81 @@
 /* StockPitches design system: warm paper, ink, and one green. Page-specific styles live next to
-   their page in CSS modules. */
+   their page in CSS modules.
+
+   Every color has a light and a dark value, side by side. The device decides which one counts,
+   unless the reader chose for themselves in the footer. */
 
 :root {
-  --bg-canvas: #f7f6f2;
-  --bg-surface: #ffffff;
-  --bg-subtle: #f1efe9;
-  --bg-elevated: #faf9f6;
-  --bg-ink: #0d1520;
-  --bg-ink-soft: #162232;
+  color-scheme: light dark;
 
-  --text-primary: #0e1726;
-  --text-secondary: #475569;
-  --text-muted: #5b6b80;
+  --bg-canvas: light-dark(#f7f6f2, #0e131b);
+  --bg-surface: light-dark(#ffffff, #161d28);
+  --bg-subtle: light-dark(#f1efe9, #202938);
+  --bg-elevated: light-dark(#faf9f6, #1b2330);
+  --bg-ink: light-dark(#0d1520, #090d13);
+  --bg-ink-soft: light-dark(#162232, #162232);
+
+  --text-primary: light-dark(#0e1726, #eef2f7);
+  --text-secondary: light-dark(#475569, #b6c1cf);
+  --text-muted: light-dark(#5b6b80, #94a2b4);
   --text-inverse: #f8fafc;
 
-  --border-hairline: #e5e2d9;
-  --border-strong: #d3cec1;
+  --border-hairline: light-dark(#e5e2d9, #2a3444);
+  --border-strong: light-dark(#d3cec1, #3d4a5e);
 
-  --accent-emerald: #0e6f55;
-  --accent-emerald-bright: #059669;
-  --accent-emerald-soft: #e6f4ef;
-  --accent-crimson: #be123c;
-  --accent-crimson-soft: #fdecef;
-  --accent-amber: #a16207;
-  --accent-amber-soft: #fef6e4;
+  --accent-emerald: light-dark(#0e6f55, #4fc79b);
+  --accent-emerald-bright: light-dark(#059669, #34d399);
+  --accent-emerald-soft: light-dark(#e6f4ef, #12332b);
+  --accent-crimson: light-dark(#be123c, #fb7f97);
+  --accent-crimson-soft: light-dark(#fdecef, #3d1a26);
+  --accent-amber: light-dark(#a16207, #e6b55c);
+  --accent-amber-soft: light-dark(#fef6e4, #352a14);
   /* Chart series, checked for color-blind separation. */
-  --series-1: #0f7a5c;
-  --series-2: #d97706;
-  --series-3: #5b52d6;
-  --series-4: #c2417f;
-  --series-5: #2a94c9;
+  --series-1: light-dark(#0f7a5c, #1fa37d);
+  --series-2: light-dark(#d97706, #d97a12);
+  --series-3: light-dark(#5b52d6, #8b84f0);
+  --series-4: light-dark(#c2417f, #d9568f);
+  --series-5: light-dark(#2a94c9, #2f93c8);
+  /* Context next to a highlighted series. */
+  --series-quiet: light-dark(#a39c8c, #6f7b8c);
+  /* Five steps from well behind to well ahead, for the market map. */
+  --step-1: light-dark(#b5123a, #c2254a);
+  --step-2: light-dark(#f3c3ce, #5a2434);
+  --step-3: light-dark(#e6e2d8, #2e3848);
+  --step-4: light-dark(#b5dfcf, #1c4a3d);
+  --step-5: light-dark(#0e6f55, #12805f);
+  --step-ends-text: #ffffff;
+  /* Solid fills that carry text. */
+  --fill-strong: light-dark(#0d1520, #e6ebf2);
+  --fill-strong-hover: light-dark(#1b2a3e, #ffffff);
+  --on-strong: light-dark(#ffffff, #0e1726);
+  --fill-badge: light-dark(#0d1520, #2f3b4d);
+  --fill-selected: light-dark(#ffffff, #3a475a);
+  --fill-emerald: light-dark(#0e6f55, #12805f);
+  --fill-emerald-hover: light-dark(#0b5a44, #0f7355);
+  --fill-crimson: light-dark(#be123c, #c2254a);
+  --edge-ink: light-dark(#0d1520, #3d4a5e);
+  --border-hover: light-dark(#b7b1a1, #57667d);
+  --link-underline: light-dark(#a9cfc2, #2f6b57);
+  --range: light-dark(#9cc7b8, #2f6b57);
 
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
   --radius-pill: 999px;
 
-  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
-  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.07);
+  --shadow-xs: 0 1px 2px light-dark(rgba(15, 23, 42, 0.04), rgba(0, 0, 0, 0.2));
+  --shadow-sm: 0 2px 8px light-dark(rgba(15, 23, 42, 0.05), rgba(0, 0, 0, 0.3));
+  --shadow-md: 0 8px 24px light-dark(rgba(15, 23, 42, 0.07), rgba(0, 0, 0, 0.45));
 
   --container-max: 1280px;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
 }
 
 *,
@@ -61,6 +96,13 @@ body {
   font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   font-size: 15px;
   line-height: 1.55;
+  /* The space in this typeface is narrow, most of all next to a number. */
+  word-spacing: 0.05em;
+}
+
+/* Keeps the footer out of view while a page fills in, so nothing jumps. */
+#main {
+  min-height: 100vh;
 }
 
 a {
@@ -105,8 +147,8 @@ textarea {
   width: 30px;
   height: 30px;
   border-radius: 7px;
-  background: var(--bg-ink);
-  color: #ffffff;
+  background: var(--fill-strong);
+  color: var(--on-strong);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -138,22 +180,22 @@ textarea {
 }
 
 .btn-primary {
-  background: var(--bg-ink);
-  color: #ffffff;
+  background: var(--fill-strong);
+  color: var(--on-strong);
 }
 
 .btn-primary:hover {
-  background: #1b2a3e;
+  background: var(--fill-strong-hover);
   transform: translateY(-1px);
 }
 
 .btn-emerald {
-  background: var(--accent-emerald);
+  background: var(--fill-emerald);
   color: #ffffff;
 }
 
 .btn-emerald:hover {
-  background: #0b5a44;
+  background: var(--fill-emerald-hover);
   transform: translateY(-1px);
 }
 
@@ -165,7 +207,7 @@ textarea {
 
 .btn-secondary:hover {
   background: var(--bg-elevated);
-  border-color: #b7b1a1;
+  border-color: var(--border-hover);
 }
 
 .btn-ghost {
@@ -227,7 +269,7 @@ textarea {
   align-items: center;
   padding: 2px 7px;
   border-radius: 5px;
-  background: var(--bg-ink);
+  background: var(--fill-badge);
   color: #ffffff;
   font-family: var(--font-mono), monospace;
   font-size: 11.5px;
@@ -469,7 +511,7 @@ textarea {
   font-weight: 600;
   color: var(--accent-emerald);
   text-decoration: underline;
-  text-decoration-color: #a9cfc2;
+  text-decoration-color: var(--link-underline);
   text-underline-offset: 3px;
 }
 
@@ -594,7 +636,7 @@ textarea {
 }
 
 .segmented button[aria-pressed='true'] {
-  background: var(--bg-surface);
+  background: var(--fill-selected);
   color: var(--text-primary);
   box-shadow: var(--shadow-sm);
 }
@@ -666,6 +708,10 @@ textarea {
 
   .section {
     margin-top: 44px;
+  }
+
+  .section-head {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .hide-mobile {

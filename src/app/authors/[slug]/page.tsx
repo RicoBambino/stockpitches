@@ -29,7 +29,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     description: r.scoredCalls
       ? `${author.firm}: ${r.scoredCalls} scored stock ${r.scoredCalls === 1 ? 'call' : 'calls'}, ${r.avgAlphaPct! > 0 ? '+' : ''}${r.avgAlphaPct} points against the index on average. Every call, including the losers.`
       : `Stocks discussed by ${author.firm}, with links to the original posts.`,
-    alternates: { canonical: `${SITE_URL}/authors/${author.slug}` },
+    alternates: {
+      canonical: `${SITE_URL}/authors/${author.slug}`,
+      types: { 'application/rss+xml': `${SITE_URL}/authors/${author.slug}/feed.xml` },
+    },
   };
 }
 
@@ -61,6 +64,12 @@ export default async function AuthorPage({ params }: { params: Promise<{ slug: s
           <FollowAuthor slug={author.slug} firm={author.firm} />
           <a href={withReferralUtm(author.websiteUrl)} target="_blank" rel="noopener" className="btn btn-secondary">
             Read their work
+          </a>
+          <Link href={`/authors/compare?authors=${author.slug}`} className="btn btn-ghost">
+            Compare
+          </Link>
+          <a href={`/authors/${author.slug}/feed.xml`} className="btn btn-ghost">
+            RSS
           </a>
         </div>
       </header>

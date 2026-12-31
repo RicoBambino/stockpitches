@@ -18,7 +18,7 @@ export default function CalendarPage() {
         <h1>What comes next?</h1>
         <p>When companies should report, and when each call reaches its next milestone.</p>
       </header>
-      <Suspense fallback={<div className="card muted">Loading the calendar</div>}>
+      <Suspense fallback={<div className="card muted" style={{ minHeight: '100vh' }}>Loading the calendar</div>}>
         <CalendarList items={getCalendar()} asOf={getLiveStore().lastUpdatedAt} />
       </Suspense>
     </div>

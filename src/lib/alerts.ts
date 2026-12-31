@@ -14,7 +14,7 @@ import {
   type RenderedEmail,
 } from '@/lib/email/layout';
 import { SITE_URL } from '@/lib/format';
-import type { AlertItem } from '@/lib/inbox';
+import { alertPath, type AlertItem } from '@/lib/inbox';
 
 export const ALERT_WINDOW_DAYS = 7;
 const MAX_ROWS = 20;
@@ -28,6 +28,7 @@ export function alertsSince(now: Date, switchedOnAt: string | null): Date {
 
 const SECTIONS: { kind: AlertItem['kind']; title: string }[] = [
   { kind: 'price', title: 'Your price alerts' },
+  { kind: 'note', title: 'From your journal' },
   { kind: 'check', title: 'Your checks' },
   { kind: 'stock', title: 'Your stocks' },
   { kind: 'author', title: 'Authors you follow' },
@@ -41,7 +42,7 @@ export function alertRow(a: AlertItem): EmailRow {
     detail: withStop(clip(a.detail, 220)),
     note: a.date ? shortDay(a.date) : undefined,
     tone: a.tone,
-    url: `${SITE_URL}/stocks/${encodeURIComponent(a.companySlug)}`,
+    url: `${SITE_URL}${alertPath(a)}`,
     source: a.sourceUrl ? { label: 'See the source', url: a.sourceUrl } : null,
   };
 }

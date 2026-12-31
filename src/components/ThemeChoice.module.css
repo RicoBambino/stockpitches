@@ -1,0 +1,50 @@
+/* Lives in the footer, which is dark in both themes. */
+.choice {
+  margin: 24px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice legend {
+  padding: 0 0 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.choice > div {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.choice label {
+  position: relative;
+}
+
+.choice input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.choice span {
+  display: block;
+  padding: 6px 12px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #cbd5e1;
+}
+
+.choice input:checked + span {
+  background: #ffffff;
+  color: #0e1726;
+}
+
+.choice input:focus-visible + span {
+  outline: 2px solid #34d399;
+  outline-offset: 2px;
+}

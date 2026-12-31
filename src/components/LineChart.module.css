@@ -46,7 +46,7 @@
 }
 
 .baseline {
-  stroke: #a8a294;
+  stroke: var(--series-quiet);
 }
 
 .tick {
@@ -75,7 +75,7 @@
 .markShort {
   stroke: var(--bg-surface);
   stroke-width: 2;
-  fill: var(--bg-ink);
+  fill: var(--fill-strong);
 }
 
 .markShort {

@@ -13,6 +13,8 @@ interface InboxValue {
   hidden: number;
   /** Price alert id to the day it was reached. */
   reached: Record<string, string>;
+  /** Note id to the price change since it was written, in percent. */
+  sinceNote: Record<string, number>;
   unread: number;
   isRead: (item: AlertItem) => boolean;
   markRead: (keys: string[]) => void;
@@ -25,13 +27,14 @@ const InboxContext = createContext<InboxValue | null>(null);
 
 /** Only what decides the answer. Shares, costs and notes never leave the browser from here. */
 function question(p: Portfolio): string | null {
-  if (!p.positions.length && !p.follows.length && !p.theses.length && !p.priceAlerts.length && !p.screens.length) return null;
+  if (![p.positions, p.follows, p.theses, p.priceAlerts, p.screens, p.notes].some((list) => list.length)) return null;
   return JSON.stringify({
     positions: p.positions.map(({ ticker, addedAt }) => ({ ticker, addedAt })),
     follows: p.follows,
     theses: p.theses.map((t) => ({ ...t, note: '' })),
     priceAlerts: p.priceAlerts,
     screens: p.screens,
+    notes: p.notes.map((n) => ({ ...n, text: '' })),
   });
 }
 
@@ -73,6 +76,7 @@ export function InboxProvider({ children }: { children: React.ReactNode }) {
     items,
     hidden: body?.hidden ?? 0,
     reached: body?.reached ?? {},
+    sinceNote: body?.sinceNote ?? {},
     unread: items.filter((i) => !isRead(i)).length,
     isRead,
     markRead: (keys) => {

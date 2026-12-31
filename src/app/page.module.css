@@ -49,6 +49,32 @@
   gap: 44px 56px;
 }
 
+.year {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 32px;
+  margin-top: 56px;
+  padding: 22px 28px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+}
+
+.year:hover {
+  border-color: var(--accent-emerald);
+}
+
+.year > :first-child {
+  font-size: 46px;
+  line-height: 1;
+}
+
+.year strong {
+  display: block;
+  font-size: 17px;
+}
+
 .setups ul {
   margin: 0;
   padding: 0;
@@ -113,6 +139,12 @@
 }
 
 @media (max-width: 720px) {
+  .year {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 44px;
+    padding: 20px;
+  }
+
   .hero {
     padding-top: 30px;
     gap: 30px;

@@ -8,7 +8,13 @@ import {
 } from '@/data/verified-seed';
 import { enrichStore, type EnrichedStore } from '@/engine/enrich';
 import { buildCalendar, estimateNextReport, type CalendarItem } from '@/engine/calendar';
-import type { CoverageCard, StockOption } from '@/lib/portfolio';
+import type { CoverageCard, JournalStock, StockOption } from '@/lib/portfolio';
+import type { FinancialHistory } from '@/engine/financial-history';
+import type { Reported } from '@/engine/reported';
+import type { ValuationBase } from '@/lib/valuation';
+import { callPath, type CallPath } from '@/engine/aging';
+import { reviewYear, yearsWithCalls, type YearReview } from '@/engine/year-review';
+import { valuationBase } from '@/engine/valuation-base';
 import { summarizeInsiders } from '@/engine/signal-score';
 import type {
   Author,
@@ -31,6 +37,18 @@ import { buildAlignedBenchmarkSeries } from '@/engine/returns';
  */
 export const STORE_PATH =
   process.env.ENGINE_STORE_PATH || path.join(process.cwd(), 'data', 'engine-store.json');
+
+/**
+ * The first reading of the filings, for a snapshot written before the engine kept them. A snapshot that
+ * has its own always wins, so this file stops mattering after the engine's next run. It sits next to
+ * the snapshot, so a trial run on a copy never picks up figures that are not its own.
+ */
+const FIRST_READING_PATH = path.join(path.dirname(STORE_PATH), 'reported.json');
+
+function readFirstReading(): Reported | undefined {
+  if (!fs.existsSync(/* turbopackIgnore: true */ FIRST_READING_PATH)) return undefined;
+  return JSON.parse(fs.readFileSync(/* turbopackIgnore: true */ FIRST_READING_PATH, 'utf-8')) as Reported;
+}
 
 let memoryStore: EngineStore | null = null;
 
@@ -70,6 +88,7 @@ export function loadEngineStore(): EngineStore {
     ...parsed,
     claims: parsed.claims ?? VERIFIED_THESIS_CLAIMS,
     dailyPrices: parsed.dailyPrices ?? {},
+    reported: parsed.reported ?? readFirstReading(),
   };
   return memoryStore;
 }
@@ -101,6 +120,35 @@ export function getLiveStore(): EnrichedStore {
 /** Newest first. */
 export function getCalls(): Call[] {
   return [...getLiveStore().calls].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+}
+
+/** What the company reported, quarter by quarter. */
+export function getHistory(ticker: string): FinancialHistory | null {
+  return getLiveStore().reported?.[ticker]?.history ?? null;
+}
+
+/** Years with at least one scored call, newest first. */
+export function getReviewYears(): number[] {
+  return yearsWithCalls(getCalls()).filter((y) => (reviewYear(getLiveStore(), y)?.scored ?? 0) > 0);
+}
+
+export function getYearReview(year: string): YearReview | null {
+  const review = /^\d{4}$/.test(year) ? reviewYear(getLiveStore(), Number(year)) : null;
+  return review && review.scored > 0 ? review : null;
+}
+
+/** Every call whose entry we could verify, day by day, next to its index. */
+export function getCallPaths(): CallPath[] {
+  const store = getLiveStore();
+  return store.calls.flatMap(
+    (c) => callPath(c, store.dailyPrices[c.ticker] ?? [], store.dailyPrices[c.benchmarkTicker] ?? store.dailyPrices.SPY ?? []) ?? []
+  );
+}
+
+/** Companies with enough in their filings to work out what the price needs. */
+export function getValuationBases(): ValuationBase[] {
+  const store = getLiveStore();
+  return store.companies.flatMap((c) => valuationBase(c, store.reported?.[c.ticker]?.history ?? null) ?? []);
 }
 
 export function getCallsForCompany(companyId: string): Call[] {
@@ -174,6 +222,18 @@ export function getStockOptions(): StockOption[] {
     .companies.map((c) => ({ ticker: c.ticker, slug: c.slug, name: c.name }))
     .sort((a, b) => a.ticker.localeCompare(b.ticker));
 }
+
+/** What the journal needs to stamp a note with the price and offer a sensible day to come back. */
+export const toJournalStock = (c: Company): JournalStock => ({
+  ticker: c.ticker,
+  slug: c.slug,
+  name: c.name,
+  price: c.currentPrice,
+  nextReport: estimateNextReport(c, getLiveStore().lastUpdatedAt)?.date ?? null,
+});
+
+export const getJournalStocks = (): JournalStock[] =>
+  getLiveStore().companies.map(toJournalStock).sort((a, b) => a.ticker.localeCompare(b.ticker));
 
 export function getCallById(id: string): Call | null {
   return getLiveStore().calls.find((c) => c.id === id) ?? null;

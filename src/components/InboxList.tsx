@@ -2,12 +2,12 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { ArrowDownRight, ArrowUpRight, Bell, Check, FileWarning, Filter, PenLine, Target, UserCheck } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, Bell, Check, FileWarning, Filter, NotebookPen, PenLine, Target, UserCheck } from 'lucide-react';
 import type { EventType } from '@/engine/events';
 import { useInbox } from '@/context/InboxContext';
 import { usePro } from '@/context/ProContext';
 import { formatDay } from '@/lib/format';
-import type { AlertItem } from '@/lib/inbox';
+import { alertPath, type AlertItem } from '@/lib/inbox';
 import { UpgradeNote } from '@/components/ui';
 import styles from './InboxList.module.css';
 
@@ -20,6 +20,7 @@ const KINDS: { value: AlertItem['kind'] | 'all'; label: string }[] = [
   { value: 'check', label: 'Your checks' },
   { value: 'price', label: 'Your prices' },
   { value: 'screen', label: 'Your screens' },
+  { value: 'note', label: 'Your journal' },
 ];
 
 const EVENT_ICONS: Record<EventType, typeof PenLine> = {
@@ -34,6 +35,7 @@ const EVENT_ICONS: Record<EventType, typeof PenLine> = {
 function iconFor(item: AlertItem) {
   if (item.kind === 'price') return Bell;
   if (item.kind === 'screen') return Filter;
+  if (item.kind === 'note') return NotebookPen;
   if (!item.type) return FileWarning;
   return item.type === 'big_move' && item.tone === 'negative' ? ArrowDownRight : EVENT_ICONS[item.type];
 }
@@ -165,7 +167,7 @@ export function InboxList() {
                     </span>
                     <div>
                       <Link
-                        href={item.kind === 'screen' ? '/portfolio/alerts#screens' : `/stocks/${item.companySlug}`}
+                        href={item.kind === 'screen' ? '/portfolio/alerts#screens' : alertPath(item)}
                         className={styles.title}
                         onClick={() => !read && markRead([item.key])}
                       >

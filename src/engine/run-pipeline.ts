@@ -3,18 +3,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { VERIFIED_THESIS_CLAIMS } from '@/data/verified-seed';
 import { enrichStore } from '@/engine/enrich';
-import { ingestPublicRssFeeds, UNCLASSIFIED_SECTOR } from '@/engine/ingestors/rss-ingestor';
+import { readHistory } from '@/engine/financial-history';
+import { ingestPublicRssFeeds } from '@/engine/ingestors/rss-ingestor';
 import { CORE_BENCHMARKS, getActiveMarketProvider, mergeDailyBars } from '@/engine/market-provider';
 import { computeNextOpenReturn, computeOneDayChangePct } from '@/engine/returns';
+import { applyIssuerProfile, withReported, type Reported } from '@/engine/reported';
 import { recomputeAllMetrics } from '@/engine/scorer';
 import { FLAGGED_RESTRICTED_SOURCES } from '@/engine/sources';
 import {
-  computeValuationRatios,
   evaluateThesisClaim,
   fetchSecSnapshot,
-  type IssuerProfile,
 } from '@/engine/thesis-evaluator';
-import { slugify } from '@/lib/format';
 import { loadEngineStore, saveEngineStore, STORE_PATH } from '@/lib/repository';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
 import type {
@@ -174,22 +173,6 @@ export function withoutInventedText(pitch: Pitch): Pitch {
   };
 }
 
-/** Replaces the harvester's placeholders with what the issuer's own SEC record says. */
-export function applyIssuerProfile(company: Company, issuer: IssuerProfile): Company {
-  if (company.sector !== UNCLASSIFIED_SECTOR) return company;
-  const sector = issuer.sector ?? company.sector;
-  const country = issuer.country ?? { name: company.country, code: company.countryCode };
-  return {
-    ...company,
-    sector,
-    sectorSlug: slugify(sector),
-    industry: issuer.industry ?? company.industry,
-    country: country.name,
-    countrySlug: slugify(country.name),
-    countryCode: country.code,
-  };
-}
-
 /** What a new snapshot would lose. A run only adds and refreshes, so anything listed here is a fault. */
 export function findStoreLosses(before: EngineStore, after: EngineStore): string[] {
   const missing = (label: string, had: string[], has: string[]) => {
@@ -283,6 +266,8 @@ export async function runAutonomousEngine(
     let secUpdated = 0;
     let totalForm4Trades = 0;
     const secUnavailable: string[] = [];
+    // Companies EDGAR does not answer for keep what was read last time.
+    const reported: Reported = { ...store.reported };
     const reportedByCompany = new Map<
       string,
       { metrics: Record<string, number | null>; report: SecHighlight | null }
@@ -309,44 +294,28 @@ export async function runAutonomousEngine(
         else secUnavailable.push(co.ticker);
         totalForm4Trades += (sec.insiderTrades ?? co.insiderTrades ?? []).length;
 
-        if (sec.issuer) next = applyIssuerProfile(next, sec.issuer);
-        next = {
-          ...next,
-          secHighlights: sec.filings?.recent.length ? sec.filings.recent : next.secHighlights,
-          reports: sec.filings?.reports.length ? sec.filings.reports : next.reports,
-          insiderTrades: sec.insiderTrades ?? next.insiderTrades,
-        };
+        next = { ...next, insiderTrades: sec.insiderTrades ?? next.insiderTrades };
+        const known = reported[co.ticker];
+        const figures = sec.fundamentals ?? known?.figures;
+        const issuer = sec.issuer ?? known?.issuer ?? null;
+        const filings = sec.filings
+          ? { secHighlights: sec.filings.recent, reports: sec.filings.reports }
+          : (known?.filings ?? { secHighlights: co.secHighlights, reports: co.reports ?? [] });
+        if (figures) {
+          const history = sec.facts ? readHistory(sec.facts, new Date().toISOString()) : (known?.history ?? null);
+          reported[co.ticker] = { issuer, figures, filings, history };
+        }
+        next = figures ? withReported(next, reported[co.ticker]) : { ...applyIssuerProfile(next, issuer), ...filings };
 
         const facts = sec.fundamentals;
         if (facts) {
-          // A figure the filings no longer support becomes null; the old one is never carried over
-          const ratios = computeValuationRatios(livePrice, 0, facts);
-          next = {
-            ...next,
-            marketCapUsdM: ratios.marketCapUsdM,
-            enterpriseValueUsdM: ratios.enterpriseValueUsdM,
-            cashUsdM: facts.cashUsdM,
-            totalDebtUsdM: facts.totalDebtUsdM,
-            priceToBook: ratios.priceToBook,
-            peRatio: ratios.peRatio,
-            evEbitda: ratios.evEbitda,
-            fcfYieldPct: ratios.fcfYieldPct,
-            roicPct: ratios.roicPct,
-            netDebtEbitda: ratios.netDebtEbitda,
-            ttmRevenueUsdM: facts.revenueUsdM,
-            ttmEbitdaUsdM: facts.ebitdaUsdM,
-            ttmFcfUsdM: facts.fcfUsdM,
-            revenueGrowthYoyPct: facts.revenueGrowthYoyPct,
-            operatingMarginPct: facts.operatingMarginPct,
-            dilutedShares: facts.dilutedShares,
-          };
           if (sec.filings) {
             reportedByCompany.set(co.id, {
               metrics: {
                 revenue_growth_yoy_pct: facts.revenueGrowthYoyPct,
                 gross_margin_pct: facts.grossMarginPct,
                 operating_margin_pct: facts.operatingMarginPct,
-                net_debt_ebitda: ratios.netDebtEbitda,
+                net_debt_ebitda: next.netDebtEbitda,
                 shares_change_yoy_pct: facts.sharesChangeYoyPct,
               },
               report: sec.filings.periodic,
@@ -417,6 +386,7 @@ export async function runAutonomousEngine(
       pitches: recomputed.pitches,
       claims: updatedClaims,
       dailyPrices,
+      reported,
       lastUpdatedAt: completedAt.toISOString(),
     };
     const top3 = enrichStore({ ...refreshed, engineRuns: [] })

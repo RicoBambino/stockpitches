@@ -1,4 +1,5 @@
 .tabs {
+  position: relative;
   display: flex;
   gap: 4px;
   margin: 0 0 28px;
@@ -37,7 +38,7 @@
   min-width: 20px;
   padding: 0 6px;
   border-radius: var(--radius-pill);
-  background: var(--accent-crimson);
+  background: var(--fill-crimson);
   font-size: 12px;
   line-height: 20px;
   text-align: center;

@@ -34,6 +34,8 @@ export interface IssuerProfile {
 
 /** A null part could not be fetched, so the caller must keep what it already has. */
 export interface SecSnapshot {
+  /** The file the figures came from, for readers that need more than the latest ones. */
+  facts: CompanyFacts | null;
   fundamentals: XbrlFundamentals | null;
   filings: { recent: SecHighlight[]; periodic: SecHighlight | null; reports: { form: string; filedAt: string }[] } | null;
   issuer: IssuerProfile | null;
@@ -65,7 +67,7 @@ export interface CompanyFacts {
   facts?: { 'us-gaap'?: ConceptMap; dei?: ConceptMap };
 }
 
-interface Period {
+export interface Period {
   /** As most recently filed. */
   val: number;
   /** As first filed, on the same basis as the reports of its time. */
@@ -75,6 +77,8 @@ interface Period {
   end: string;
   days: number;
   form: string;
+  /** The day the figure first became public. */
+  filed: string;
   /** A later filing changed this figure materially, usually because a division was sold. */
   restated: boolean;
 }
@@ -82,18 +86,18 @@ interface Period {
 /** Other forms can carry pro forma or partial figures. */
 const PERIODIC_FORM = /^(10-KT?|10-QT?|20-F|40-F|6-K)(\/A)?$/;
 const FOREIGN_FORM = /^(20-F|40-F|6-K)/;
-const DAY_MS = 86_400_000;
-const MAX_FACT_AGE_DAYS = 550; // about 18 months
+export const DAY_MS = 86_400_000;
+export const MAX_FACT_AGE_DAYS = 550; // about 18 months
 
-const shiftDays = (date: string, days: number) =>
+export const shiftDays = (date: string, days: number) =>
   new Date(Date.parse(date) + days * DAY_MS).toISOString().slice(0, 10);
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS);
 /** Fiscal calendars of 52 and 53 weeks end on slightly different dates each year. */
 const near = (a: string, b: string, tolerance = 10) => Math.abs(daysBetween(a, b)) <= tolerance;
 const differs = (a: number, b: number, share: number) => Math.abs(a - b) > Math.abs(b) * share;
-const isYear = (p: Period) => p.days >= 350 && p.days <= 380;
+export const isYear = (p: Period) => p.days >= 350 && p.days <= 380;
 const isQuarter = (p: Period) => p.days >= 75 && p.days <= 115;
-const toUsdM = (v: number) => round1(v / 1_000_000);
+export const toUsdM = (v: number) => round1(v / 1_000_000);
 
 /** Every period reported under one tag. Newest and longest first. */
 function readConcept(map: ConceptMap, concept: string, unit: 'USD' | 'shares'): Period[] {
@@ -111,6 +115,7 @@ function readConcept(map: ConceptMap, concept: string, unit: 'USD' | 'shares'): 
       end: r.end,
       days: daysBetween(start, r.end),
       form: r.form!,
+      filed: earlier?.filed ?? r.filed ?? r.end,
       restated: !!earlier && (earlier.restated || differs(r.val, earlier.val, 0.02)),
     });
   }
@@ -200,15 +205,21 @@ function marginPct(cutoff: string, numerator: Period[], revenue: Period[]): numb
   return pair && pair[1] > 0 ? round1((pair[0] / pair[1]) * 100) : null;
 }
 
-/** The quarter ending on `end`. Annual reports omit the fourth, which is the year minus nine months. */
-function quarter(rows: Period[], end: string): Period | null {
-  const direct = rows.find((r) => r.end === end && isQuarter(r));
+/**
+ * The quarter ending on `end`. Annual reports omit the fourth, and cash flow statements only give the
+ * year to date, so a missing quarter is the longer stretch minus the one that stops a quarter earlier.
+ */
+export function quarter(rows: Period[], end: string): Period | null {
+  const atEnd = rows.filter((r) => r.end === end);
+  const direct = atEnd.find(isQuarter);
   if (direct) return direct;
-  const year = rows.find((r) => r.end === end && isYear(r));
-  const nineMonths = year && rows.find((r) => r.start === year.start && isQuarter({ ...r, days: year.days - r.days }));
-  if (!year || !nineMonths || year.restated || nineMonths.restated) return null;
-  const val = year.val - nineMonths.val;
-  return { ...year, start: shiftDays(nineMonths.end, 1), days: year.days - nineMonths.days, val, firstVal: val };
+  for (const longer of atEnd.filter((r) => r.days > 115 && r.days <= 380)) {
+    const before = rows.find((r) => r.start === longer.start && isQuarter({ ...r, days: longer.days - r.days }));
+    if (!before || longer.restated || before.restated) continue;
+    const val = longer.val - before.val;
+    return { ...longer, start: shiftDays(before.end, 1), days: longer.days - before.days, val, firstVal: val };
+  }
+  return null;
 }
 
 /**
@@ -260,10 +271,9 @@ function totalDebt(map: ConceptMap, cutoff: string): number | null {
   return dueWithinYear || (latest(pick('DebtInstrumentCarryingAmount', 'NotesPayable', 'LineOfCredit'))?.val ?? null);
 }
 
-/** Pure reader of an EDGAR `companyfacts` file. `asOf` is the date the figures are judged from. */
-export function readFundamentals(file: CompanyFacts, asOf: string): XbrlFundamentals {
+/** Every reported period of each figure we use, under the tag the company files today. */
+export function readSeries(file: CompanyFacts, cutoff: string) {
   const usGaap = file.facts?.['us-gaap'] ?? {};
-  const cutoff = shiftDays(asOf.slice(0, 10), -MAX_FACT_AGE_DAYS);
   const pick = (...concepts: string[]) => selectConcept(usGaap, concepts, cutoff);
 
   // `Revenues` comes first because it is the total; the contract tags leave out lease, interest and
@@ -312,24 +322,6 @@ export function readFundamentals(file: CompanyFacts, asOf: string): XbrlFundamen
     'PaymentsToAcquireOtherProductiveAssets'
   );
 
-  const single = (rows: Period[]) => twelveMonthsTogether(cutoff, rows)?.[0] ?? null;
-  // A shell that merged with a business reports zero for its last year as a shell.
-  let revenueUsd = single(revenue);
-  if (revenueUsd === 0 && revenue[0].val !== 0) revenueUsd = null;
-  const operatingIncomeUsd = single(operatingIncome);
-  const netIncomeUsd = single(pick('NetIncomeLoss', 'NetInvestmentIncome', 'ProfitLoss'));
-  const ebitdaParts = twelveMonthsTogether(cutoff, operatingIncome, depreciation);
-  const fcfParts = twelveMonthsTogether(cutoff, operatingCash, capex);
-  const ebitdaUsdM = ebitdaParts ? toUsdM(ebitdaParts[0] + ebitdaParts[1]) : null;
-
-  const cash = latest(
-    pick('CashAndCashEquivalentsAtCarryingValue', 'CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents', 'Cash')
-  );
-  const debt = totalDebt(usGaap, cutoff);
-  const equity = latest(
-    pick('StockholdersEquity', 'AssetsNet', 'StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest')
-  );
-
   let shares = selectConcept(
     usGaap,
     ['WeightedAverageNumberOfDilutedSharesOutstanding', 'WeightedAverageNumberOfShareOutstandingBasicAndDiluted', 'CommonStockSharesOutstanding'],
@@ -339,6 +331,39 @@ export function readFundamentals(file: CompanyFacts, asOf: string): XbrlFundamen
   if (!shares.length) {
     shares = selectConcept(file.facts?.dei ?? {}, ['EntityCommonStockSharesOutstanding'], cutoff, 'shares');
   }
+  return {
+    revenue,
+    operatingIncome,
+    depreciation,
+    operatingCash,
+    capex,
+    grossProfit: pick('GrossProfit'),
+    netIncome: pick('NetIncomeLoss', 'NetInvestmentIncome', 'ProfitLoss'),
+    cash: pick('CashAndCashEquivalentsAtCarryingValue', 'CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents', 'Cash'),
+    equity: pick('StockholdersEquity', 'AssetsNet', 'StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest'),
+    shares,
+  };
+}
+
+/** Pure reader of an EDGAR `companyfacts` file. `asOf` is the date the figures are judged from. */
+export function readFundamentals(file: CompanyFacts, asOf: string): XbrlFundamentals {
+  const cutoff = shiftDays(asOf.slice(0, 10), -MAX_FACT_AGE_DAYS);
+  const { revenue, operatingIncome, depreciation, operatingCash, capex, grossProfit, netIncome, shares, ...balance } =
+    readSeries(file, cutoff);
+
+  const single = (rows: Period[]) => twelveMonthsTogether(cutoff, rows)?.[0] ?? null;
+  // A shell that merged with a business reports zero for its last year as a shell.
+  let revenueUsd = single(revenue);
+  if (revenueUsd === 0 && revenue[0].val !== 0) revenueUsd = null;
+  const operatingIncomeUsd = single(operatingIncome);
+  const netIncomeUsd = single(netIncome);
+  const ebitdaParts = twelveMonthsTogether(cutoff, operatingIncome, depreciation);
+  const fcfParts = twelveMonthsTogether(cutoff, operatingCash, capex);
+  const ebitdaUsdM = ebitdaParts ? toUsdM(ebitdaParts[0] + ebitdaParts[1]) : null;
+
+  const cash = latest(balance.cash);
+  const equity = latest(balance.equity);
+  const debt = totalDebt(file.facts?.['us-gaap'] ?? {}, cutoff);
   // The shortest period is the latest quarter; the year-to-date average lags it.
   const latestShares = shares.filter((s) => s.end === shares[0].end).pop() ?? null;
   const priorShares =
@@ -348,7 +373,7 @@ export function readFundamentals(file: CompanyFacts, asOf: string): XbrlFundamen
   return {
     revenueUsdM: revenueUsd === null ? null : toUsdM(revenueUsd),
     revenueGrowthYoyPct: growthYoyPct(revenue),
-    grossMarginPct: marginPct(cutoff, pick('GrossProfit'), revenue),
+    grossMarginPct: marginPct(cutoff, grossProfit, revenue),
     operatingMarginPct: marginPct(cutoff, operatingIncome, revenue),
     operatingIncomeUsdM: operatingIncomeUsd === null ? null : toUsdM(operatingIncomeUsd),
     netIncomeUsdM: netIncomeUsd === null ? null : toUsdM(netIncomeUsd),
@@ -528,13 +553,14 @@ export async function fetchSecSnapshot(
   knownTrades: InsiderTrade[] = []
 ): Promise<SecSnapshot> {
   const padded = cik.replace(/^0+/, '').padStart(10, '0');
-  const snapshot: SecSnapshot = { fundamentals: null, filings: null, issuer: null, insiderTrades: null };
+  const snapshot: SecSnapshot = { facts: null, fundamentals: null, filings: null, issuer: null, insiderTrades: null };
 
   const readFacts = async () => {
     const res = await secFetch(`https://data.sec.gov/api/xbrl/companyfacts/CIK${padded}.json`);
     // 404 is an answer: the company has never filed XBRL. Anything else is an outage.
     if (!res.ok && res.status !== 404) return;
-    snapshot.fundamentals = readFundamentals(res.ok ? await res.json() : {}, new Date().toISOString());
+    snapshot.facts = res.ok ? ((await res.json()) as CompanyFacts) : {};
+    snapshot.fundamentals = readFundamentals(snapshot.facts, new Date().toISOString());
   };
   const readSubmissions = async () => {
     const res = await secFetch(`https://data.sec.gov/submissions/CIK${padded}.json`);

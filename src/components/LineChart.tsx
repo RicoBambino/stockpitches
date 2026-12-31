@@ -46,6 +46,7 @@ export function LineChart({
   unit = 'pct',
   baseline = 0,
   height = 280,
+  sessions = false,
   label,
 }: {
   dates: string[];
@@ -55,6 +56,8 @@ export function LineChart({
   /** The value where nothing was gained or lost. Drawn as a stronger line. */
   baseline?: number;
   height?: number;
+  /** Counts trading days from the first point instead of showing dates. */
+  sessions?: boolean;
   label: string;
 }) {
   const wrap = useRef<HTMLDivElement>(null);
@@ -87,7 +90,7 @@ export function LineChart({
   const ticks = niceTicks(min, max);
   // Past a year, month names repeat, so each label carries its year.
   const needsYear = Date.parse(dates[dates.length - 1]) - Date.parse(dates[0]) > 365 * 86_400_000;
-  const months = dates.reduce<{ i: number; text: string }[]>((out, d, i) => {
+  const months = (sessions ? [] : dates).reduce<{ i: number; text: string }[]>((out, d, i) => {
     if (i === 0 || d.slice(0, 7) === dates[i - 1].slice(0, 7)) return out;
     const text = new Date(`${d}T00:00:00Z`).toLocaleDateString('en-US', {
       month: 'short',
@@ -97,7 +100,11 @@ export function LineChart({
     return [...out, { i, text }];
   }, []);
   const every = Math.max(1, Math.ceil((months.length * (needsYear ? 84 : 44)) / plotW));
-  const shownMonths = months.filter((_, k) => k % every === 0);
+  const dayStep = [1, 2, 5, 7, 21, 42].find((n) => (dates.length / n) * 62 <= plotW) ?? 63;
+  const labels = sessions
+    ? dates.flatMap((_, i) => (i > 0 && i % dayStep === 0 ? [{ i, text: `Day ${i}` }] : []))
+    : months.filter((_, k) => k % every === 0);
+  const nameOf = (i: number) => (sessions ? (i ? `Day ${i}` : 'At entry') : formatDay(dates[i]));
 
   const markerIndex = (date: string) => {
     const i = dates.findIndex((d) => d >= date);
@@ -162,7 +169,7 @@ export function LineChart({
             </g>
           ))}
           <line x1={PAD.left} x2={width - PAD.right} y1={y(baseline)} y2={y(baseline)} className={styles.baseline} />
-          {shownMonths.map((m) => (
+          {labels.map((m) => (
             <text key={m.i} x={x(m.i)} y={height - 8} className={styles.tick} textAnchor="middle">
               {m.text}
             </text>
@@ -206,7 +213,7 @@ export function LineChart({
             className={styles.tip}
             style={x(active) > width / 2 ? { right: width - x(active) + 12 } : { left: x(active) + 12 }}
           >
-            <div className={styles.tipDate}>{formatDay(dates[active])}</div>
+            <div className={styles.tipDate}>{nameOf(active)}</div>
             {series.map((s) => (
               <div key={s.label} className={styles.tipRow}>
                 <span style={{ background: s.color }} aria-hidden="true" />
@@ -227,7 +234,7 @@ export function LineChart({
         <table id={tableId}>
           <thead>
             <tr>
-              <th scope="col">Date</th>
+              <th scope="col">{sessions ? 'Trading day' : 'Date'}</th>
               {series.map((s) => (
                 <th key={s.label} scope="col">
                   {s.label}
@@ -238,7 +245,7 @@ export function LineChart({
           <tbody>
             {sampled.map((i) => (
               <tr key={dates[i]}>
-                <td>{formatDay(dates[i])}</td>
+                <td>{nameOf(i)}</td>
                 {series.map((s) => (
                   <td key={s.label}>{format(s.values[i], unit)}</td>
                 ))}

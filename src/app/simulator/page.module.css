@@ -19,9 +19,9 @@
 }
 
 .presets a[aria-current] {
-  border-color: var(--bg-ink);
-  background: var(--bg-ink);
-  color: #ffffff;
+  border-color: var(--fill-strong);
+  background: var(--fill-strong);
+  color: var(--on-strong);
 }
 
 .grid {

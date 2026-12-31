@@ -4,7 +4,7 @@ import { addSessions, buildCalendar, estimateNextReport, type CalendarItem } fro
 import { runCheckup } from '@/lib/checkup';
 import { MAX_COMPARED, parseCompared, strongest } from '@/lib/compare';
 import { parseBrokerCsv } from '@/lib/holdings';
-import { toIcs } from '@/lib/ics';
+import { calendarEvent, toIcs } from '@/lib/ics';
 import { buildAlertsForUser, priceKey, reachedPriceAlerts, screenKey, settledKeys } from '@/lib/inbox';
 import { loggedLate, scoreOwnCall } from '@/lib/own-calls';
 import {
@@ -71,12 +71,12 @@ const call = (over: Partial<CoverageCard['calls'][number]> = {}): CoverageCard['
 });
 
 const portfolio = (over: Partial<Portfolio> = {}): Portfolio => ({ ...EMPTY_PORTFOLIO, ...over });
-const position = (ticker: string, shares: number | null = null) => ({ ticker, shares, costBasis: null, note: '', addedAt: '2026-12-01' });
+const position = (ticker: string, shares: number | null = null) => ({ ticker, shares, costBasis: null, boughtOn: null, note: '', addedAt: '2026-12-01' });
 
 describe('saved portfolio', () => {
   it('still opens a copy saved before alerts, calls and screens existed', () => {
     const old = { positions: [position('TPB')], theses: [], follows: ['a'] };
-    expect(PortfolioSchema.parse(old)).toEqual({ ...old, priceAlerts: [], calls: [], screens: [], read: [] });
+    expect(PortfolioSchema.parse(old)).toEqual({ ...old, priceAlerts: [], calls: [], screens: [], notes: [], feedKey: null, read: [] });
   });
 
   it('limits every list the same way', () => {
@@ -361,7 +361,7 @@ describe('calendar', () => {
       title: 'X, Inc. should report',
       detail: `Long; ${'é'.repeat(60)}`,
     };
-    const ics = toIcs([item], new Date('2026-12-31T08:09:10.123Z'));
+    const ics = toIcs([calendarEvent(item)], new Date('2026-12-31T08:09:10.123Z'));
     expect(ics).toContain('DTSTAMP:20261231T080910Z\r\n');
     expect(ics).toContain('DTSTART;VALUE=DATE:20270131\r\nDTEND;VALUE=DATE:20270201\r\n');
     expect(ics).toContain('SUMMARY:X: X\\, Inc. should report (estimated date)');

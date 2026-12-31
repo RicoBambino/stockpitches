@@ -27,7 +27,7 @@
 }
 
 .pro {
-  border-color: var(--bg-ink);
+  border-color: var(--edge-ink);
   background: var(--bg-ink);
   color: #ffffff;
 }
@@ -61,7 +61,7 @@
 
 .toggle button[aria-pressed='true'] {
   background: #ffffff;
-  color: var(--text-primary);
+  color: #0e1726;
 }
 
 .price {

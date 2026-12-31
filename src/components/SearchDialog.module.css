@@ -13,7 +13,7 @@
 }
 
 .trigger:hover {
-  border-color: #b7b1a1;
+  border-color: var(--border-hover);
   color: var(--text-primary);
 }
 

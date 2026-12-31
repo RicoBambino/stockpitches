@@ -5,6 +5,7 @@ import {
   EMPTY_PORTFOLIO,
   MAX_READ,
   PortfolioSchema,
+  type Note,
   type OwnCall,
   type Portfolio,
   type Position,
@@ -48,6 +49,11 @@ interface ProContextValue {
   addScreen: (screen: New<SavedScreen>) => AddResult;
   updateScreen: (id: string, patch: Partial<SavedScreen>) => void;
   removeScreen: (id: string) => void;
+  addNote: (note: New<Note>) => AddResult;
+  updateNote: (id: string, patch: Partial<Note>) => void;
+  removeNote: (id: string) => void;
+  /** A new key switches the old private links off. Null switches them off for good. */
+  setFeedKey: (key: string | null) => void;
   /** Replaces the list of read inbox items. */
   setRead: (keys: string[]) => void;
   follows: (slug: string) => boolean;
@@ -89,7 +95,7 @@ function readLocal(): Portfolio {
 }
 
 const hasContent = (p: Portfolio) =>
-  p.positions.length + p.theses.length + p.follows.length + p.priceAlerts.length + p.calls.length + p.screens.length > 0;
+  [p.positions, p.theses, p.follows, p.priceAlerts, p.calls, p.screens, p.notes].some((list) => list.length > 0);
 
 /**
  * Subscription state always comes from the server. Portfolio data lives in this browser until the
@@ -207,6 +213,7 @@ export function ProProvider({ children }: { children: React.ReactNode }) {
           ticker,
           shares: item.shares ?? null,
           costBasis: item.costBasis ?? null,
+          boughtOn: null,
           note: '',
           addedAt: new Date().toISOString(),
         });
@@ -233,6 +240,8 @@ export function ProProvider({ children }: { children: React.ReactNode }) {
       } catch {
         // Nothing to clear.
       }
+      // A full load on purpose: it drops everything this tab still knows about the reader.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign('/');
     },
     setViewAsPro: async (pro) => {
@@ -279,6 +288,10 @@ export function ProProvider({ children }: { children: React.ReactNode }) {
     addScreen: (screen) => append('screens', screen, (s) => s.query === screen.query),
     updateScreen: (id, patch) => save({ screens: patched(latest.current.screens, id, patch) }),
     removeScreen: (id) => save({ screens: without(latest.current.screens, id) }),
+    addNote: (note) => append('notes', note, (n) => n.ticker === note.ticker && n.text === note.text),
+    updateNote: (id, patch) => save({ notes: patched(latest.current.notes, id, patch) }),
+    removeNote: (id) => save({ notes: without(latest.current.notes, id) }),
+    setFeedKey: (feedKey) => save({ feedKey }),
     setRead: (read) => save({ read: read.slice(-MAX_READ) }),
     follows: (slug) => portfolio.follows.includes(slug),
     toggleFollow: (slug) => {

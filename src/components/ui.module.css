@@ -138,7 +138,7 @@
   top: 0;
   bottom: 0;
   border-radius: 3px;
-  background: #9cc7b8;
+  background: var(--range);
 }
 
 .point {

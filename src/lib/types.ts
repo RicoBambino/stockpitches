@@ -1,3 +1,5 @@
+import type { Reported } from '@/engine/reported';
+
 export type Stance = 'long' | 'short' | 'watch';
 
 export type PitchStatus = 'pending_review' | 'published' | 'rejected' | 'archived';
@@ -149,6 +151,9 @@ export interface Company {
   fcfYieldPct: number | null;
   revenueGrowthYoyPct: number | null;
   operatingMarginPct: number | null;
+  grossMarginPct?: number | null;
+  /** The latest share count against the same report a year earlier. */
+  sharesChangeYoyPct?: number | null;
   roicPct: number | null;
   netDebtEbitda: number | null;
   dilutedShares: number | null;
@@ -368,6 +373,8 @@ export interface EngineStore {
   pitches: Pitch[];
   claims: ThesisClaim[];
   dailyPrices: Record<string, DailyBar[]>;
+  /** What the filings say, by ticker. Company ratios are always worked out from this. */
+  reported?: Reported;
   engineRuns: EngineRun[];
   lastUpdatedAt: string;
 }

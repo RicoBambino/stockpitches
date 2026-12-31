@@ -81,7 +81,8 @@ export default function MethodologyPage() {
         </li>
       </ul>
       <p>
-        If two figures in a filing cannot both be right, we withhold them and say why on the stock’s page.
+        If two figures in a filing cannot both be right, we withhold them and say why on the stock’s page. We also withhold a
+        P/E when the profit behind it did not come from running the business, such as the sale of a building.
       </p>
 
       <h2>The signal</h2>
@@ -101,6 +102,13 @@ export default function MethodologyPage() {
         It puts the same amount into each matching call and compares it with the same dollars in the S&amp;P 500 on the same
         days. It charges {COST_PCT_PER_SIDE}% each way and leaves out taxes and the cost of borrowing shares to short. These
         are hypothetical results. Nobody traded them.
+      </p>
+
+      <h2>Your own results</h2>
+      <p>
+        For each holding we put the same dollars into the S&amp;P 500 on the day you bought. Both sides include dividends. We
+        use the price you paid if you enter it, and that day’s close if you do not. If you bought before our prices begin,
+        both sides start on the first day we have. Taxes, fees and shares you have already sold are left out.
       </p>
 
       <h2>What this cannot tell you</h2>

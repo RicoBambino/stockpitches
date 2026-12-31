@@ -8,7 +8,7 @@ import { getCoverageCards, getEvents, getLiveStore } from '@/lib/repository';
 import { newScreenMatches } from '@/lib/screener';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
 import { isAuthorizedCron, unauthorizedCron } from '../authorize';
-import { must, optedIn } from '../readers';
+import { must, optedIn } from '@/lib/readers';
 
 export const maxDuration = 60;
 
@@ -25,6 +25,7 @@ async function run(db: AdminDb, now: Date) {
   const events = getEvents();
   const store = getLiveStore();
   const cards = getCoverageCards();
+  const today = now.toISOString().slice(0, 10);
   const pending: Pending[] = [];
   let checked = 0;
 
@@ -44,7 +45,7 @@ async function run(db: AdminDb, now: Date) {
           }
           const since = alertsSince(now, preference.instant_alerts_since);
           const reached = reachedPriceAlerts(portfolio.priceAlerts, store.dailyPrices);
-          const alerts = buildAlertsForUser(portfolio, events, store, since, { reached, matches }).filter(
+          const alerts = buildAlertsForUser(portfolio, events, store, since, { reached, matches, today }).filter(
             (a) => !delivered.has(a.key)
           );
           if (!alerts.length) return;
