@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { getCoverageCards } from '@/lib/repository';
 import { SITE_URL } from '@/lib/format';
+import { brokerKeys } from '@/lib/broker';
+import { BrokerLink } from '@/components/BrokerLink';
 import { PortfolioDesk } from '@/components/PortfolioDesk';
 
 export const metadata: Metadata = {
@@ -20,6 +22,7 @@ export default function PortfolioPage() {
           Nothing here is a recommendation.
         </p>
       </header>
+      {brokerKeys() && <BrokerLink />}
       <PortfolioDesk coverage={getCoverageCards()} />
     </>
   );

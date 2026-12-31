@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { renderAlertEmail } from '@/lib/alerts';
 import type { AdminDb } from '@/lib/billing';
 import { dueAlerts, forgetOldDeliveries, recordDelivered } from '@/lib/due-alerts';
+import { brokerKeys, endLapsed } from '@/lib/broker';
 import { emailConfigured, postalAddress, sendBatch, type OutgoingEmail } from '@/lib/email/send';
 import { unsubscribeUrl } from '@/lib/email/unsubscribe';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
@@ -63,6 +64,8 @@ export async function GET(req: Request) {
         return 'failed' as const;
       })
     : 'off';
+  const brokers = brokerKeys();
+  if (brokers) await endLapsed(db, brokers).catch((err) => console.error('[cron alerts, brokers]', err instanceof Error ? err.message : err));
   if (!emailConfigured()) return NextResponse.json({ ok: false, reason: 'RESEND_API_KEY is not set', phones }, { status: 503 });
   try {
     const result = await run(db, now);

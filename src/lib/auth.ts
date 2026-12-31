@@ -1,5 +1,6 @@
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { createSupabaseServerClient, isSupabaseConfigured } from '@/lib/supabase/server';
 import { cookies } from 'next/headers';
+import { connection } from 'next/server';
 import { isPaidStatus } from '@/lib/plans';
 import type { SubscriptionTier, UserEntitlement, UserRole } from '@/lib/types';
 
@@ -42,6 +43,9 @@ export async function getServerEntitlement(): Promise<UserEntitlement> {
  * Uses `supabase.auth.getUser()` (validates JWT against Supabase Auth server; never trusts getSession or localStorage).
  */
 async function readEntitlement(): Promise<UserEntitlement> {
+  if (!isSupabaseConfigured()) return ANON_ENTITLEMENT;
+  // Reading a session looks at the clock, which a page fetched ahead of time may not do.
+  await connection();
   const supabase = await createSupabaseServerClient();
   if (!supabase) return ANON_ENTITLEMENT;
 

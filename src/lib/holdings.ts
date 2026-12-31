@@ -38,6 +38,21 @@ export function parseHoldings(text: string): ParsedHolding[] {
   return [...found.values()];
 }
 
+const round = (n: number) => Math.round(n * 10_000) / 10_000;
+
+/** A stock held in two accounts is one stock, at the average of what was paid. */
+export function addHolding(found: Map<string, ParsedHolding>, next: ParsedHolding): void {
+  const before = found.get(next.ticker);
+  if (before?.shares && next.shares) {
+    const shares = before.shares + next.shares;
+    const costBasis =
+      before.costBasis && next.costBasis
+        ? round((before.costBasis * before.shares + next.costBasis * next.shares) / shares)
+        : null;
+    found.set(next.ticker, { ticker: next.ticker, shares, costBasis });
+  } else if (!before) found.set(next.ticker, next);
+}
+
 const COLUMNS = {
   ticker: /^(symbol|ticker|ticker symbol|symbol\/cusip|instrument)$/,
   shares: /^(quantity|qty|qty \(quantity\)|shares|share quantity|share count|units)$/,
@@ -96,14 +111,8 @@ export function parseBrokerCsv(text: string): ParsedHolding[] | null {
     if (/^[-(]/.test(quantity.replace('$', ''))) continue;
     const shares = toNumber(quantity);
     const total = toNumber(row[columns.total]);
-    const average = toNumber(row[columns.average]) ?? (shares && total ? Math.round((total / shares) * 10_000) / 10_000 : null);
-    const before = found.get(ticker);
-    if (before?.shares && shares) {
-      const sum = before.shares + shares;
-      const costBasis =
-        before.costBasis && average ? Math.round(((before.costBasis * before.shares + average * shares) / sum) * 10_000) / 10_000 : null;
-      found.set(ticker, { ticker, shares: sum, costBasis });
-    } else if (!before) found.set(ticker, { ticker, shares, costBasis: average });
+    const average = toNumber(row[columns.average]) ?? (shares && total ? round(total / shares) : null);
+    addHolding(found, { ticker, shares, costBasis: average });
   }
   return columns ? [...found.values()] : null;
 }
