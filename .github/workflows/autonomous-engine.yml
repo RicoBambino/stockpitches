@@ -55,12 +55,16 @@ jobs:
         continue-on-error: true
         run: npm run engine:lock
 
+      - name: Price the older calls
+        continue-on-error: true
+        run: npm run engine:older
+
       - name: Commit refreshed engine snapshot if changed
         run: |
-          if [ -n "$(git status --porcelain data/engine-store.json data/wider.json data/listed.json data/locks.json)" ]; then
+          if [ -n "$(git status --porcelain data/engine-store.json data/wider.json data/listed.json data/locks.json data/older.json)" ]; then
             git config user.name "StockPitches Engine Bot"
             git config user.email "engine@stockpitches.com"
-            git add data/engine-store.json data/wider.json data/listed.json data/locks.json
+            git add data/engine-store.json data/wider.json data/listed.json data/locks.json data/older.json
             git commit -m "chore(engine): autonomous stock pitches & conviction score refresh"
             git push
           fi

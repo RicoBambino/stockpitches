@@ -47,8 +47,8 @@ export default function MethodologyPage() {
         the index.
       </p>
       <p>
-        A call is scored once it has {MIN_SESSIONS_TO_SCORE} trading days behind it. If our price history does not reach back
-        to the post, we show the call without a score. Calls you write down yourself, under My
+        A call is scored once it has {MIN_SESSIONS_TO_SCORE} trading days behind it. If we have no price for the day after
+        the post, we show the call without a score. Calls you write down yourself, under My
         calls, follow the same rules.
       </p>
 
@@ -58,6 +58,13 @@ export default function MethodologyPage() {
         toward zero when there are few calls, and a single result counts for no more than 60 points either way. Next to each
         hit rate we show the range the true rate probably sits in, using a 95% Wilson interval. With four or five calls that
         range is wide, and it should be.
+      </p>
+      <p id="older">
+        Records reach back to January 2024 where a publication lists its older posts in public. We read those headlines, and the line
+        under them, and noted which side each one took. We did that before looking up any price. Interviews, guests, roundups and posts
+        with no clear side were left out, and so were publications that ask automated readers to stay away. When a company was bought or
+        has left the market we often have no price, so that call is listed without a result. Many takeovers were good for the author and
+        many delistings were bad, so a record can be a little better or worse than it looks.
       </p>
 
       <h2>What the author said</h2>

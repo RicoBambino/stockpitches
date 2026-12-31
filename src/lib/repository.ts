@@ -1,3 +1,7 @@
+import { buildAuthorFromFeed } from '@/engine/ingestors/rss-ingestor';
+import type { OlderCall } from '@/engine/older';
+import { PUBLIC_RESEARCH_FEEDS } from '@/engine/sources';
+import { getOlder } from '@/lib/older';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
@@ -114,12 +118,18 @@ export function saveEngineStore(store: EngineStore): void {
   memoryStore = store;
 }
 
+/** Some authors have posts from before our feeds began and none since. They still get a page. */
+function olderAuthors(): Author[] {
+  const slugs = new Set(getOlder().map((o) => o.author));
+  return PUBLIC_RESEARCH_FEEDS.filter((f) => slugs.has(f.authorSlug)).map(buildAuthorFromFeed);
+}
+
 let liveStore: { source: EngineStore; enriched: EnrichedStore } | null = null;
 
 /** The snapshot the public site is built from. Recomputed only when the raw snapshot changes. */
 export function getLiveStore(): EnrichedStore {
   const source = loadEngineStore();
-  if (liveStore?.source !== source) liveStore = { source, enriched: enrichStore(source) };
+  if (liveStore?.source !== source) liveStore = { source, enriched: enrichStore(source, getOlder(), olderAuthors()) };
   return liveStore.enriched;
 }
 
@@ -231,6 +241,9 @@ export function getCallsForCompany(companyId: string): Call[] {
 export function getCallsForAuthor(authorId: string): Call[] {
   return getCalls().filter((c) => c.authorId === authorId);
 }
+
+/** Newest first. */
+export const getOlderForAuthor = (slug: string): OlderCall[] => getLiveStore().older.filter((o) => o.author === slug);
 
 export function getTrackRecord(authorId: string): TrackRecord {
   return getLiveStore().records.get(authorId)!;

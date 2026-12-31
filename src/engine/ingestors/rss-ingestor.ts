@@ -117,7 +117,7 @@ function buildCompanyFromSecIssuer(issuer: SecIssuer, feed: FeedSource): Company
   return { ...blankCompany(issuer, new Date().toISOString()), themes };
 }
 
-function buildAuthorFromFeed(feed: FeedSource): Author {
+export function buildAuthorFromFeed(feed: FeedSource): Author {
   const styles = [slugify(feed.defaultStyle)];
   return {
     id: feed.authorId,

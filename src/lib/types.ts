@@ -61,6 +61,7 @@ export type CoverageReason =
   | 'neutral'
   | 'not_research'
   | 'interview'
+  | 'guest'
   | 'subject_unverified'
   | 'closed_position'
   | 'direction_unclear'
@@ -281,6 +282,8 @@ export interface Call {
   /** How the author said they would get out, in our words, each with the quote. */
   exits: { says: string; quote: string }[];
   health: ThesisHealth;
+  /** Result of a call whose first day lies before our own prices, measured in a separate step. No chart exists for it. */
+  early?: { entryDate: string; lastDate: string; returnPct: number; alphaPct: number; benchmark: string } | null;
 }
 
 export type SampleTier = 'insufficient' | 'emerging' | 'established';

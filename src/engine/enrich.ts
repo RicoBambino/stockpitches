@@ -14,6 +14,7 @@ import { withReported } from '@/engine/reported';
 import { computeSignal } from '@/engine/signal-score';
 import { PUBLIC_RESEARCH_FEEDS } from '@/engine/sources';
 import { computeThesisHealth, evaluateThesisClaim } from '@/engine/thesis-evaluator';
+import { withOlder, type OlderCall } from '@/engine/older';
 import { computeTrackRecord } from '@/engine/track-record';
 import { slugify } from '@/lib/format';
 import { stripHtml } from '@/lib/html';
@@ -30,6 +31,8 @@ import type {
 
 export interface EnrichedStore extends EngineStore {
   calls: Call[];
+  /** Calls from before our feeds began. They count in an author's record and appear on the author's page only. */
+  older: OlderCall[];
   records: Map<string, TrackRecord>;
   setups: Setup[];
   events: FeedEvent[];
@@ -189,7 +192,7 @@ function toVerdict(company: Company): Verdict {
  * deduplicated call ledger with verified entries, regraded checks and transparent scores.
  * Pure and deterministic, so the site, the emails and the API can never disagree.
  */
-export function enrichStore(raw: EngineStore): EnrichedStore {
+export function enrichStore(raw: EngineStore, older: OlderCall[] = [], olderAuthors: Author[] = []): EnrichedStore {
   const asOf = raw.lastUpdatedAt;
   const dailyPrices: EngineStore['dailyPrices'] = {};
   for (const [ticker, bars] of Object.entries(raw.dailyPrices)) {
@@ -233,7 +236,10 @@ export function enrichStore(raw: EngineStore): EnrichedStore {
   for (const c of claims) claimsByPitch.set(c.pitchId, [...(claimsByPitch.get(c.pitchId) ?? []), c]);
   pitches = pitches.map((p) => ({ ...p, thesisHealth: computeThesisHealth(claimsByPitch.get(p.id) ?? []) }));
 
-  const calls = buildCalls(pitches, profiled, dailyPrices, wordsOf);
+  const measured = new Map(older.map((o) => [o.id, o.result]));
+  const calls = buildCalls(pitches, profiled, dailyPrices, wordsOf).map((c) =>
+    c.status === 'entry_unverified' ? { ...c, early: measured.get(c.id) ?? null } : c
+  );
   const callByPitch = new Map(calls.flatMap((c) => c.pitchIds.map((id) => [id, c] as const)));
   pitches = pitches.map((p) => {
     const call = callByPitch.get(p.id);
@@ -250,7 +256,9 @@ export function enrichStore(raw: EngineStore): EnrichedStore {
   });
 
   const published = pitches.filter((p) => p.status === 'published');
-  const records = new Map(raw.authors.map((a) => [a.id, computeTrackRecord(a.id, calls, published)]));
+  const everyAuthor = [...raw.authors, ...olderAuthors.filter((o) => !raw.authors.some((a) => a.id === o.id))];
+  const forRecords = withOlder(calls, older, new Map(everyAuthor.map((a) => [a.slug, a.id])));
+  const records = new Map(everyAuthor.map((a) => [a.id, computeTrackRecord(a.id, forRecords, published)]));
 
   const callsByCompany = new Map<string, Call[]>();
   for (const c of calls) callsByCompany.set(c.companyId, [...(callsByCompany.get(c.companyId) ?? []), c]);
@@ -284,7 +292,7 @@ export function enrichStore(raw: EngineStore): EnrichedStore {
   companies.sort((a, b) => b.convictionScore - a.convictionScore || a.name.localeCompare(b.name));
   const companyById = new Map(companies.map((c) => [c.id, c]));
 
-  const authors: Author[] = raw.authors.map((a) => {
+  const authors: Author[] = everyAuthor.map((a) => {
     const r = records.get(a.id)!;
     return {
       ...a,
@@ -305,6 +313,7 @@ export function enrichStore(raw: EngineStore): EnrichedStore {
     claims,
     dailyPrices,
     calls,
+    older,
     records,
     setups: buildSetups(calls, companyById, claimsByPitch, asOf),
     events: buildEvents(calls, companies, claims, dailyPrices, {

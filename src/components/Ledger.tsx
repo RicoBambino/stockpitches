@@ -47,7 +47,7 @@ export function Ledger({ rows, showAuthor = true }: { rows: IdeaRow[]; showAutho
             {r.direction ? <Side direction={r.direction} /> : <span className="muted small">Mention</span>}
           </div>
           <div role="cell" className={`${styles.num} ${styles.ret}`}>
-            {r.status === 'entry_unverified' ? <span className="muted small">Not scored</span> : r.direction && <Pct value={r.returnPct} />}
+            {r.status === 'entry_unverified' && r.returnPct === null ? <span className="muted small">Not scored</span> : r.direction && <Pct value={r.returnPct} />}
           </div>
           <div role="cell" className={`${styles.num} ${styles.alpha}`}>
             {r.alphaPct !== null && (

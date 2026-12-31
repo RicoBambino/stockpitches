@@ -11,8 +11,10 @@ export const metadata: Metadata = {
 const LOG: { date: string; title: string; items: string[] }[] = [
   {
     date: '2026-12-31',
-    title: 'Two posts moved, and authors’ own claims shown apart from our checks',
+    title: 'Guests’ ideas, two posts on the wrong side, and authors’ own claims',
     items: [
+      'Five calls on Yet Another Value Blog and Stock Spinoff Investing were really the ideas of podcast guests. They no longer count for the host.',
+      'Author records now go back to January 2024 where older posts are public. Most records are longer because of it, and many averages have changed, up and down.',
       'We had Deep Fundamental Research down as long Hawkins. The post rates it a short with a $97 target. It is now a short.',
       'We had a post about Shopify down as a call to buy. The author says to wait for a lower price, so it is now listed as another post and is not scored.',
       'A few checks had been described as taken from the pitch when we had chosen the numbers. What an author said is now shown with the exact quote, and our own checks sit in a separate section.',

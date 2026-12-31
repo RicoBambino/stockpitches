@@ -1,3 +1,4 @@
+import { getOlder } from '@/lib/older';
 import { describe, expect, it } from 'vitest';
 import { classifyPost } from '@/engine/call-classifier';
 import { findEntry } from '@/engine/calls';
@@ -191,7 +192,7 @@ describe('published snapshot', () => {
   it('is deterministic and leaves the raw snapshot untouched', () => {
     const raw = loadEngineStore();
     const before = JSON.stringify(raw.pitches.slice(0, 20));
-    const again = enrichStore(raw);
+    const again = enrichStore(raw, getOlder());
     expect(again.calls).toEqual(store.calls);
     expect(JSON.stringify(raw.pitches.slice(0, 20))).toBe(before);
   });

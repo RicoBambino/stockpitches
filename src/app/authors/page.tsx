@@ -81,7 +81,8 @@ export default function AuthorsPage() {
       </div>
       <p className={`muted small ${styles.legend}`}>
         Results are points ahead of or behind the index. The pale band is the range the true hit rate probably sits in. It
-        is wide because these are small samples. Ranks use the average pulled toward zero when there are few calls.{' '}
+        is wide because these are small samples. Ranks use the average pulled toward zero when there are few calls. Records go back to January 2024
+        where older posts are public.{' '}
         <Link href="/methodology" className="text-link">
           How scoring works
         </Link>

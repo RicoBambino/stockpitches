@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getAllAuthors, getAuthorBySlug, getCallsForAuthor, getLiveStore, getPitchesForAuthor, getSaid, getTrackRecord } from '@/lib/repository';
+import { getAllAuthors, getAuthorBySlug, getCallsForAuthor, getLiveStore, getOlderForAuthor, getPitchesForAuthor, getSaid, getTrackRecord } from '@/lib/repository';
 import { DEFAULT_RULES, simulate } from '@/engine/simulator';
 import { toIdeaRow } from '@/lib/ideas';
 import { formatDay, SITE_URL, withReferralUtm } from '@/lib/format';
@@ -11,6 +11,7 @@ import { CopyBadge } from '@/components/CopyBadge';
 import { FollowAuthor } from '@/components/FollowAuthor';
 import { Ledger } from '@/components/Ledger';
 import { LineChart } from '@/components/LineChart';
+import { OlderCalls } from '@/components/OlderCalls';
 import { Pct } from '@/components/ui';
 import styles from './page.module.css';
 
@@ -43,6 +44,9 @@ export default async function AuthorPage({ params }: { params: Promise<{ slug: s
 
   const record = getTrackRecord(author.id);
   const calls = getCallsForAuthor(author.id);
+  // A call already listed above with its own result is not repeated further down.
+  const listed = new Set(calls.filter((c) => c.early).map((c) => c.id));
+  const older = getOlderForAuthor(author.slug).filter((o) => !listed.has(o.id));
   const mentions = getPitchesForAuthor(author.id)
     .filter((p) => p.classification?.kind === 'coverage')
     .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
@@ -162,11 +166,13 @@ export default async function AuthorPage({ params }: { params: Promise<{ slug: s
       {calls.length > 0 && (
         <section className="section">
           <div className="section-head">
-            <h2>Every call</h2>
+            <h2>{older.length ? 'Recent calls' : 'Every call'}</h2>
           </div>
           <Ledger rows={calls.map(toIdeaRow)} showAuthor={false} />
         </section>
       )}
+
+      <OlderCalls calls={older} newer={new Set(calls.map((c) => c.id))} />
 
       {said.length > 0 && (
         <section className="section">

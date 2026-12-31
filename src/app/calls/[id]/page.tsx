@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { HORIZONS, MIN_SESSIONS_TO_SCORE } from '@/engine/calls';
-import { formatCurrency, formatDay, SITE_URL, withReferralUtm } from '@/lib/format';
+import { formatCurrency, formatDay, formatSignedPct, SITE_URL, withReferralUtm } from '@/lib/format';
 import { receiptSummary, receiptTitle, verdict } from '@/lib/receipt';
 import { getCallById, getCalls, getSaid, getTrackRecord } from '@/lib/repository';
 import { chartRange } from '@/lib/series';
@@ -58,7 +58,12 @@ export default async function CallPage({ params }: { params: Promise<{ id: strin
           title: `In at ${formatCurrency(call.entryPrice)}`,
           detail: `The first price of the next session, ${formatDay(call.entryDate!)}. Nobody could have traded earlier.`,
         }
-      : {
+      : call.early
+        ? {
+            title: `In on ${formatDay(call.early.entryDate)}`,
+            detail: `At the first price of that session. Up to ${formatDay(call.early.lastDate)} the call made ${formatSignedPct(call.early.returnPct)}. Our chart does not reach back that far.`,
+          }
+        : {
           title: 'No confirmed entry',
           detail: 'It was published before our price history begins, so we list it and leave it out of the record.',
         },

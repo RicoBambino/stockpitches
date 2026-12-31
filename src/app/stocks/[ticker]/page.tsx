@@ -95,6 +95,7 @@ const MENTION_TEXT: Record<CoverageReason, string> = {
   subject_unverified: 'Mostly about something else',
   closed_position: 'Closed a position',
   interview: 'Interview',
+  guest: 'A guest’s idea, not the author’s',
   not_research: 'Not research',
 };
 
@@ -161,6 +162,11 @@ function CallCard({ call }: { call: Call }) {
             </div>
           )}
         </dl>
+      ) : call.early ? (
+        <p>
+          <Pct value={call.early.returnPct} /> since {formatDay(call.early.entryDate)}, <Pct value={call.early.alphaPct} /> versus {call.early.benchmark}.{' '}
+          <span className="muted small">Our chart does not reach back that far.</span>
+        </p>
       ) : (
         <p className="muted small">
           Published before our price history begins, so we cannot confirm the entry price. The call is listed but does not
