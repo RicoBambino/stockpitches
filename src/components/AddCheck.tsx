@@ -17,7 +17,7 @@ const STATUS_TEXT = { holds: 'Holds', fails: 'Fails', no_data: 'No data yet' } a
 
 export function AddCheck({ ticker, name, values }: { ticker: string; name: string; values: Pick<Company, ThesisMetric> }) {
   const { portfolio, addThesis, removeThesis, limits, isPro } = usePro();
-  const available = (Object.keys(THESIS_METRICS) as ThesisMetric[]).filter((m) => values[m] !== null);
+  const available = (Object.keys(THESIS_METRICS) as ThesisMetric[]).filter((m) => values[m] !== null && !(m === 'currentPrice' && values[m] === 0));
   const [metric, setMetric] = useState<ThesisMetric>(available[0] ?? 'currentPrice');
   const [operator, setOperator] = useState<'>=' | '<='>('>=');
   const [target, setTarget] = useState('');
@@ -70,7 +70,8 @@ export function AddCheck({ ticker, name, values }: { ticker: string; name: strin
           })}
         </ul>
       )}
-      <form onSubmit={submit} className={styles.form}>
+      {!available.length && <p className="muted small">We have no figures for this one, so there is nothing to check yet.</p>}
+      <form onSubmit={submit} className={styles.form} hidden={!available.length}>
         <label className="field">
           Number
           <select className="select-control" value={metric} onChange={(e) => setMetric(e.target.value as ThesisMetric)}>

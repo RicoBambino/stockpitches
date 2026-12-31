@@ -99,6 +99,12 @@ describe('price targets', () => {
     expect(readTargets('My price target is $30.', 'long', 20)[0].low).toBe(30);
     expect(readTargets('Price target of $30. Fair value is $45.', 'long', 20)).toEqual([]);
     expect(readTargets('It trades at $30 today.', 'long', 20)).toEqual([]);
+    expect(readTargets('I think the stock can reach $40 by 2028.', 'long', 20)[0].low).toBe(40);
+  });
+
+  it('does not take earnings, a company’s worth or the price of copper for a target', () => {
+    for (const text of ['The company can earn $8 by 2028.', 'It can earn $8 per share by 2028.', 'I get to a valuation of $12-14 billion.', 'With copper at $6 by 2027 the stock is cheap.', 'Fair value of $6 per pound.'])
+      expect(readTargets(text, 'long', 4)).toEqual([]);
   });
 });
 

@@ -12,6 +12,7 @@ import {
   getHistory,
   getLiveStore,
   getNotes,
+  getNoticeGap,
   getPitchesForCompany,
   getResults,
   getSaid,
@@ -19,7 +20,7 @@ import {
 } from '@/lib/repository';
 import { getServerEntitlement } from '@/lib/auth';
 import { evaluateDossierAccess, METER_COOKIE_NAME, verifyMeterCookie, type DossierAccessState } from '@/lib/meter';
-import { formatCurrency, formatDay, formatMarketCap, SITE_NAME, SITE_URL, withReferralUtm } from '@/lib/format';
+import { formatCurrency, formatDay, formatMarketCap, SITE_NAME, SITE_URL, withReferralUtm, inPoints } from '@/lib/format';
 import { toIdeaRow } from '@/lib/ideas';
 import { chartRange } from '@/lib/series';
 import { HORIZONS } from '@/engine/calls';
@@ -29,6 +30,7 @@ import { growthNeeded, START_MULTIPLE, START_WANT, START_YEARS, startingPoint } 
 import { AddCheck } from '@/components/AddCheck';
 import { AddToPortfolio } from '@/components/AddToPortfolio';
 import { CompanyNews } from '@/components/CompanyNews';
+import { OlderOn } from '@/components/OlderCalls';
 import { FilingProgress } from '@/components/FilingProgress';
 import { InsiderTrades } from '@/components/InsiderTrades';
 import { JournalCard } from '@/components/Journal';
@@ -59,7 +61,7 @@ function headline(company: Company, calls: Call[]): string {
   const who = `${lead.authorFirm} ${lead.direction === 'short' ? 'published a short case on' : 'pitched'} ${company.name} on ${formatDay(lead.publishedAt)}.`;
   if (lead.status !== 'scored') return who;
   const ahead = lead.alphaPct! >= 0;
-  return `${who} The call is ${Math.abs(lead.alphaPct!)} points ${ahead ? 'ahead of' : 'behind'} ${lead.benchmarkTicker}.`;
+  return `${who} The call is ${inPoints(lead.alphaPct!)} ${ahead ? 'ahead of' : 'behind'} ${lead.benchmarkTicker}.`;
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ ticker: string }> }): Promise<Metadata> {
@@ -463,7 +465,9 @@ export default async function StockPage({ params }: { params: Promise<{ ticker: 
             />
           )}
 
-          <CompanyNews name={company.name} notes={getNotes(company.ticker)} />
+          <CompanyNews name={company.name} notes={getNotes(company.ticker)} gap={getNoticeGap(company.ticker)} />
+
+          <OlderOn ticker={company.ticker} name={company.name} listed={new Set(calls.map((c) => c.id))} />
 
           <Suspense fallback={<div className="card muted">Loading the evidence</div>}>
             <EntitledEvidence slug={company.slug} />

@@ -3,7 +3,7 @@ import { pushKeys, runPush } from '@/lib/push';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
 import { isAuthorizedCron, unauthorizedCron } from '../authorize';
 
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 /** Called after every update of the data, so a phone hears about it the same morning or evening. */
 export async function GET(req: Request) {

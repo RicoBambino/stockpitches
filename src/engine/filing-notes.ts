@@ -168,6 +168,8 @@ export const GLUED_TITLE = new RegExp(
   `^(?:${TITLE_WORD}\\s+){1,18}(?=On (?:and effective\\b|(?:January|February|March|April|May|June|July|August|September|October|November|December) \\d))`
 );
 const ONLY_A_TITLE = new RegExp(`^(?:${TITLE_WORD}\\s*)+$`);
+/** "(d) and (e) On May 1, ..." answers several parts of one heading at once. */
+export const LIST_MARKS = /^(?:(?:,|and|&)?\s*\(?[a-e]\)[\s,.:]*)+/i;
 const MAX_SAYS = 300;
 
 /** Cut between words, never inside a number. */
@@ -180,7 +182,7 @@ export function shorten(text: string, max = MAX_SAYS): string {
 /** The first sentence that says something, without the lawyers' bracketed definitions. */
 export function firstStatement(text: string, wanted?: RegExp, unwanted?: RegExp): string | null {
   const list = sentences(tidy(text.replace(DEFINED_TERM, '')))
-    .map((s) => s.replace(/^\(?[a-e]\)\s*/, '').replace(SUBHEADING, '').replace(GLUED_TITLE, '').replace(/(?<!\.)\.\.$/, '.').replace(/^As previously (?:disclosed|announced|reported)[^,]{0,140}, /i, (m) => (m.length < 160 ? '' : m)))
+    .map((s) => s.replace(LIST_MARKS, '').replace(SUBHEADING, '').replace(GLUED_TITLE, '').replace(/(?<!\.)\.\.$/, '.').replace(/^As previously (?:disclosed|announced|reported)[^,]{0,140}, /i, (m) => (m.length < 160 ? '' : m)))
     .map((s) => s[0]?.toUpperCase() + s.slice(1))
     .filter((s) => s.length > 40 && !/^\d/.test(s) && !ONLY_A_TITLE.test(s) && !unwanted?.test(s) && !POINTER.test(s) && !/forward-looking statements?/i.test(s));
   const best = (wanted && list.slice(0, 12).find((s) => wanted.test(s))) || list[0];
@@ -199,6 +201,15 @@ function classifyLeadership(text: string): NoteKind | null {
 
 const DELISTING = /not in compliance|non-?compliance|deficien|suspend(?:ed)? trading|fail(?:ed|ure)? to (?:meet|satisfy|comply|maintain|timely|regain)|below (?:the )?\$1/i;
 const DEBT_TROUBLE = /grace period|event of default|elected not to (?:make|pay)|did not (?:make|pay)|failure to pay|accelerat(?:e|ed|ion)|fundamental change/i;
+
+/** "Nasdaq confirmed that the company has regained compliance" is the end of a problem, unless it is still an if. */
+const isBackInLine = (body: string) =>
+  sentences(body).some(
+    (s) =>
+      /\b(?:has|have|had) (?:now |since |therefore |again )?(?:regained|returned to) compliance\b/i.test(s) &&
+      /\b(?:nasdaq|nyse|exchange|staff|letter|notice|confirm\w*|notif\w*)\b/i.test(s) &&
+      !/\b(?:if|until|unless|once|whether|would|believes?)\b/i.test(s)
+  );
 
 /** What one heading of an 8-K amounts to, or null when it turns out to be routine. */
 function readItem(text: string, item: string, kind: NoteKind): Pick<FilingNote, 'kind' | 'says'> | null {
@@ -219,7 +230,7 @@ function readItem(text: string, item: string, kind: NoteKind): Pick<FilingNote, 
     const says = firstStatement(body, signed);
     return says && signed.test(body.slice(0, 1500)) ? { kind, says } : null;
   }
-  if (kind === 'delisting') return DELISTING.test(body) ? { kind, says: firstStatement(body, DELISTING) } : null;
+  if (kind === 'delisting') return DELISTING.test(body) && !isBackInLine(body) ? { kind, says: firstStatement(body, DELISTING) } : null;
   if (kind === 'debt') return DEBT_TROUBLE.test(body) ? { kind, says: firstStatement(body, DEBT_TROUBLE) } : null;
   if (kind === 'private_sale') {
     const legal = /exempt|section 4\(a\)|registered under|in reliance|private placement was conducted/i;
@@ -240,15 +251,27 @@ export function readOffering(text: string): Pick<FilingNote, 'kind' | 'says' | '
   const top = cover.slice(Math.max(start, 0), Math.max(start, 0) + 900);
   if (/\b(notes|debentures|bonds)\b/i.test(top.slice(0, 500)) || /subscription rights/i.test(top.slice(0, 400))) return null;
   if (!/(common stock|common shares|ordinary shares|class [ab] shares|american depositary shares)/i.test(top)) return null;
-  if (/selling (?:stock|share|security)holders?/i.test(cover) && !/(?:we are offering|by us|offered by us)/i.test(cover)) return null;
+  // With a first listing there was no owner yet whose part could shrink.
+  if (/initial public offering price|no public market for our/i.test(cover)) return null;
+  // When holders sell their own shares the company gets nothing, and the cover often says so with "by us".
+  // With a page number behind it, it is a line of the table of contents, there whether or not any holder sells.
+  const holdersSell = /selling (?:stock|share|security)holders?\b(?!\W*(?:S-)?\d{1,3}\b)/i.test(cover);
+  const isOurs =
+    /\bwe are (?:offering|selling)\b/i.test(cover) ||
+    sentences(cover.replace(/no par value/gi, '')).some((s) => /\bby us\b/i.test(s) && !/\b(?:no|not|none|any)\b/i.test(s));
+  if (holdersSell && !isOurs) return null;
   const dollars = top.match(/\$\s?(\d{1,3}(?:,\d{3}){1,})(?!\.\d)/);
   const shares = top.match(/\b(\d{1,3}(?:,\d{3}){1,})\s+(?:class [ab]\s+)?(?:common |ordinary |american depositary )?shares/i);
-  const amount = dollars ? `$${COUNT(dollars[1])}` : shares ? `${COUNT(shares[1])} shares` : undefined;
+  // The number on top is for everyone together. Only the company's own part is new shares.
+  const own = cover.match(/\bwe are (?:offering|selling) (?:up to )?(?:an aggregate of )?(\d{1,3}(?:,\d{3})+)\b/i);
+  const amount = holdersSell ? (own ? `${COUNT(own[1])} shares` : undefined) : dollars ? `$${COUNT(dollars[1])}` : shares ? `${COUNT(shares[1])} shares` : undefined;
   const overTime = /at[- ]the[- ]market|from time to time/i.test(cover);
   return {
     kind: 'share_sale',
     amount,
-    says: overTime ? 'The company can sell these shares bit by bit at the market price, whenever it chooses.' : 'The company is selling these shares in one offering.',
+    says: overTime
+      ? 'The company can sell these shares bit by bit at the market price, whenever it chooses.'
+      : `The company is selling these shares in one offering.${holdersSell ? ' Some of its shareholders sell theirs in the same offering.' : ''}`,
   };
 }
 
@@ -314,6 +337,16 @@ export interface FilingNotes {
   notes: FilingNote[];
   /** Every filing already opened, so that the next run only reads new ones. */
   read: string[];
+  /** Filings that should have been opened and could not be, or were left for later. */
+  unread?: number;
+}
+
+/** 'none' when the company reports its news in other ways, as foreign companies and funds do. 'part' when some could not be opened. */
+export type NoticeGap = 'none' | 'part' | null;
+const FOREIGN_REPORT = /^(?:20-F|40-F|6-K)/;
+export function noticeGap(f: FilingNotes | undefined, latestReport: string | undefined): NoticeGap {
+  if (!f || FOREIGN_REPORT.test(latestReport ?? '') || (!f.read.length && !f.unread)) return 'none';
+  return f.unread ? 'part' : null;
 }
 
 export const NOTE_DAYS = 370;
@@ -344,7 +377,8 @@ export async function fetchFilingNotes(
   recent: RecentSubmissions,
   now: string,
   known: FilingNotes = { notes: [], read: [] },
-  limit = Infinity
+  limit = Infinity,
+  onFail?: () => void
 ): Promise<FilingNotes> {
   const since = new Date(Date.parse(now) - NOTE_DAYS * 86_400_000).toISOString().slice(0, 10);
   const rows = notableFilings(cik, recent, since);
@@ -365,8 +399,8 @@ export async function fetchFilingNotes(
         if (opened >= limit) return;
         opened += 1;
         try {
-          const res = await secFetch(row.url.replace(/\/xsl[^/]+\//, '/'));
-          if (!res.ok) return;
+          const res = await secFetch(row.url.replace(/\/xsl[^/]+\//, '/')).catch(() => null);
+          if (!res?.ok) return res?.status === 404 ? undefined : onFail?.();
           fresh.push(...readFiling(row, cik, await readStart(res)));
           read.push(row.accession);
         } catch {
@@ -375,7 +409,9 @@ export async function fetchFilingNotes(
       })
   );
   const recentIds = new Set(rows.map((r) => r.accession));
+  const unread = rows.filter((r) => !done.has(r.accession)).length - read.length;
   return {
+    ...(unread > 0 && { unread }),
     notes: [...fresh, ...known.notes.filter((n) => n.filedAt >= since)].sort((a, b) => b.filedAt.localeCompare(a.filedAt) || a.id.localeCompare(b.id)),
     read: [...read, ...known.read.filter((id) => recentIds.has(id))],
   };

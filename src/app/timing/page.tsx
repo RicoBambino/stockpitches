@@ -4,7 +4,7 @@ import { AgingChart } from '@/components/AgingChart';
 import { Ledger } from '@/components/Ledger';
 import { Pct } from '@/components/ui';
 import { agingCurve, DELAYS, HOLD_SESSIONS, lateBuyers, type AgingCurve, type LateBuyer } from '@/engine/aging';
-import { SITE_URL } from '@/lib/format';
+import { SITE_URL, inPoints } from '@/lib/format';
 import { toIdeaRow } from '@/lib/ideas';
 import { getCallPaths, getCalls } from '@/lib/repository';
 import styles from './page.module.css';
@@ -33,7 +33,7 @@ const NO_DIFFERENCE = 3;
 /** Below this many calls a line says more about one stock than about calls. */
 const MIN_CALLS = 10;
 
-const points = (v: number) => `${Math.abs(Math.round(v * 10) / 10)} points`;
+const points = (v: number) => inPoints(Math.round(v * 10) / 10);
 
 function verdict(onTime: LateBuyer, late: LateBuyer): string {
   const gap = late.middlePct - onTime.middlePct;

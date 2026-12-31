@@ -45,6 +45,7 @@ export function ReplayDesk() {
   const [note, setNote] = useState<string | null>(null);
   const [shown, setShown] = useState(PAGE);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!asked) return;
@@ -58,11 +59,18 @@ export function ReplayDesk() {
         if (!controller.signal.aborted) setLoaded({ asked, answer: null, error: 'We could not load that. Please try again in a minute.' });
       });
     return () => controller.abort();
-  }, [asked]);
+  }, [asked, attempt]);
+
+  function again() {
+    setLoaded(null);
+    setAttempt((n) => n + 1);
+  }
 
   function show(tickers: string[]) {
     setNote(null);
     setShown(PAGE);
+    // The same list again leaves the address as it is, so ask once more ourselves.
+    if (tickers.join(',') === asked) return again();
     router.replace(`/replay?stocks=${encodeURIComponent(tickers.join(','))}`, { scroll: false });
   }
 
@@ -138,7 +146,15 @@ export function ReplayDesk() {
               list with today’s rules from the dates on the filings and posts. The site itself is newer than most of them.
             </p>
             {answer.missing.length > 0 && (
-              <p className="muted small">We could not read {answer.missing.join(', ')}. Only stocks listed in the US work here.</p>
+              <p className="muted small">We do not know {answer.missing.join(', ')}. Only stocks listed in the US work here.</p>
+            )}
+            {answer.unread.length > 0 && (
+              <p className="muted small">
+                The SEC did not answer in time for {answer.unread.join(', ')}.{' '}
+                <button type="button" className="text-link" onClick={again}>
+                  Try again
+                </button>
+              </p>
             )}
             {toAdd.length > 0 && (
               <button
@@ -203,8 +219,8 @@ export function ReplayDesk() {
           )}
           {unpriced.length > 0 && items.length > 0 && (
             <p className="muted small">
-              We have no prices for {unpriced.map((s) => s.ticker).join(', ')}, because nobody we follow has pitched{' '}
-              {unpriced.length === 1 ? 'it' : 'them'}. Those alerts come from SEC filings alone.
+              We have no prices for {unpriced.map((s) => s.ticker).join(', ')}, because we only follow the price of a stock with a
+              current call. Those alerts come from SEC filings alone.
             </p>
           )}
         </>

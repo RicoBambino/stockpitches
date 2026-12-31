@@ -101,7 +101,10 @@ const AT_ONCE = 10;
 /** Sends what is new to every subscriber's phones. Runs after each update of the data. */
 export async function runPush(db: AdminDb, now: Date, send: SendPush = sendPush) {
   const total = { checked: 0, notified: 0, failed: 0, removed: 0 };
-  let after = '00000000-0000-0000-0000-000000000000';
+  // Starts somewhere else each time, so that a run cut short does not always miss the same readers.
+  const start: string = crypto.randomUUID();
+  let after = start;
+  let isAround = false;
   for (;;) {
     const owners = must(
       await db
@@ -112,8 +115,13 @@ export async function runPush(db: AdminDb, now: Date, send: SendPush = sendPush)
         .limit(PAGE * MAX_DEVICES)
         .returns<{ user_id: string }[]>()
     );
-    if (!owners.length) break;
-    const ids = [...new Set(owners.map((o) => o.user_id))].slice(0, PAGE);
+    const ids = [...new Set(owners.map((o) => o.user_id))].filter((id) => !isAround || id <= start).slice(0, PAGE);
+    if (!ids.length) {
+      if (isAround) break;
+      isAround = true;
+      after = '00000000-0000-0000-0000-000000000000';
+      continue;
+    }
     after = ids[ids.length - 1];
     const devices = must(
       await db

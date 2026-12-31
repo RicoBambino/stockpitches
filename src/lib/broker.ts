@@ -194,6 +194,8 @@ export interface BrokerReading {
   waiting: boolean;
   holdings: ParsedHolding[];
   leftOut: number;
+  /** Accounts whose holdings the broker does not share. */
+  unread: number;
 }
 
 export async function readHoldings(keys: Keys, user: ServiceUser): Promise<BrokerReading> {
@@ -205,11 +207,16 @@ export async function readHoldings(keys: Keys, user: ServiceUser): Promise<Broke
       async (a) => Positions.parse(await call(keys, 'GET', `/accounts/${encodeURIComponent(a.id)}/positions/all`, user)).results
     )
   );
-  return { accounts: accounts.length, waiting: ready.length < readable.length, ...toHoldings(lists.flat()) };
+  return {
+    accounts: accounts.length,
+    waiting: ready.length < readable.length,
+    ...toHoldings(lists.flat()),
+    unread: accounts.length - readable.length,
+  };
 }
 
 /** Each connection costs money every month, so it ends when Pro does. The reader's list of stocks stays. */
-export async function endLapsed(db: AdminDb, keys: Keys): Promise<number> {
+export async function endLapsed(db: AdminDb, keys: Keys, until = Infinity): Promise<number> {
   let ended = 0;
   let after = '00000000-0000-0000-0000-000000000000';
   for (;;) {
@@ -232,6 +239,8 @@ export async function endLapsed(db: AdminDb, keys: Keys): Promise<number> {
     const isPro = new Map(readers.map((r) => [r.userId, r.isPro]));
     for (const link of links) {
       if (isPro.get(link.user_id) !== false) continue;
+      // The rest is still there tomorrow.
+      if (Date.now() > until) return ended;
       try {
         await forgetUser(keys, link.service_user_id);
         const { error } = await db.from('broker_links').delete().eq('user_id', link.user_id);

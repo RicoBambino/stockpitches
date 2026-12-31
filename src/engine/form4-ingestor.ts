@@ -108,7 +108,8 @@ export async function fetchRecentForm4Trades(
   recent: RecentSubmissions,
   known: InsiderTrade[] = [],
   maxFilingsToInspect = 6,
-  since = ''
+  since = '',
+  onFail?: () => void
 ): Promise<InsiderTrade[]> {
   const cikNum = Number(cik);
   if (!recent.form?.length || !recent.accessionNumber || !recent.primaryDocument) return known;
@@ -135,14 +136,17 @@ export async function fetchRecentForm4Trades(
   for (const cand of form4Candidates) {
     try {
       const xmlUrl = `https://www.sec.gov/Archives/edgar/data/${cikNum}/${cand.accClean}/${cand.xmlFile}`;
-      const res = await secFetch(xmlUrl);
-      if (!res.ok) continue;
+      const res = await secFetch(xmlUrl).catch(() => null);
+      if (!res?.ok) {
+        if (res?.status !== 404) onFail?.();
+        continue;
+      }
       const xml = await res.text();
       const parsed = parseForm4Xml(xml, companyId, cand.accRaw, cand.htmlUrl);
       allTrades.push(...parsed);
       read.add(cand.accRaw);
     } catch {
-      // Skip malformed/unreachable filing
+      // Skip a malformed filing. Asking again would bring the same one.
     }
   }
 

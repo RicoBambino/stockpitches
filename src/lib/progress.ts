@@ -1,5 +1,5 @@
 import type { FinancialHistory, ReportedPeriod } from '@/engine/financial-history';
-import { formatDay } from '@/lib/format';
+import { formatDay, inPoints } from '@/lib/format';
 
 /** Reading a company's reported history: single periods, trailing years, and then against now. */
 type Flow = 'revenueUsdM' | 'operatingIncomeUsdM' | 'netIncomeUsdM' | 'fcfUsdM';
@@ -105,7 +105,7 @@ export function changeWords(key: MetricKey, now: number | null, before: number |
   const { change, format } = METRICS[key];
   if (change === 'points') {
     const points = round1(now - before);
-    return points === 0 ? 'same as a year earlier' : `${Math.abs(points)} points ${points > 0 ? 'higher' : 'lower'} than a year earlier`;
+    return points === 0 ? 'same as a year earlier' : `${inPoints(points)} ${points > 0 ? 'higher' : 'lower'} than a year earlier`;
   }
   if (change === 'amount') return `${format(before)} a year earlier`;
   const pct = changePct(now, before);

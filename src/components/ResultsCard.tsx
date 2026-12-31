@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Check, X } from 'lucide-react';
 import type { CheckChange, ResultsEntry } from '@/engine/results-report';
-import { formatDay } from '@/lib/format';
+import { formatDay, inPoints } from '@/lib/format';
 import { periodName } from '@/lib/progress';
 import { Pct } from '@/components/ui';
 import styles from './ResultsCard.module.css';
@@ -103,7 +103,7 @@ export function ResultsCard({ name, entries, children }: { name: string; entries
               <Pct value={reaction.stockPct} />
               {versus !== null && (
                 <>
-                  , {Math.abs(versus)} points {versus >= 0 ? 'more' : 'less'} than the S&P 500
+                  , {inPoints(versus)} {versus >= 0 ? 'more' : 'less'} than the S&P 500
                 </>
               )}
               .

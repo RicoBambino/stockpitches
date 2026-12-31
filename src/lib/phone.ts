@@ -3,6 +3,7 @@ export type PhoneState = 'loading' | 'off' | 'on' | 'blocked' | 'install' | 'uns
 
 const registration = async () => (await navigator.serviceWorker.getRegistration('/')) ?? null;
 const current = async () => (await registration())?.pushManager.getSubscription() ?? null;
+const JSON_TYPE = { 'Content-Type': 'application/json' };
 const supported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 
 /** iPhones and iPads allow notifications only for a site kept on the home screen. */
@@ -13,7 +14,13 @@ const needsInstall = () =>
 export async function phoneState(): Promise<PhoneState> {
   if (!supported()) return needsInstall() ? 'install' : 'unsupported';
   if (Notification.permission === 'denied') return 'blocked';
-  return Notification.permission === 'granted' && (await current()) ? 'on' : 'off';
+  const mine = Notification.permission === 'granted' ? await current() : null;
+  if (!mine) return 'off';
+  // The browser may still be signed up for whoever used it before, or for a request that never reached us.
+  const known = await fetch('/api/push', { method: 'PUT', headers: JSON_TYPE, body: JSON.stringify({ endpoint: mine.endpoint }) })
+    .then((res) => res.json())
+    .catch(() => null);
+  return known?.on === false ? 'off' : 'on';
 }
 
 function toBytes(key: string): Uint8Array<ArrayBuffer> {
@@ -35,13 +42,9 @@ export async function switchOn(publicKey: string): Promise<{ state: PhoneState; 
   // A subscription made with an older key can no longer be reached.
   await (await ready.pushManager.getSubscription())?.unsubscribe();
   const made = await ready.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toBytes(publicKey) });
-  const res = await fetch('/api/push', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(made.toJSON()),
-  });
-  const reply = await res.json().catch(() => null);
-  if (!res.ok) {
+  const res = await fetch('/api/push', { method: 'POST', headers: JSON_TYPE, body: JSON.stringify(made.toJSON()) }).catch(() => null);
+  const reply = await res?.json().catch(() => null);
+  if (!res?.ok) {
     await made.unsubscribe();
     throw new Error(reply?.error ?? 'That did not work. Please try again.');
   }
@@ -55,7 +58,7 @@ export async function switchOff(): Promise<PhoneState> {
   if (!mine) return 'off';
   await fetch('/api/push', {
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
+    headers: JSON_TYPE,
     body: JSON.stringify({ endpoint: mine.endpoint }),
   }).catch(() => null);
   await mine.unsubscribe();

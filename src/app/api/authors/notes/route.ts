@@ -7,6 +7,18 @@ import type { Call } from '@/lib/types';
 import { fail, json, unexpected } from '../../respond';
 import { authorSession } from '../access';
 
+/** Otherwise removing a hidden note and writing it again would bring it back. */
+async function isHidden(db: AdminDb, call: Call, kind: string, claimId: string): Promise<boolean> {
+  const { data, error } = await db
+    .from('author_notes')
+    .select('hidden_at')
+    .match({ author_slug: call.authorSlug, call_id: call.id, kind, claim_id: claimId })
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return Boolean(data?.hidden_at);
+}
+
+const staysHidden = () => fail(409, 'We took this note off the page, so it cannot be changed here. Please write to us about it.');
 const notYours = () => fail(403, 'Only the author of a call can add to it.');
 
 async function ownsCall(db: AdminDb, userId: string, call: Call): Promise<boolean> {
@@ -34,6 +46,8 @@ export async function PUT(req: Request) {
     if (note.kind === 'claim' && !getSaid(call).some((c) => c.id === note.claimId)) {
       return fail(400, 'That claim is no longer on the call. Reload the page and try again.');
     }
+    const claimId = note.kind === 'claim' ? note.claimId : '';
+    if (await isHidden(db, call, note.kind, claimId)) return staysHidden();
     const now = new Date().toISOString();
     if (note.kind === 'exit' && !possibleExit(note.soldOn, call.publishedAt, now.slice(0, 10))) {
       return fail(400, 'Pick a day between the post and today.');
@@ -43,7 +57,7 @@ export async function PUT(req: Request) {
         author_slug: call.authorSlug,
         call_id: call.id,
         kind: note.kind,
-        claim_id: note.kind === 'claim' ? note.claimId : '',
+        claim_id: claimId,
         body: note.body,
         verdict: note.kind === 'claim' ? note.verdict : null,
         sold_on: note.kind === 'exit' ? note.soldOn : null,
@@ -70,6 +84,7 @@ export async function DELETE(req: Request) {
     const { callId, kind, claimId } = parsed.data;
     const call = getCallById(callId);
     if (!call || !(await ownsCall(db, userId, call))) return notYours();
+    if (await isHidden(db, call, kind, claimId)) return staysHidden();
     const { error } = await db
       .from('author_notes')
       .delete()

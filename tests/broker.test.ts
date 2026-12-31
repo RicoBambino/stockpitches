@@ -113,6 +113,7 @@ describe('asking the service', () => {
       waiting: true,
       holdings: [{ ticker: 'LKQ', shares: 5, costBasis: null }],
       leftOut: 0,
+      unread: 1,
     });
   });
 

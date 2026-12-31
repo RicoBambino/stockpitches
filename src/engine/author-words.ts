@@ -205,7 +205,8 @@ export function placeTargets(
   });
 }
 
-const PRICE = String.raw`\$\s?(\d{1,4}(?:,\d{3})?(?:\.\d{1,2})?)(?![\d,.]*\s?(?:k|m|mm|mn|b|bn|t|million|billion|trillion|%)\b)`;
+/** Neither the first half of "$12-14 billion" nor "$6 per pound" is a share price. */
+const PRICE = String.raw`\$\s?(\d{1,4}(?:,\d{3})?(?:\.\d{1,2})?)(?![\d,.]*(?:\s?(?:-|–|to)\s?\$?[\d,.]+)?\s?(?:k|m|mm|mn|b|bn|t|million|billion|trillion|%)\b)(?!\s?(?:\/|per |an? )\s?(?:pound|lb|ounce|oz|barrel|bbl|tonne?|ton|mmbtu|mcf|gallon|bushel|day|month|year|user|unit)\b)`;
 const TARGET_PATTERNS = [
   new RegExp(
     String.raw`\b(?:price target|target price|fair value|valuation|my target)\b(?: (?:is|of|at|to|for|now|remains|around|about|roughly|approximately|per share))*\s*:?\s*~?(?:US)?${PRICE}`,
@@ -216,8 +217,11 @@ const TARGET_PATTERNS = [
     String.raw`${PRICE}(?:\s?-\s?\$?\d+(?:\.\d+)?)? (?:per|a) share (?:or|\() ?(?:around |about |roughly |~)?\d+%\+? upside`,
     'i'
   ),
-  new RegExp(String.raw`${PRICE} by (?:the end of |year-?end |mid |early |late )?20[2-4]\d\b`, 'i'),
 ];
+/** "$50 by 2028" can be earnings or copper just as well, so the sentence has to say that it is about the stock. */
+const BY_YEAR = new RegExp(String.raw`${PRICE} by (?:the end of |year-?end |mid |early |late )?20[2-4]\d\b`, 'i');
+const ABOUT_THE_STOCK = /\b(?:the stock|stock price|share price|shares (?:could|can|should|will|may|to|at|are|reach|trade)|price target|target)\b/i;
+const ANOTHER_NUMBER = /\b(?:earn(?:s|ed|ings?)?|eps|revenues?|sales|dividends?|cash flow|fcf|ebitda|book value|nav|copper|gold|silver|oil|gas|uranium|lithium|coal|steel)\b/i;
 /** Someone else's number: an analyst, the company, an old target. */
 const NOT_THEIRS =
   /\b(analysts?|wall street|consensus|street|sell-side|bank|goldman|morgan|jefferies|previous|prior|old|conversion|strike|low(?:est)? target|bear)\b/i;
@@ -232,7 +236,8 @@ export function readTargets(text: string, direction: CallDirection, price: numbe
   const sentences = plain(text).split(/(?<=[.!?])\s+(?=[A-Z"'($])/);
   for (const sentence of sentences) {
     if (NOT_THEIRS.test(sentence)) continue;
-    for (const pattern of TARGET_PATTERNS) {
+    const patterns = ABOUT_THE_STOCK.test(sentence) && !ANOTHER_NUMBER.test(sentence) ? [...TARGET_PATTERNS, BY_YEAR] : TARGET_PATTERNS;
+    for (const pattern of patterns) {
       const m = sentence.match(pattern);
       if (!m) continue;
       const value = Number(m[1].replace(/,/g, ''));

@@ -92,14 +92,12 @@ export function SaidByAuthor({
   claims,
   notes = [],
   showWho = true,
-  full = true,
 }: {
   call: Call;
   claims: ThesisClaim[];
   /** The author's own verdicts, shown beside ours and never instead of them. */
   notes?: AuthorNote[];
   showWho?: boolean;
-  full?: boolean;
 }) {
   if (!call.targets.length && !claims.length && !call.exits.length) return null;
   return (
@@ -124,7 +122,7 @@ export function SaidByAuthor({
                   {c.latestEvidenceSummary && (
                     <p className="small">
                       {c.latestEvidenceSummary}{' '}
-                      {full && c.latestFilingUrl && (
+                      {c.latestFilingUrl && (
                         <a href={c.latestFilingUrl} target="_blank" rel="noopener" className="text-link">
                           {c.latestFilingDate ? `Filing from ${formatDay(c.latestFilingDate)}` : 'See the filings'}
                         </a>

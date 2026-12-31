@@ -27,6 +27,11 @@
   text-underline-offset: 3px;
 }
 
+/* An author's name needs more room than a ticker. */
+.rows.byAuthor li {
+  grid-template-columns: 132px minmax(0, 1fr) 72px 96px;
+}
+
 .result {
   text-align: right;
 }
@@ -51,5 +56,9 @@
 
   .rows li > :nth-child(3) {
     display: none;
+  }
+
+  .rows.byAuthor li {
+    grid-template-columns: 96px minmax(0, 1fr) 78px;
   }
 }

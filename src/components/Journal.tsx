@@ -155,11 +155,9 @@ function NoteItem({ note, stock }: { note: Note; stock?: JournalStock }) {
   return (
     <li className={due ? styles.due : ''}>
       <header>
-        {stock && (
-          <Link href={`/stocks/${stock.slug}`} className={styles.name}>
-            <span className="ticker-badge">{stock.ticker}</span> {stock.name}
-          </Link>
-        )}
+        <Link href={`/stocks/${stock?.slug ?? note.ticker.toLowerCase()}`} className={styles.name}>
+          <span className="ticker-badge">{note.ticker}</span> {stock?.name}
+        </Link>
         <time dateTime={note.createdAt}>{formatDay(localDay(new Date(note.createdAt)))}</time>
         <button
           type="button"

@@ -161,9 +161,10 @@ function AuthorsStep({ authors }: { authors: StartAuthor[] }) {
 function ResultStep({ coverage }: { coverage: CoverageCard[] }) {
   const { portfolio, authenticated } = usePro();
   const { status, items, unread } = useInbox();
-  const { cards, looking } = useCards(coverage, portfolio.positions.map((p) => p.ticker));
+  const { cards, looking, unread: notRead } = useCards(coverage, portfolio.positions.map((p) => p.ticker));
   const mine = portfolio.positions.flatMap((p) => cards.get(p.ticker) ?? []);
-  const none = portfolio.positions.filter((p) => !cards.has(p.ticker)).map((p) => p.ticker);
+  const none = portfolio.positions.filter((p) => !cards.has(p.ticker) && (looking || !notRead.has(p.ticker))).map((p) => p.ticker);
+  const failed = looking ? [] : portfolio.positions.filter((p) => !cards.has(p.ticker) && notRead.has(p.ticker)).map((p) => p.ticker);
   const read = mine.filter((c) => c.outside || !c.calls.length);
   const lines = [
     { hit: mine.filter((c) => c.calls.some((k) => k.direction === 'long')), one: 'has been pitched', many: 'have been pitched', tone: '' },
@@ -197,7 +198,7 @@ function ResultStep({ coverage }: { coverage: CoverageCard[] }) {
         {!lines.length && (
           <li>
             <strong>0</strong>
-            <span>{looking ? 'Reading the filings of your stocks. This takes a few seconds.' : 'Nobody we track has made a call on these yet. We tell you when that changes.'}</span>
+            <span>{looking ? 'Reading the filings of your stocks. This takes a few seconds.' : failed.length ? 'The SEC did not answer just now. Your stocks are saved, so please look again in a few minutes.' : 'We do not know these as US-listed stocks. They stay on your list, and we tell you when an author we follow writes about them.'}</span>
           </li>
         )}
       </ul>
@@ -206,6 +207,7 @@ function ResultStep({ coverage }: { coverage: CoverageCard[] }) {
           Next up: {next.name} should report around {formatDay(next.nextReport!)}.
         </p>
       )}
+      {failed.length > 0 && lines.length > 0 && <p className="muted small">We could not read the filings of {failed.join(', ')} just now. Please look again in a few minutes.</p>}
       {none.length > 0 && lines.length > 0 && (
         <p className="muted small">
           {looking ? `Still reading the filings of ${none.join(', ')}.` : `We could not find ${none.join(', ')} on a US exchange. ${none.length === 1 ? 'It stays' : 'They stay'} on your list.`}

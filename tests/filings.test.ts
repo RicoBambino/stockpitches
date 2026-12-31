@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { buildFilingEvents, eventPath } from '@/engine/events';
+import { buildFilingEvents, eventPath, NOTE_TITLES } from '@/engine/events';
 import {
   dropRepeats,
   firstStatement,
   itemText,
   notableFilings,
   readFiling,
+  noticeGap,
   readOffering,
   sentences,
   shorten,
@@ -63,6 +64,46 @@ describe('reading filings between reports', () => {
     expect(readOffering(top('$160,000,000 Common Stock', 'We may sell these at-the-market from time to time.'))).toMatchObject({ kind: 'share_sale', amount: '$160 million' });
     expect(readOffering(top('$500,000,000 5.25% Senior Notes due 2036 common stock'))).toBeNull();
     expect(readOffering(top('10,000,000 Shares Common Stock', 'The selling stockholders are offering these shares.'))).toBeNull();
+    expect(readOffering(top('10,000,000 Shares Common Stock', 'The selling stockholders are offering these shares. No shares are being sold by us.'))).toBeNull();
+    const ours = 'We are offering 10,000,000 shares of common stock, no par value.';
+    expect(readOffering(top('10,000,000 Shares Common Stock', `${ours} TABLE OF CONTENTS Selling Stockholders 14 Experts 15`))).toMatchObject({ amount: '10 million shares' });
+  });
+
+  it('does not warn about the shares a company goes public with', () => {
+    const cover = 'PROSPECTUS 10,000,000 Shares Common Stock Acme Inc. We are offering 10,000,000 shares. Prior to this offering, there has been no public market for our common stock.';
+    expect(readOffering(cover)).toBeNull();
+  });
+
+  it('counts only the company’s own part when holders sell along', () => {
+    const cover = 'PROSPECTUS SUPPLEMENT Acme Inc. 13,304,174 Class A Common Shares We are offering 700,000 of our Class A common shares. The selling shareholders are offering an additional 12,604,174 shares.';
+    expect(readOffering(cover)).toMatchObject({ amount: '700,000 shares', says: expect.stringContaining('Some of its shareholders') });
+  });
+
+  it('does not warn when a listing problem is over', () => {
+    const title = 'Notice of Delisting or Failure to Satisfy a Continued Listing Rule or Standard; Transfer of Listing.';
+    const read = (text: string) => readFiling(row({ items: ['3.01'] }), '1', page('3.01', title, text));
+    const was = 'As previously reported, on March 1, 2026 Acme Inc. received a notice that it was not in compliance with the minimum bid price rule.';
+    expect(read(`${was} On May 1, 2026, Nasdaq notified the Company that it has regained compliance with the rule.`)).toEqual([]);
+    expect(read(`${was} If the price closes above $1.00 for ten days, Nasdaq will confirm that the Company has regained compliance.`)).toHaveLength(1);
+  });
+
+  it('does not call notes shares', () => {
+    const title = (says: string) => NOTE_TITLES.private_sale('Acme', { form: '8-K', says });
+    expect(title('On May 1, 2026, Acme issued $1,000,000,000 aggregate principal amount of its 0.50% Convertible Senior Notes due 2031.')).toMatch(/notes/);
+    expect(title('Acme issued 1,000,000 shares of common stock in exchange for $12 million aggregate principal amount of its notes.')).toMatch(/issued shares/);
+    expect(title('Acme sold 2,000,000 shares of common stock to an investor.')).toMatch(/issued shares/);
+  });
+
+  it('says when a company reports its news in other ways', () => {
+    const read = { notes: [], read: ['1'] };
+    expect(noticeGap(read, '10-Q')).toBeNull();
+    expect(noticeGap(read, '20-F')).toBe('none');
+    expect(noticeGap({ notes: [], read: [] }, '10-Q')).toBe('none');
+    expect(noticeGap({ ...read, unread: 2 }, '10-Q')).toBe('part');
+  });
+
+  it('finds nothing on an empty page', () => {
+    expect(readOffering('')).toBeNull();
   });
 
   it('drops a title that ran into the sentence, and a title on its own', () => {
@@ -70,6 +111,7 @@ describe('reading filings between reports', () => {
       'On April 7, 2026, Acme Corp. announced that its finance chief will step down.'
     );
     expect(firstStatement('On April 7, 2026, The Acme Company of America announced that its finance chief will step down.')).toMatch(/^On April 7/);
+    expect(firstStatement('(d) and (e) On May 1, 2026, the board of Acme Corp. appointed a new finance chief.')).toMatch(/^On May 1/);
     expect(firstStatement('Dismissal of Previous Independent Registered Public Accounting Firm.')).toBeNull();
     expect(firstStatement('On May 1, 2026, two directors left the board of directors of Acme Holdings, Inc..')).toMatch(/Inc\.$/);
   });
@@ -133,6 +175,18 @@ describe('what a report changed', () => {
     const list = reportsSince(history([10, 10, 10, 10, 10, 10, 10]), '2026-01-01');
     expect(list[0].end).toBe('2026-09-30');
     expect(list.every((r, i) => i === 0 || r.filedAt <= list[i - 1].filedAt)).toBe(true);
+  });
+
+  it('does not report last year’s quarter that first shows up beside this year’s', () => {
+    const h = history([10, 10, 10, 10, 10, 10, 10]);
+    h.periods[2] = { ...h.periods[2], filed: h.periods[6].filed };
+    expect(reportsSince(h, '2026-10-01').map((r) => r.end)).toEqual(['2026-09-30']);
+  });
+
+  it('dates the news by the last release before the report, not by an early hint', () => {
+    const report = latestReport(history([10, 10, 10, 10, 10, 10, 10]))!;
+    const on = (day: string) => ({ id: day, kind: 'results', filedAt: `2026-10-${day}`, form: '8-K', url: '', says: null }) as FilingNote;
+    expect(announcedOn(report, [on('27'), on('02')])).toBe('2026-10-27');
   });
 
   it('dates the news by the press release and measures from the close before it', () => {
@@ -251,6 +305,12 @@ describe('what we would have told you', () => {
     const { items, bad } = buildReplay(['AAA'], [event('w', '2026-06-01', 'negative')], store, prices, '2026-12-31T00:00:00Z');
     expect(items[0]).toMatchObject({ sincePct: -50, indexPct: 10 });
     expect(bad).toEqual({ worse: 1, better: 0 });
+  });
+
+  it('reads a short that goes wrong as good news for an owner', () => {
+    const { items, bad, good } = buildReplay(['AAA'], [{ ...event('m', '2026-06-01', 'negative'), ofShort: true }], store, prices, '2026-12-31T00:00:00Z');
+    expect(items[0].tone).toBe('positive');
+    expect([bad, good]).toEqual([{ worse: 0, better: 0 }, { worse: 1, better: 0 }]);
   });
 
   it('waits until an insider purchase could have been public', () => {

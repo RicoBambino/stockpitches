@@ -32,18 +32,20 @@ function writeRecent(entries: SearchEntry[]) {
 const FEW = 4;
 
 /** Other US-listed companies, asked for only when our own index has little to say. */
-function useListed(query: string, wanted: boolean): SearchEntry[] {
+function useListed(query: string, wanted: boolean): { entries: SearchEntry[]; state: 'looking' | 'done' | 'failed' } {
   const q = query.trim();
-  const [answer, setAnswer] = useState<{ q: string; entries: SearchEntry[] }>({ q: '', entries: [] });
+  const [answer, setAnswer] = useState<{ q: string; entries: SearchEntry[]; failed?: boolean }>({ q: '', entries: [] });
   useEffect(() => {
     if (!wanted || !q) return;
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
         const res = await fetch(`/api/search/listed?q=${encodeURIComponent(q)}`, { signal: controller.signal });
-        if (res.ok) setAnswer({ q, entries: await res.json() });
+        if (!res.ok) throw new Error(String(res.status));
+        setAnswer({ q, entries: await res.json() });
       } catch {
         // The main results are still there.
+        if (!controller.signal.aborted) setAnswer({ q, entries: [], failed: true });
       }
     }, 150);
     return () => {
@@ -51,7 +53,8 @@ function useListed(query: string, wanted: boolean): SearchEntry[] {
       controller.abort();
     };
   }, [q, wanted]);
-  return wanted && answer.q === q ? answer.entries : [];
+  if (!wanted || !q) return { entries: [], state: 'done' };
+  return answer.q === q ? { entries: answer.entries, state: answer.failed ? 'failed' : 'done' } : { entries: [], state: 'looking' };
 }
 
 /** Offered when nothing matches: the reader can still ask to hear about the stock. */
@@ -63,17 +66,17 @@ function NotCovered({ query }: { query: string }) {
   return (
     <div className={styles.none}>
       <p>
-        We do not know a US-listed stock called <strong>{ticker}</strong>, and no author we track has written about it.
+        We do not know a US-listed stock called <strong>{ticker}</strong>.
       </p>
       {isHeld(ticker) ? (
         <p className="up">
-          <Check size={15} aria-hidden="true" /> On your list. It will show up in your inbox when someone does.
+          <Check size={15} aria-hidden="true" /> On your list. It will show up in your inbox when an author we follow writes about it.
         </p>
       ) : full ? (
         <p>Your free list holds {limits.positions} stocks.</p>
       ) : (
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => setFull(addPosition(ticker) === 'limit')}>
-          <Plus size={15} aria-hidden="true" /> Tell me when someone does
+          <Plus size={15} aria-hidden="true" /> Tell me when someone writes about it
         </button>
       )}
     </div>
@@ -128,7 +131,7 @@ export function SearchDialog() {
   const groups: { title: string | null; items: SearchEntry[] }[] = searching
     ? [
         { title: null, items: matches },
-        { title: 'Not pitched yet', items: listed },
+        { title: 'Other US stocks', items: listed.entries },
       ]
     : [
         { title: 'Recent', items: recent },
@@ -230,7 +233,13 @@ export function SearchDialog() {
                 </section>
               ) : null
             )}
-            {searching && found === 0 && (index === null ? <p className={styles.none}>Looking</p> : <NotCovered key={query} query={query} />)}
+            {searching && found === 0 && (index === null || listed.state === 'looking' ? (
+              <p className={styles.none}>Looking</p>
+            ) : listed.state === 'failed' ? (
+              <p className={styles.none}>We could not look through all US stocks just now. Please try again in a minute.</p>
+            ) : (
+              <NotCovered key={query} query={query} />
+            ))}
             {index === 'failed' && (
               <p className={styles.none}>We could not load stocks and authors. Close this and try again in a minute.</p>
             )}

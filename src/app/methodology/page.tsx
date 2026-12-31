@@ -113,7 +113,7 @@ export default function MethodologyPage() {
       <h2>Stocks nobody has pitched</h2>
       <p>
         You can look up almost any stock on a US exchange. If no author we follow has written about it, the page comes from its SEC
-        filings and its price alone, and it says so. There is no signal, because there is no call to weigh.
+        filings alone, and it says so. We do not follow its price, and there is no signal, because there is no call to weigh.
       </p>
 
       <h2>The signal</h2>

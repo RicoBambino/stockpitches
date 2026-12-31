@@ -9,8 +9,7 @@ export default function NotFound() {
       <header className="page-head">
         <h1>We do not have that page</h1>
         <p>
-          If you were looking for a stock, no author we track has written about it yet. Add it to your portfolio and it will
-          show up there when one does.
+          If you were looking for a stock, please check the ticker. We can look up almost anything listed on a US exchange.
         </p>
       </header>
       <p style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>

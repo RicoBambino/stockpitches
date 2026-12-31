@@ -148,10 +148,18 @@ export function BrokerLink() {
           <p>
             <strong>
               {reading.holdings.length
-                ? `We found ${reading.holdings.length} ${reading.holdings.length === 1 ? 'stock' : 'stocks'} in ${reading.accounts} ${reading.accounts === 1 ? 'account' : 'accounts'}.`
-                : 'We found no US shares in there.'}
+                ? `We found ${reading.holdings.length} ${reading.holdings.length === 1 ? 'stock' : 'stocks'} in ${reading.accounts - reading.unread} ${reading.accounts - reading.unread === 1 ? 'account' : 'accounts'}.`
+                : reading.unread === reading.accounts
+                  ? 'Your broker does not share what is in this account.'
+                  : 'We found no US shares in there.'}
             </strong>
           </p>
+          {reading.unread > 0 && (
+            <p className="muted small">
+              {reading.unread} {reading.unread === 1 ? 'account' : 'accounts'} could not be read, which is common for workplace plans.
+              You can add those stocks by hand or from a file.
+            </p>
+          )}
           {fresh.length > 0 && <p>New here: {list(fresh.map((h) => h.ticker))}.</p>}
           {other.length > 0 && <p>Different shares or cost: {list(other.map((h) => h.ticker))}.</p>}
           {reading.holdings.length > 0 && !fresh.length && !other.length && <p>Your list here already matches.</p>}
@@ -205,6 +213,11 @@ export function BrokerLink() {
             onClick={connected ? read : open}
           >
             {busy === 'open' ? 'Opening' : busy === 'read' ? 'Reading' : connected ? 'Read again' : 'Connect my broker'}
+          </button>
+        )}
+        {mayConnect && status?.linked && !connected && !reading && (
+          <button type="button" className="btn btn-secondary" disabled={busy !== null} onClick={read}>
+            I did connect, read my stocks
           </button>
         )}
         {mayConnect && connected && !reading && (

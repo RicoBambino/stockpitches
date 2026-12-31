@@ -17,7 +17,7 @@ import type { FinancialHistory } from '@/engine/financial-history';
 import type { Reported } from '@/engine/reported';
 import type { ValuationBase } from '@/lib/valuation';
 import { callPath, type CallPath } from '@/engine/aging';
-import { dropRepeats, type FilingNote } from '@/engine/filing-notes';
+import { dropRepeats, noticeGap, type FilingNote } from '@/engine/filing-notes';
 import { isFinancialCompany } from '@/engine/plausibility';
 import { announcedOn, reaction, reportsSince, type ResultsEntry } from '@/engine/results-report';
 import { reviewYear, yearsWithCalls, type YearReview } from '@/engine/year-review';
@@ -147,6 +147,11 @@ export function getNotes(ticker: string): FilingNote[] {
   return dropRepeats(getLiveStore().filings?.[ticker]?.notes ?? []);
 }
 
+export function getNoticeGap(ticker: string) {
+  const { filings, reported } = getLiveStore();
+  return noticeGap(filings?.[ticker], reported?.[ticker]?.filings.reports[0]?.form);
+}
+
 /** The past year of reports, newest first, each with what the price did around the news. */
 export function getResults(company: Company): ResultsEntry[] {
   const store = getLiveStore();
@@ -244,6 +249,13 @@ export function getCallsForAuthor(authorId: string): Call[] {
 
 /** Newest first. */
 export const getOlderForAuthor = (slug: string): OlderCall[] => getLiveStore().older.filter((o) => o.author === slug);
+
+const plain = (ticker: string) => ticker.toUpperCase().replace(/[./]/g, '-');
+/** Newest first. */
+export const getOlderOn = (ticker: string): OlderCall[] =>
+  getLiveStore()
+    .older.filter((o) => plain(o.ticker) === plain(ticker))
+    .sort((a, b) => b.at.localeCompare(a.at));
 
 export function getTrackRecord(authorId: string): TrackRecord {
   return getLiveStore().records.get(authorId)!;

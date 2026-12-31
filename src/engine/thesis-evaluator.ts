@@ -561,6 +561,7 @@ export async function fetchSecSnapshot(
     reportedOn?: string;
     /** The most filings to open in one go, for a page that somebody is waiting for. */
     limit?: number;
+    onFail?: () => void;
   } = {}
 ): Promise<SecSnapshot> {
   const padded = cik.replace(/^0+/, '').padStart(10, '0');
@@ -569,28 +570,31 @@ export async function fetchSecSnapshot(
   const readFacts = async () => {
     const res = await secFetch(`https://data.sec.gov/api/xbrl/companyfacts/CIK${padded}.json`);
     // 404 is an answer: the company has never filed XBRL. Anything else is an outage.
-    if (!res.ok && res.status !== 404) return;
+    if (!res.ok && res.status !== 404) return known.onFail?.();
     snapshot.facts = res.ok ? ((await res.json()) as CompanyFacts) : {};
     snapshot.fundamentals = readFundamentals(snapshot.facts, new Date().toISOString());
   };
   const readSubmissions = async () => {
     const res = await secFetch(`https://data.sec.gov/submissions/CIK${padded}.json`);
-    if (!res.ok) return;
+    if (!res.ok) return known.onFail?.();
     const submissions = await res.json();
     const recent: RecentSubmissions = submissions?.filings?.recent ?? {};
     snapshot.filings = readFilings(padded, recent);
     snapshot.issuer = readIssuer(submissions);
     [snapshot.insiderTrades, snapshot.notes] = await Promise.all([
-      fetchRecentForm4Trades(padded, companyId, recent, known.trades, known.limit, known.tradesSince),
-      fetchFilingNotes(padded, recent, new Date().toISOString(), known.notes, known.limit),
+      fetchRecentForm4Trades(padded, companyId, recent, known.trades, known.limit, known.tradesSince, known.onFail),
+      fetchFilingNotes(padded, recent, new Date().toISOString(), known.notes, known.limit, known.onFail),
     ]);
   };
+  const settle = async (...reads: Promise<void>[]) => {
+    for (const r of await Promise.allSettled(reads)) if (r.status === 'rejected') known.onFail?.();
+  };
   if (known.reportedOn) {
-    await Promise.allSettled([readSubmissions()]);
+    await settle(readSubmissions());
     if (snapshot.filings?.reports[0]?.filedAt === known.reportedOn) return snapshot;
-    await Promise.allSettled([readFacts()]);
+    await settle(readFacts());
   } else {
-    await Promise.allSettled([readFacts(), readSubmissions()]);
+    await settle(readFacts(), readSubmissions());
   }
   return snapshot;
 }

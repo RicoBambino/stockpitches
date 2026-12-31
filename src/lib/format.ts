@@ -182,3 +182,6 @@ export function describeStyles(slugs: string[]): string {
     .join(', ');
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
+
+/** "1 point", "4.2 points". The sign is left to the words around it. */
+export const inPoints = (v: number) => `${Math.abs(v)} ${Math.abs(v) === 1 ? 'point' : 'points'}`;

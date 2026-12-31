@@ -7,6 +7,7 @@ import { CompanyNews } from '@/components/CompanyNews';
 import { FilingProgress } from '@/components/FilingProgress';
 import { InsiderTrades } from '@/components/InsiderTrades';
 import { JournalCard } from '@/components/Journal';
+import { OlderOn } from '@/components/OlderCalls';
 import { ResultsCard } from '@/components/ResultsCard';
 import { FILING_DAYS } from '@/engine/enrich';
 import { WARNING_KINDS } from '@/engine/filing-notes';
@@ -14,17 +15,24 @@ import { isFinancialCompany } from '@/engine/plausibility';
 import { announcedOn, reportsSince } from '@/engine/results-report';
 import { formatDay } from '@/lib/format';
 import { nameOfListed, openOutside, type OutsideStock } from '@/lib/outside';
-import { toJournalStock } from '@/lib/repository';
+import { getOlderOn, toJournalStock } from '@/lib/repository';
 import styles from './page.module.css';
 
 /** The state of the company in a sentence, for the top of the page and for search results. */
-export function outsideHeadline({ company, notes }: OutsideStock): string {
+export function outsideHeadline({ company, notes, gap }: OutsideStock): string {
   const warnings = notes.filter((n) => WARNING_KINDS.has(n.kind)).length;
   const reported = company.revenueGrowthYoyPct;
   const growth = reported === null ? '' : ` Revenue ${reported < 0 ? 'fell' : 'grew'} ${Math.abs(reported)}% in its latest report.`;
-  return `Nobody we follow has pitched ${company.name} yet.${growth} ${
-    warnings ? `Its filings of the past year hold ${warnings} ${warnings === 1 ? 'warning' : 'warnings'}.` : 'Its filings of the past year hold no warnings.'
-  }`;
+  const before = getOlderOn(company.ticker).length;
+  const pitched = before
+    ? `We have no current call on ${company.name}, only ${before === 1 ? 'an older one' : `${before} older ones`}.`
+    : `Nobody we follow has pitched ${company.name} yet.`;
+  const news = warnings
+    ? ` Its filings of the past year hold ${warnings} ${warnings === 1 ? 'warning' : 'warnings'}.`
+    : gap === 'none'
+      ? ''
+      : ` ${gap === 'part' ? 'The filings we could open' : 'Its filings of the past year'} hold no warnings.`;
+  return `${pitched}${growth}${news}`;
 }
 
 export async function Outside({ ticker }: { ticker: string }) {
@@ -44,7 +52,7 @@ export async function Outside({ ticker }: { ticker: string }) {
       </>
     );
   }
-  const { company, history, notes, readAt } = stock;
+  const { company, history, notes, gap, readAt } = stock;
   const since = new Date(Date.parse(readAt) - FILING_DAYS * 86_400_000).toISOString().slice(0, 10);
   const results = reportsSince(history, since, isFinancialCompany(company)).map((report) => ({
     report,
@@ -92,7 +100,8 @@ export async function Outside({ ticker }: { ticker: string }) {
           )}
           <ResultsCard name={company.name} entries={results} />
           {history && <FilingProgress history={history} name={company.name} call={null} />}
-          <CompanyNews name={company.name} notes={notes} />
+          <CompanyNews name={company.name} notes={notes} gap={gap} />
+          <OlderOn ticker={company.ticker} name={company.name} />
           <InsiderTrades trades={company.insiderTrades ?? []} asOf={readAt} />
         </div>
         <aside className={styles.side}>

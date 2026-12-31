@@ -20,6 +20,8 @@ export interface AuthorNote {
   soldOn: string | null;
   /** When the author last told us. Shown beside anything they say about the past. */
   toldOn: string;
+  /** Taken off the page by the editor. Only its author is shown this. */
+  hidden?: true;
 }
 
 export interface AuthorVoice {

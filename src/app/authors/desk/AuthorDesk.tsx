@@ -135,6 +135,18 @@ const remove = async (callId: string, kind: NoteKind, claimId = '') => {
   return { gone: true as const, callId, kind, claimId };
 };
 
+/** An author should hear it from us, not find out from a reader. */
+const Hidden = ({ note }: { note?: AuthorNote }) =>
+  note?.hidden ? (
+    <p className="small" role="note">
+      We took this off your page, so readers do not see it. Write to{' '}
+      <a href={`mailto:${EDITOR_EMAIL}`} className="text-link">
+        {EDITOR_EMAIL}
+      </a>{' '}
+      if you think that is wrong.
+    </p>
+  ) : null;
+
 function Reply({ call, notes, onSaved }: NoteProps) {
   const saved = notes.find((n) => n.kind === 'reply');
   const [text, setText] = useState(saved?.body ?? '');
@@ -161,11 +173,12 @@ function Reply({ call, notes, onSaved }: NoteProps) {
           placeholder="What changed since, what you got wrong, or what readers miss"
         />
       </label>
+      <Hidden note={saved} />
       <div className={styles.actions}>
-        <button type="submit" className="btn btn-primary btn-sm" disabled={busy || !text.trim() || text.trim() === saved?.body}>
+        <button type="submit" className="btn btn-primary btn-sm" disabled={busy || saved?.hidden || !text.trim() || text.trim() === saved?.body}>
           Save reply
         </button>
-        {saved && (
+        {saved && !saved.hidden && (
           <button
             type="button"
             className="btn btn-ghost btn-sm"
@@ -214,11 +227,12 @@ function Exit({ call, notes, onSaved }: NoteProps) {
           onChange={(e) => setDay(e.target.value)}
         />
       </label>
+      <Hidden note={saved} />
       <div className={styles.actions}>
-        <button type="submit" className="btn btn-primary btn-sm" disabled={busy || !day || day === saved?.soldOn}>
+        <button type="submit" className="btn btn-primary btn-sm" disabled={busy || saved?.hidden || !day || day === saved?.soldOn}>
           Save the day
         </button>
-        {saved && (
+        {saved && !saved.hidden && (
           <button
             type="button"
             className="btn btn-ghost btn-sm"
@@ -250,8 +264,9 @@ function ClaimVerdict({ call, claim, notes, onSaved }: NoteProps & { claim: Desk
   const saved = notes.find((n) => n.kind === 'claim' && n.claimId === claim.id);
   const { busy, run, status } = useRequest();
   return (
-    <fieldset className={styles.verdict} disabled={busy}>
+    <fieldset className={styles.verdict} disabled={busy || saved?.hidden}>
       <legend>{claim.statement}</legend>
+      <Hidden note={saved} />
       <div>
         {VERDICTS.map(([value, label]) => (
           <label key={label}>
@@ -279,11 +294,13 @@ function ClaimVerdict({ call, claim, notes, onSaved }: NoteProps & { claim: Desk
   );
 }
 
-function Calls({ pub, onChange }: { pub: DeskPublication; onChange: (pub: DeskPublication) => void }) {
-  const onSaved: NoteProps['onSaved'] = (note) => {
-    const others = pub.notes.filter((n) => !(n.callId === note.callId && n.kind === note.kind && n.claimId === note.claimId));
-    onChange({ ...pub, notes: 'gone' in note ? others : [...others, note] });
-  };
+function Calls({ pub, onChange }: { pub: DeskPublication; onChange: (notes: (saved: DeskPublication['notes']) => DeskPublication['notes']) => void }) {
+  // Two notes can be on their way at once, so each answer is merged into what is there when it lands.
+  const onSaved: NoteProps['onSaved'] = (note) =>
+    onChange((saved) => {
+      const others = saved.filter((n) => !(n.callId === note.callId && n.kind === note.kind && n.claimId === note.claimId));
+      return 'gone' in note ? others : [...others, note];
+    });
   return (
     <section className={`card ${styles.panel}`}>
       <div className={styles.owned}>
@@ -398,6 +415,12 @@ type Load =
 export function AuthorDesk({ authors }: { authors: { slug: string; firm: string }[] }) {
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const show = useCallback((publications: DeskPublication[]) => setLoad({ state: 'ready', publications }), []);
+  const merge = (slug: string, notes: (saved: DeskPublication['notes']) => DeskPublication['notes']) =>
+    setLoad((now) =>
+      now.state === 'ready'
+        ? { ...now, publications: now.publications.map((p) => (p.slug === slug ? { ...p, notes: notes(p.notes) } : p)) }
+        : now
+    );
   const refresh = useCallback(async () => {
     try {
       const { status, data } = await send<{ publications: DeskPublication[] }>('/api/authors/desk', 'GET');
@@ -441,7 +464,7 @@ export function AuthorDesk({ authors }: { authors: { slug: string; firm: string 
     <div className={styles.desk}>
       {publications.map((pub) =>
         pub.verified ? (
-          <Calls key={pub.slug} pub={pub} onChange={(next) => show(publications.map((p) => (p.slug === next.slug ? next : p)))} />
+          <Calls key={pub.slug} pub={pub} onChange={(notes) => merge(pub.slug, notes)} />
         ) : (
           <Proof key={pub.slug} pub={pub} onChange={show} />
         )

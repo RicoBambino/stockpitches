@@ -67,7 +67,7 @@ The same action keeps the other files in `data/` up to date:
 
 | Command | Writes | What it is |
 | --- | --- | --- |
-| `npm run engine:wider` | `wider.json`, `listed.json` | filings and prices of large companies nobody has pitched, and the list of US stocks |
+| `npm run engine:wider` | `wider.json`, `listed.json` | filings of large companies nobody has pitched, and the list of US stocks |
 | `npm run engine:lock` | `locks.json` | each week's screens, chained by a code so that an old list cannot be changed quietly |
 | `npm run engine:older` | `older.json` | prices for the older calls in `older-posts.json`, which was read by hand |
 

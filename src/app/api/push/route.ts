@@ -5,6 +5,7 @@ import { MAX_DEVICES, pushKeys, sendPush, SubscriptionSchema } from '@/lib/push'
 import { createSupabaseAdminClient, isSupabaseConfigured } from '@/lib/supabase/server';
 import { accountsOffline, fail, json, signInFirst, unexpected } from '../respond';
 
+const Endpoint = z.object({ endpoint: z.string().max(1000) });
 const notYet = () => fail(503, 'Phone notifications are not switched on for this site yet.');
 
 /** The public half of the key, which the browser needs before it can say yes. */
@@ -58,13 +59,35 @@ export async function POST(req: Request) {
   }
 }
 
+/** Whether this browser is signed up for the reader who is asking. */
+export async function PUT(req: Request) {
+  const db = createSupabaseAdminClient();
+  if (!db || !isSupabaseConfigured()) return accountsOffline();
+  try {
+    const { userId } = await getServerEntitlement();
+    if (!userId) return signInFirst();
+    const parsed = Endpoint.safeParse(await req.json().catch(() => null));
+    if (!parsed.success) return fail(400, 'We could not tell which device this is.');
+    const { data, error } = await db
+      .from('push_subscriptions')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('endpoint', parsed.data.endpoint)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    return json({ on: data !== null });
+  } catch (err) {
+    return unexpected('push', err);
+  }
+}
+
 export async function DELETE(req: Request) {
   const db = createSupabaseAdminClient();
   if (!db || !isSupabaseConfigured()) return accountsOffline();
   try {
     const { userId } = await getServerEntitlement();
     if (!userId) return signInFirst();
-    const parsed = z.object({ endpoint: z.string().max(1000) }).safeParse(await req.json().catch(() => null));
+    const parsed = Endpoint.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return fail(400, 'We could not tell which device to switch off.');
     const { error } = await db.from('push_subscriptions').delete().eq('user_id', userId).eq('endpoint', parsed.data.endpoint);
     if (error) throw new Error(error.message);

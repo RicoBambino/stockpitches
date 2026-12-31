@@ -10,7 +10,9 @@ import { isAuthorizedCron, unauthorizedCron } from '../authorize';
 import { pushKeys, runPush } from '@/lib/push';
 import { optedIn } from '@/lib/readers';
 
-export const maxDuration = 60;
+export const maxDuration = 300;
+/** Tidying up may take this long, and what is left waits for the next day. */
+const BROKERS_MS = 30_000;
 
 const AT_ONCE = 10;
 
@@ -57,7 +59,15 @@ export async function GET(req: Request) {
   const db = createSupabaseAdminClient();
   if (!db) return NextResponse.json({ ok: false, reason: 'Supabase is not configured' }, { status: 503 });
   const now = new Date();
-  // The daily safety net for phones. Their own job runs after every update, and trouble here never stops the email.
+  // Email goes first, because nothing else sends it. Trouble in one part never stops the others.
+  const email = emailConfigured()
+    ? await run(db, now).catch((err) => {
+        const reason = err instanceof Error ? err.message : 'Unknown error';
+        console.error('[cron alerts]', reason);
+        return { reason };
+      })
+    : null;
+  // The daily safety net for phones. Their own job runs after every update.
   const phones = pushKeys()
     ? await runPush(db, now).catch((err) => {
         console.error('[cron alerts, phones]', err instanceof Error ? err.message : err);
@@ -65,14 +75,8 @@ export async function GET(req: Request) {
       })
     : 'off';
   const brokers = brokerKeys();
-  if (brokers) await endLapsed(db, brokers).catch((err) => console.error('[cron alerts, brokers]', err instanceof Error ? err.message : err));
-  if (!emailConfigured()) return NextResponse.json({ ok: false, reason: 'RESEND_API_KEY is not set', phones }, { status: 503 });
-  try {
-    const result = await run(db, now);
-    return NextResponse.json({ ok: result.failed === 0 && phones !== 'failed', ...result, phones });
-  } catch (err) {
-    const reason = err instanceof Error ? err.message : 'Unknown error';
-    console.error('[cron alerts]', reason);
-    return NextResponse.json({ ok: false, reason }, { status: 500 });
-  }
+  if (brokers) await endLapsed(db, brokers, Date.now() + BROKERS_MS).catch((err) => console.error('[cron alerts, brokers]', err instanceof Error ? err.message : err));
+  if (!email) return NextResponse.json({ ok: false, reason: 'RESEND_API_KEY is not set', phones }, { status: 503 });
+  if ('reason' in email) return NextResponse.json({ ok: false, ...email, phones }, { status: 500 });
+  return NextResponse.json({ ok: email.failed === 0 && phones !== 'failed', ...email, phones });
 }

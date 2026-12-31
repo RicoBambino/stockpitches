@@ -1,3 +1,4 @@
+import { inPoints } from '@/lib/format';
 import { median } from '@/engine/track-record';
 import type { Author, Call, TrackRecord } from '@/lib/types';
 
@@ -86,7 +87,7 @@ export function compareWords(sheets: AuthorSheet[]): string | null {
   const [first, second] = [...scored].sort((a, b) => b.record.avgAlphaPct! - a.record.avgAlphaPct!);
   const gap = round1(first.record.avgAlphaPct! - second.record.avgAlphaPct!);
   if (gap === 0) return `${first.firm} and ${second.firm} are level on average.`;
-  const lead = `${first.firm} is ahead by ${gap} points a call.`;
+  const lead = `${first.firm} is ahead by ${inPoints(gap)} a call.`;
   const settled = scored.every(
     (s) =>
       s === first ||

@@ -8,6 +8,8 @@ export const REPLAY_DAYS = 365;
 /** Insiders have two business days to report a trade, so nobody could have known sooner. */
 const INSIDER_DELAY_DAYS = 4;
 
+const OTHER_WAY = { positive: 'negative', negative: 'positive', neutral: 'neutral' } as const;
+
 export interface ReplayItem extends AlertItem {
   /** From the first close after the alert to the latest one. Null without prices, or too recent. */
   sincePct: number | null;
@@ -42,7 +44,9 @@ export function buildReplay(
     const known = a.type === 'insider_buying' ? addDays(a.date!, INSIDER_DELAY_DAYS) : a.date!;
     const stock = after(dailyPrices[a.ticker], known);
     const index = stock && after(dailyPrices.SPY, known);
-    return { ...a, sincePct: stock && pct(stock.from, stock.to), indexPct: index ? pct(index.from, index.to) : null };
+    // The list is for an owner, and a short that goes wrong is good news to one.
+    const tone = a.ofShort ? OTHER_WAY[a.tone] : a.tone;
+    return { ...a, tone, sincePct: stock && pct(stock.from, stock.to), indexPct: index ? pct(index.from, index.to) : null };
   });
   const tally = (tone: AlertItem['tone']) => {
     const judged = items.filter((i) => i.tone === tone && i.sincePct !== null && i.indexPct !== null);

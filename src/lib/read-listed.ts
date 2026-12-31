@@ -9,7 +9,10 @@ const FILINGS_TO_OPEN = 10;
 export async function readListed(issuer: SecIssuer): Promise<WiderRecord> {
   'use cache';
   cacheLife('hours');
-  const record = await readWider(issuer, undefined, FILINGS_TO_OPEN);
-  if (!record) throw new Error(`No answer from the SEC for ${issuer.ticker}`);
+  let failed = false;
+  const record = await readWider(issuer, undefined, FILINGS_TO_OPEN, () => {
+    failed = true;
+  });
+  if (!record || failed) throw new Error(`No answer from the SEC for ${issuer.ticker}`);
   return record;
 }

@@ -1,3 +1,4 @@
+import { inPoints } from '@/lib/format';
 import { MIN_SESSIONS_TO_SCORE, measureCall } from '@/engine/calls';
 import type { EnrichedStore } from '@/engine/enrich';
 import { median, MIN_CALLS_TO_RANK } from '@/engine/track-record';
@@ -160,6 +161,6 @@ export function reviewYear(store: Pick<EnrichedStore, 'calls' | 'dailyPrices'>, 
 export function yearHeadline(r: YearReview): string {
   if (r.averagePct === null) return `${r.calls} calls, too new to score`;
   const side = r.averagePct > 0 ? 'ahead of' : r.averagePct < 0 ? 'behind' : 'level with';
-  const gap = r.averagePct === 0 ? '' : `${Math.abs(r.averagePct)} points `;
+  const gap = r.averagePct === 0 ? '' : `${inPoints(r.averagePct)} `;
   return `The average call ${r.finished ? 'finished' : 'is'} ${gap}${side} the index`;
 }

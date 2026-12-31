@@ -1,3 +1,4 @@
+import { inPoints } from '@/lib/format';
 import type { FilingNote } from '@/engine/filing-notes';
 import type { FinancialHistory } from '@/engine/financial-history';
 import { changePct, formatSharesM, formatUsdM, periodName, standingAt, yearEarlier } from '@/lib/progress';
@@ -106,7 +107,7 @@ export function reportAt(history: FinancialHistory, index: number, financial = f
     figures.push({
       label: 'Operating margin, 12 months',
       value: `${now.margin}%`,
-      note: step === null ? null : step === 0 ? 'same as the last report' : `${Math.abs(step)} points ${step > 0 ? 'higher' : 'lower'} than the last report`,
+      note: step === null ? null : step === 0 ? 'same as the last report' : `${inPoints(step)} ${step > 0 ? 'higher' : 'lower'} than the last report`,
       good: step === null || step === 0 ? null : step > 0,
     });
   }
@@ -136,7 +137,11 @@ export function reportAt(history: FinancialHistory, index: number, financial = f
 /** Every report published from `since` on, newest first. */
 export function reportsSince(history: FinancialHistory | null, since: string, financial = false): ResultsReport[] {
   if (!history) return [];
-  return history.periods.flatMap((p, i) => (p.filed && p.filed >= since ? (reportAt(history, i, financial) ?? []) : [])).reverse();
+  // After a listing or a spin-off, last year's quarter first appears beside this year's in one filing. Only the newest is news.
+  const isNews = (i: number) => !history.periods.slice(i + 1).some((later) => later.filed === history.periods[i].filed);
+  return history.periods
+    .flatMap((p, i) => (p.filed && p.filed >= since && isNews(i) ? (reportAt(history, i, financial) ?? []) : []))
+    .reverse();
 }
 
 export const latestReport = (history: FinancialHistory | null, financial = false): ResultsReport | null =>
@@ -178,7 +183,9 @@ export function announcedOn(report: ResultsReport, notes: FilingNote[]): string 
   const release = notes
     .filter((n) => n.kind === 'results' && n.filedAt <= report.filedAt && Date.parse(report.filedAt) - Date.parse(n.filedAt) <= 45 * 86_400_000 && n.filedAt > report.end)
     .map((n) => n.filedAt)
-    .sort()[0];
+    .sort()
+    // An early hint, or last quarter's late release, can fall in the same weeks. The numbers come with the last one.
+    .at(-1);
   return release ?? report.filedAt;
 }
 

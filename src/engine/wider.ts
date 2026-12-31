@@ -35,15 +35,28 @@ export const WIDELY_HELD = [
   'ELF', 'CROX', 'WBA', 'INTC', 'F', 'NKE', 'SBUX', 'TGT', 'CVS', 'MARA', 'RIOT', 'CLSK', 'PTON', 'BYND', 'TLRY', 'CGC', 'FUBO', 'OPEN',
 ];
 
+/** The figures of a report can reach the SEC's data service later than the report itself. Until they do, keep asking. */
+function figuresAreIn(known?: WiderRecord): boolean {
+  const filed = known?.reported?.filings.reports[0]?.filedAt;
+  return Boolean(filed && known?.reported?.history?.periods.some((p) => p.filed && p.filed >= filed));
+}
+
 /** Reads one company. Whatever cannot be fetched keeps its last reading. */
-export async function readWider(issuer: SecIssuer, known?: WiderRecord, limit?: number): Promise<WiderRecord | null> {
+export async function readWider(
+  issuer: SecIssuer,
+  known?: WiderRecord,
+  limit?: number,
+  /** Told about every request that got no answer, for a caller that wants all or nothing. */
+  onFail?: () => void
+): Promise<WiderRecord | null> {
   const now = new Date().toISOString();
   const sec = await fetchSecSnapshot(issuer.cik, blankCompany(issuer, now).id, {
     trades: known?.trades,
     tradesSince: known && new Date(Date.parse(known.readAt) - 3 * 86_400_000).toISOString().slice(0, 10),
     notes: known?.notes,
-    reportedOn: known?.reported?.filings.reports[0]?.filedAt,
+    reportedOn: figuresAreIn(known) ? known!.reported!.filings.reports[0]?.filedAt : undefined,
     limit,
+    onFail,
   });
   if (!sec.filings) return known ?? null;
   const figures = sec.fundamentals ?? known?.reported?.figures ?? null;

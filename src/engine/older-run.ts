@@ -24,8 +24,9 @@ async function main() {
   const before = new Map(getOlder().map((o) => [o.id, o]));
 
   // Posts we already show, but whose first day lies before our own prices begin, belong here as well.
+  const pricesBegin = store.dailyPrices.SPY?.[0]?.date ?? '';
   const early: OlderPost[] = store.calls
-    .filter((c) => c.status === 'entry_unverified')
+    .filter((c) => c.status === 'entry_unverified' && c.publishedAt.slice(0, 10) < pricesBegin)
     .map((c) => ({
       author: c.authorSlug,
       ticker: c.ticker,
@@ -72,8 +73,9 @@ async function main() {
           }
         : null;
     const name = known.get(p.ticker)?.name ?? listed[rank.get(p.ticker) ?? -1]?.[1] ?? p.ticker;
-    // A day without an answer keeps the last result. The date on it shows how old it is.
-    return { id, ...p, name, result: result ?? (rank.has(p.ticker) ? (before.get(id)?.result ?? null) : null) };
+    // A day without an answer keeps the last result, and so does a company that has left the market: a buyout
+    // or a bankruptcy belongs in the record. The date on the result shows where it ends.
+    return { id, ...p, name: rank.has(p.ticker) ? name : (before.get(id)?.name ?? name), result: result ?? before.get(id)?.result ?? null };
   });
   older.sort((a, b) => a.author.localeCompare(b.author) || b.at.localeCompare(a.at));
   fs.writeFileSync(`${OLDER_PATH}.tmp`, `[\n${older.map((o) => JSON.stringify(o)).join(',\n')}\n]\n`);

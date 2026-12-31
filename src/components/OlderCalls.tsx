@@ -2,18 +2,27 @@ import Link from 'next/link';
 import { Pct, Side } from '@/components/ui';
 import type { OlderCall } from '@/engine/older';
 import { formatDay, withReferralUtm } from '@/lib/format';
+import { hasPage } from '@/lib/outside';
+import { getAllAuthors, getOlderOn } from '@/lib/repository';
 import styles from './OlderCalls.module.css';
 
 const OPEN_ROWS = 8;
 
-function Rows({ calls }: { calls: OlderCall[] }) {
+/** With `firms`, each row leads with its author. Without, with its stock. */
+function Rows({ calls, firms }: { calls: OlderCall[]; firms?: Map<string, string> }) {
   return (
-    <ul className={styles.rows}>
+    <ul className={`${styles.rows} ${firms ? styles.byAuthor : ''}`}>
       {calls.map((o) => (
         <li key={o.id}>
-          <Link href={`/stocks/${o.ticker.toLowerCase()}`} className="ticker-badge">
-            {o.ticker}
-          </Link>
+          {firms ? (
+            <Link href={`/authors/${o.author}`}>{firms.get(o.author) ?? o.author}</Link>
+          ) : hasPage(o.ticker) ? (
+            <Link href={`/stocks/${o.ticker.toLowerCase()}`} className="ticker-badge">
+              {o.ticker}
+            </Link>
+          ) : (
+            <span className="ticker-badge">{o.ticker}</span>
+          )}
           <div>
             <a href={withReferralUtm(o.url)} target="_blank" rel="noopener">
               {o.title}
@@ -64,6 +73,19 @@ export function OlderCalls({ calls, newer }: { calls: OlderCall[]; newer: Set<st
           <Rows calls={calls.slice(OPEN_ROWS)} />
         </details>
       )}
+    </section>
+  );
+}
+
+/** Older calls on one stock, for its own page. */
+export function OlderOn({ ticker, name, listed }: { ticker: string; name: string; listed?: Set<string> }) {
+  const calls = getOlderOn(ticker).filter((o) => !listed?.has(o.id));
+  if (!calls.length) return null;
+  return (
+    <section className="card">
+      <h2>Older calls on {name}</h2>
+      <p className="muted small">From before we started following these authors. They count in the author’s record, measured from the next market open.</p>
+      <Rows calls={calls} firms={new Map(getAllAuthors().map((a) => [a.slug, a.firm]))} />
     </section>
   );
 }

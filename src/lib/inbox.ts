@@ -32,6 +32,7 @@ export interface AlertItem {
   date: string | null;
   tone: FeedEvent['tone'];
   sourceUrl: string | null;
+  ofShort?: true;
 }
 
 /** A stock that has joined one of the reader's saved screens since they last looked. */
@@ -232,6 +233,7 @@ export function buildAlertsForUser(
       detail: e.detail,
       date: e.date,
       tone: e.tone,
+      ...(e.ofShort && { ofShort: true }),
       sourceUrl: e.sourceUrl,
     });
   }

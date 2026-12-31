@@ -28,6 +28,8 @@ export interface FeedEvent {
   detail: string;
   tone: 'positive' | 'negative' | 'neutral';
   sourceUrl: string | null;
+  /** About a short, where good for the call is bad for an owner. */
+  ofShort?: true;
 }
 
 export const EVENT_LABELS: Record<EventType, string> = {
@@ -55,8 +57,13 @@ const buyerName = (role: string) =>
 export const eventPath = (e: Pick<FeedEvent, 'companySlug'> & { type?: EventType }) =>
   `/stocks/${encodeURIComponent(e.companySlug)}${e.type === 'results' ? '#results' : e.type === 'warning' || e.type === 'company_news' ? '#news' : ''}`;
 
+/** Notes that can turn into shares fall under the same heading, but not one share has been issued yet. */
+const isDebt = (says: string | null) =>
+  /\bnotes\b/i.test(says ?? '') &&
+  (/\b(?:upon conversion of|holders may convert)\b/i.test(says!) || (/\bprincipal amount\b/i.test(says!) && !/\b(?:exchange|shares)\b/i.test(says!)));
+
 /** What a kind of filing means, in words that stay true whatever the details are. */
-export const NOTE_TITLES: Record<NoteKind, (name: string, note: Pick<FilingNote, 'form' | 'amount'>) => string> = {
+export const NOTE_TITLES: Record<NoteKind, (name: string, note: Pick<FilingNote, 'form' | 'amount' | 'says'>) => string> = {
   bankruptcy: (n) => `${n} reports a bankruptcy filing`,
   restated: (n) => `${n} says earlier financial reports can no longer be relied on`,
   debt: (n) => `${n} reports a problem with its debt`,
@@ -64,7 +71,7 @@ export const NOTE_TITLES: Record<NoteKind, (name: string, note: Pick<FilingNote,
   delisting: (n) => `${n} reports a problem with its stock listing`,
   auditor: (n) => `${n} is changing its auditor`,
   share_sale: (n, { amount }) => `${n} is selling ${amount?.endsWith('shares') ? `${amount.replace(/ shares$/, '')} new shares` : amount ? `${amount} of new shares` : 'new shares'}`,
-  private_sale: (n) => `${n} issued shares outside a public offering`,
+  private_sale: (n, { says }) => (isDebt(says) ? `${n} sold notes that can turn into shares` : `${n} issued shares outside a public offering`),
   impairment: (n) => `${n} is writing down the value of assets`,
   merger: (n) => `${n} signed a merger agreement`,
   control: (n) => `${n} reports a change of control`,
@@ -193,6 +200,7 @@ export function buildEvents(
         detail: `First close more than ${MOVE_PCT}% ${move >= 0 ? 'in favor of' : 'against'} the call, ${bars.indexOf(crossed) + 1} sessions after entry.`,
         tone: move >= 0 ? 'positive' : 'negative',
         sourceUrl: null,
+        ...(c.direction === 'short' && { ofShort: true }),
       });
     }
     const target = c.targets.find((t) => t.kind === 'target' && t.reachedOn);
@@ -206,11 +214,13 @@ export function buildEvents(
         detail: `Entry was $${c.entryPrice} on ${c.entryDate}.`,
         tone: 'positive',
         sourceUrl: null,
+        ...(c.direction === 'short' && { ofShort: true }),
       });
     }
   }
 
   const callTickers = new Set(calls.map((c) => c.companyId));
+  const pitchedLong = new Set(calls.filter((c) => c.direction === 'long').map((c) => c.companyId));
   for (const co of companies) {
     if (!callTickers.has(co.id)) continue;
     const base = { ticker: co.ticker, companySlug: co.slug, companyName: co.name };
@@ -230,6 +240,7 @@ export function buildEvents(
         detail: list.map((c) => c.latestEvidenceSummary).filter(Boolean).slice(0, 2).join(' '),
         tone: 'negative',
         sourceUrl: list[0].latestFilingUrl,
+        ...(!pitchedLong.has(co.id) && { ofShort: true }),
       });
     }
 

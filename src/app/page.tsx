@@ -12,7 +12,7 @@ import {
   getTrackRecord,
 } from '@/lib/repository';
 import { getEveryCallStudy, getIdeaRows } from '@/lib/ideas';
-import { formatDay, SITE_URL } from '@/lib/format';
+import { formatDay, SITE_URL, inPoints } from '@/lib/format';
 import { freeCutoff, visibleEvents } from '@/lib/signals';
 import { MIN_CALLS_TO_RANK } from '@/engine/track-record';
 import { yearHeadline } from '@/engine/year-review';
@@ -81,7 +81,7 @@ export default function HomePage() {
             <h2>
               $1,000 in every long call would be{' '}
               <span className={summary.beatPct >= 0 ? 'up' : 'down'}>
-                {Math.abs(summary.beatPct)} points {summary.beatPct >= 0 ? 'ahead of' : 'behind'}
+                {inPoints(summary.beatPct)} {summary.beatPct >= 0 ? 'ahead of' : 'behind'}
               </span>{' '}
               the S&amp;P 500
             </h2>

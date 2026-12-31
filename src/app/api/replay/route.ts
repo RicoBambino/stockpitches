@@ -14,6 +14,8 @@ export interface ReplayAnswer extends Replay {
   stocks: { ticker: string; name: string; slug: string; priced: boolean }[];
   /** Neither pitched nor listed in the US, or the SEC was too slow. */
   missing: string[];
+  /** Listed, but the SEC did not answer in time. Worth asking again. */
+  unread: string[];
   asOf: string;
 }
 
@@ -43,7 +45,8 @@ export async function GET(req: Request) {
         const c = companies.get(ticker);
         return c ? [{ ticker, name: c.name, slug: c.slug, priced: prices[ticker].length > 0 }] : [];
       }),
-      missing: tickers.filter((t) => !companies.has(t)).map((t) => nameOfListed(t) ?? t),
+      missing: tickers.filter((t) => !companies.has(t) && !nameOfListed(t)),
+      unread: tickers.filter((t) => !companies.has(t) && nameOfListed(t)),
       asOf: store.lastUpdatedAt,
     } satisfies ReplayAnswer);
   } catch (err) {

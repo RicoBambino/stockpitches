@@ -2,9 +2,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { FILING_DAYS, type EnrichedStore } from '@/engine/enrich';
 import { buildFilingEvents, buildInsiderEvents, type FeedEvent } from '@/engine/events';
-import { dropRepeats, type FilingNote } from '@/engine/filing-notes';
+import { dropRepeats, noticeGap, type FilingNote, type NoticeGap } from '@/engine/filing-notes';
 import type { FinancialHistory } from '@/engine/financial-history';
 import { toIssuer, type ListedRow } from '@/engine/listed';
+import { secWaitMs } from '@/engine/sec-universe';
 import { widerCompany, type Wider, type WiderRecord } from '@/engine/wider';
 import type { AlertStore } from '@/lib/inbox';
 import type { CoverageCard, Portfolio } from '@/lib/portfolio';
@@ -20,6 +21,8 @@ export interface OutsideStock {
   company: Company;
   history: FinancialHistory | null;
   notes: FilingNote[];
+  /** What we could not look at, so the page never says "no warnings" about it. */
+  gap: NoticeGap;
   events: FeedEvent[];
   readAt: string;
 }
@@ -47,7 +50,7 @@ function toStock(record: WiderRecord): OutsideStock {
   const history = record.reported?.history ?? null;
   const notes = dropRepeats(record.notes.notes);
   const since = new Date(Date.parse(record.readAt) - FILING_DAYS * 86_400_000).toISOString().slice(0, 10);
-  const stock = { company, history, notes, events: [...buildFilingEvents(company, history, notes, since), ...buildInsiderEvents(company).filter((e) => e.date >= since)], readAt: record.readAt };
+  const stock = { company, history, notes, gap: noticeGap(record.notes, record.reported?.filings.reports[0]?.form), events: [...buildFilingEvents(company, history, notes, since), ...buildInsiderEvents(company).filter((e) => e.date >= since)], readAt: record.readAt };
   built.set(record, stock);
   return stock;
 }
@@ -64,7 +67,13 @@ export function getOutside(ticker: string): OutsideStock | null {
   return record ? toStock(record) : null;
 }
 
+/** Whether `/stocks/` has a page for it. */
+export const hasPage = (ticker: string) => isCovered(ticker) || getListed().has(normal(ticker));
+
 export const nameOfListed = (ticker: string): string | null => getListed().get(normal(ticker))?.[1] ?? null;
+
+/** With this much already in line, one more company would only make everyone wait. */
+const LINE_IS_LONG_MS = 6_000;
 
 /** Reads the filings now when they were not read ahead of time. Null for anything not on a US exchange. */
 export async function openOutside(ticker: string): Promise<OutsideStock | null> {
@@ -76,11 +85,11 @@ export async function openOutside(ticker: string): Promise<OutsideStock | null> 
   return record && toStock(record);
 }
 
-/** The most companies to read while somebody waits, and how long that may take. */
-const MAX_READ_NOW = 8;
+/** The SEC sets the pace, so a few at a time finish sooner than many side by side. */
+const READ_AT_ONCE = 3;
 const PATIENCE_MS = 9_000;
 
-/** Whatever could be read in time. The rest is asked for again on the next visit. */
+/** Whatever could be read in time. The rest, and any the SEC did not answer for, stays in `waiting`. */
 export async function openMany(tickers: string[]): Promise<{ stocks: Map<string, OutsideStock>; waiting: string[] }> {
   const stocks = new Map<string, OutsideStock>();
   const slow: string[] = [];
@@ -91,11 +100,19 @@ export async function openMany(tickers: string[]): Promise<{ stocks: Map<string,
     else if (getListed().has(normal(ticker))) slow.push(ticker);
   }
   const waiting = new Set(slow);
+  // Not everything may fit in the time. Another order each time means nothing is always the one left out.
+  slow.sort(() => Math.random() - 0.5);
   if (slow.length) {
-    const reading = slow.slice(0, MAX_READ_NOW).map(async (ticker) => {
-      const stock = await openOutside(ticker).catch(() => null);
-      if (stock) stocks.set(ticker, stock);
-      waiting.delete(ticker);
+    const until = Date.now() + PATIENCE_MS;
+    const reading = Array.from({ length: READ_AT_ONCE }, async () => {
+      for (let next = slow.shift(); next && Date.now() < until; next = slow.shift()) {
+        // Whoever asks for hundreds of companies at once must not hold up the rest, nor annoy the SEC.
+        if (secWaitMs() > LINE_IS_LONG_MS) return;
+        const stock = await openOutside(next).catch(() => null);
+        if (!stock) continue;
+        stocks.set(next, stock);
+        waiting.delete(next);
+      }
     });
     await Promise.race([Promise.all(reading), new Promise((r) => setTimeout(r, PATIENCE_MS))]);
   }

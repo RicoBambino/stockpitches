@@ -49,9 +49,15 @@ const MANAGEMENT_INTERVIEW = /\b(with|interview:?)\b.{0,60}\b(CEO|CFO|chairman|p
 const GUEST_IN_TITLE = [
   /\(feat\. /i,
   /^\s*podcast:/i,
-  /^[A-Z][\w'’-]+ [A-Z][\w'’-]+ on \$/,
-  /\|\s*[^|]*\b(Capital|Partners|Funds?|Management|Advisors)\s*$/,
+  // "Jane Smith on $ABC", and not "Doubling Down on $ABC" or "Quick Thoughts on $ABC".
+  /^(?!\w+ing\b|(?:Deep|Quick|Short|Long|More|Some|New|My|Our|The|An?|Brief|Final|Initial|First|Latest|Further|Bull|Bear|Big|Why|How|All|Still|Very|Follow|Another|One|Two|Three)\b)[A-Z][\w'’-]+ (?!(?:Thoughts?|Notes?|Updates?|Down|Up|Long|Short|Bullish|Bearish|Dive|Take|Look|Case|Pitch|Idea|Bet|In|Out|Again)\b)[A-Z][\w'’-]+ on \$/,
 ];
+const FIRM_AT_END = /\|\s*([^|]*\b(?:Capital|Partners|Funds?|Management|Advisors))\s*$/;
+/** "Idea | Oak Hill Partners" names a guest. "Idea | Main Street Capital" can name the stock itself. */
+const endsWithGuestFirm = (title: string, companyName: string) => {
+  const firm = title.match(FIRM_AT_END)?.[1].trim().toLowerCase();
+  return firm !== undefined && !firm.includes(companyCoreName(companyName).toLowerCase());
+};
 const GUEST_IN_EXCERPT = [/\bjoins (YAVP|the podcast)\b/i, /\bYAVP #\d+/];
 
 const CLOSED_POSITION = [
@@ -185,7 +191,7 @@ export function classifyPost(post: PostToClassify): PostClassification {
   if (ROUNDUP_TITLE.some((r) => r.test(title))) return coverage('roundup');
   if (NOT_RESEARCH.some((r) => r.test(title))) return coverage('not_research');
   if (MANAGEMENT_INTERVIEW.test(title)) return coverage('interview');
-  if (GUEST_IN_TITLE.some((r) => r.test(title)) || GUEST_IN_EXCERPT.some((r) => r.test(excerpt))) return coverage('guest');
+  if (GUEST_IN_TITLE.some((r) => r.test(title)) || endsWithGuestFirm(title, post.companyName) || GUEST_IN_EXCERPT.some((r) => r.test(excerpt))) return coverage('guest');
 
   const inTitle = mentionsCompany(title, post.ticker, post.companyName);
   const inExcerpt = mentionsCompany(excerpt.slice(0, 220), post.ticker, post.companyName);

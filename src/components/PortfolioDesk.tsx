@@ -23,7 +23,7 @@ export function PortfolioDesk({ coverage }: { coverage: CoverageCard[] }) {
   const { portfolio, ready, isPro, authenticated, limits, saveState } = pro;
   const [text, setText] = useState('');
   const [note, setNote] = useState<string | null>(null);
-  const { cards: byTicker, looking } = useCards(coverage, portfolio.positions.map((p) => p.ticker));
+  const { cards: byTicker, looking, unread } = useCards(coverage, portfolio.positions.map((p) => p.ticker));
 
   const rows = portfolio.positions.map((position) => {
     const card = byTicker.get(position.ticker) ?? null;
@@ -199,7 +199,7 @@ export function PortfolioDesk({ coverage }: { coverage: CoverageCard[] }) {
                       ) : (
                         <span className={styles.name}>
                           <span className="ticker-badge">{position.ticker}</span>
-                          {looking ? 'Reading its filings' : 'Not a US-listed stock we know'}
+                          {looking ? 'Reading its filings' : unread.has(position.ticker) ? 'We could not read its filings just now' : 'Not a US-listed stock we know'}
                         </span>
                       )}
                     </div>
@@ -251,7 +251,7 @@ export function PortfolioDesk({ coverage }: { coverage: CoverageCard[] }) {
                           </li>
                         ))}
                         {!card.calls.length && (
-                          <li className="muted">{card.outside ? 'Nobody we follow has pitched it. We read its filings for you.' : 'Discussed, but nobody has made a clear call.'}</li>
+                          <li className="muted">{card.outside ? 'No current call from the authors we follow. We read its filings for you.' : 'Discussed, but nobody has made a clear call.'}</li>
                         )}
                         {card.outside && card.revenueGrowthYoyPct !== null && <li>Revenue {card.revenueGrowthYoyPct < 0 ? 'fell' : 'grew'} {Math.abs(card.revenueGrowthYoyPct)}%</li>}
                         {card.outside && card.operatingMarginPct !== null && <li>Operating margin {card.operatingMarginPct}%</li>}

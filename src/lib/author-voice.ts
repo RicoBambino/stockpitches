@@ -3,7 +3,7 @@ import { SILENT, type AuthorNote, type AuthorVoice } from '@/lib/author-desk';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
 
 export const VOICE_TAG = 'author-voice';
-export const NOTE_COLUMNS = 'call_id, kind, claim_id, body, verdict, sold_on, updated_at';
+export const NOTE_COLUMNS = 'call_id, kind, claim_id, body, verdict, sold_on, updated_at, hidden_at';
 
 export interface NoteRow {
   call_id: string;
@@ -13,6 +13,7 @@ export interface NoteRow {
   verdict: AuthorNote['verdict'];
   sold_on: string | null;
   updated_at: string;
+  hidden_at: string | null;
 }
 
 export const toNote = (r: NoteRow): AuthorNote => ({
@@ -23,6 +24,7 @@ export const toNote = (r: NoteRow): AuthorNote => ({
   verdict: r.verdict,
   soldOn: r.sold_on,
   toldOn: r.updated_at,
+  ...(r.hidden_at && { hidden: true }),
 });
 
 /** What an author has added in their own words. Without a database, or without an account, nothing. */

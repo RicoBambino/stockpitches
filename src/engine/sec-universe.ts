@@ -11,6 +11,9 @@ const SEC_USER_AGENT =
 const SEC_MIN_GAP_MS = 130; // EDGAR's fair access policy allows at most 10 requests a second
 let nextSecSlot = 0;
 
+/** How long a new request would wait for its turn. */
+export const secWaitMs = () => Math.max(0, nextSecSlot - Date.now());
+
 /** Every EDGAR request goes through here, so that parallel workers share one rate limit. */
 export async function secFetch(url: string): Promise<Response> {
   const now = Date.now();

@@ -1,5 +1,6 @@
 'use client';
 
+import { inPoints } from '@/lib/format';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePro } from '@/context/ProContext';
@@ -68,7 +69,7 @@ function PastYear({ holdings, byMoney }: { holdings: Holding[]; byMoney: boolean
       <p>
         Bought a year ago in today’s proportions{byMoney ? '' : ', with the same amount in each'}, this mix would be{' '}
         <strong>
-          {Math.abs(gap)} points {gap >= 0 ? 'ahead of' : 'behind'}
+          {inPoints(gap)} {gap >= 0 ? 'ahead of' : 'behind'}
         </strong>{' '}
         the S&P 500.
       </p>

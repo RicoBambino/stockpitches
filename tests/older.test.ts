@@ -106,6 +106,9 @@ describe('guests', () => {
 
   it('still counts an author’s own write-up', () => {
     expect(read('Quick Value #343 - LKQ', 'LKQ', 'LKQ Corp').kind).toBe('call');
+    expect(read('Doubling Down on $MELI', 'MELI', 'MercadoLibre').reason).not.toBe('guest');
+    expect(read('Going Long on $ACI', 'ACI', 'Albertsons').reason).not.toBe('guest');
+    expect(read('Trade idea | Main Street Capital', 'MAIN', 'Main Street Capital Corp').kind).toBe('call');
     expect(read('Abacus Global Management is cheap $ABX', 'ABX', 'Abacus Global Management').kind).toBe('call');
   });
 });
