@@ -30,7 +30,10 @@ export function sampleTier(scoredCalls: number): SampleTier {
   return 'insufficient';
 }
 
-export function computeTrackRecord(authorId: string, calls: Call[], posts: Pitch[]): TrackRecord {
+/** The part of a call a record is made of, so a reader's own calls can be measured the same way. */
+export type RecordedCall = Pick<Call, 'authorId' | 'status' | 'alphaPct' | 'returnPct' | 'horizons' | 'ticker' | 'companySlug'>;
+
+export function computeTrackRecord(authorId: string, calls: RecordedCall[], posts: Pitch[]): TrackRecord {
   const mine = calls.filter((c) => c.authorId === authorId);
   const scored = mine.filter((c) => c.status === 'scored' && c.alphaPct !== null);
   // One 100%+ winner should not carry an average, so extremes are capped for the skill score only.
@@ -42,7 +45,7 @@ export function computeTrackRecord(authorId: string, calls: Call[], posts: Pitch
   const threeMonth = scored.map((c) => c.horizons['3M']?.alphaPct).filter((v): v is number => v !== undefined);
   const avg = mean(alphas);
   const cappedAvg = mean(capped);
-  const pick = (c: Call | undefined) => (c ? { ticker: c.ticker, slug: c.companySlug, alphaPct: c.alphaPct! } : null);
+  const pick = (c: RecordedCall | undefined) => (c ? { ticker: c.ticker, slug: c.companySlug, alphaPct: c.alphaPct! } : null);
 
   return {
     authorId,

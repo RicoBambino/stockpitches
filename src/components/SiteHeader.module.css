@@ -116,6 +116,80 @@
   font-weight: 700;
 }
 
+.current {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.tools {
+  position: relative;
+}
+
+.toolsMenu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: -8px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  width: 520px;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-md);
+  list-style: none;
+}
+
+.toolsMenu a {
+  display: grid;
+  gap: 1px;
+  padding: 9px 11px;
+  border-radius: 9px;
+  font-size: 14px;
+}
+
+.toolsMenu a:hover,
+.toolsMenu a[aria-current='page'] {
+  background: var(--bg-subtle);
+}
+
+.toolsMenu span {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.bell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+}
+
+.bell:hover {
+  background: var(--bg-subtle);
+}
+
+.bell span {
+  position: absolute;
+  top: 3px;
+  right: 2px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-crimson);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+  color: #ffffff;
+}
+
 .count {
   padding: 0 6px;
   border-radius: var(--radius-pill);
@@ -147,6 +221,12 @@
   display: none;
 }
 
+@media (max-width: 1240px) {
+  .trial {
+    display: none;
+  }
+}
+
 @media (max-width: 1020px) {
   .nav {
     display: none;
@@ -175,5 +255,13 @@
   /* No room next to the trial button; the menu has the same link. */
   .signIn {
     display: none;
+  }
+
+  .actions {
+    gap: 2px;
+  }
+
+  .inner {
+    gap: 8px;
   }
 }

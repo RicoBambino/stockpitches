@@ -28,8 +28,7 @@
 }
 
 .stocks,
-.facts,
-.theses {
+.facts {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -115,13 +114,36 @@ a.name:hover,
   padding: 8px 0 0;
 }
 
-.theses li {
+.next {
   display: grid;
-  grid-template-columns: 68px minmax(0, 1fr) auto;
-  align-items: center;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--border-hairline);
+}
+
+.next a {
+  display: grid;
+  gap: 2px;
+  padding: 13px 16px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+}
+
+.next a:hover {
+  border-color: var(--accent-emerald);
+}
+
+.next span {
+  font-size: 13.5px;
+  color: var(--text-muted);
+}
+
+.starts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: 0;
 }
 
 .follows {
@@ -129,6 +151,12 @@ a.name:hover,
   flex-wrap: wrap;
   gap: 8px;
   margin: 0;
+}
+
+@media (max-width: 860px) {
+  .next {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 @media (max-width: 720px) {

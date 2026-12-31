@@ -35,7 +35,7 @@ export interface IssuerProfile {
 /** A null part could not be fetched, so the caller must keep what it already has. */
 export interface SecSnapshot {
   fundamentals: XbrlFundamentals | null;
-  filings: { recent: SecHighlight[]; periodic: SecHighlight | null } | null;
+  filings: { recent: SecHighlight[]; periodic: SecHighlight | null; reports: { form: string; filedAt: string }[] } | null;
   issuer: IssuerProfile | null;
   insiderTrades: InsiderTrade[] | null;
 }
@@ -477,7 +477,9 @@ export function readFilings(cik: string, recent: RecentSubmissions) {
   const periodic = all.find((f) => f.isPeriodic)?.highlight ?? null;
   const highlights = all.filter((f) => HIGHLIGHT_FORM.test(f.form)).slice(0, 4).map((f) => f.highlight);
   if (periodic && !highlights.includes(periodic)) highlights.splice(3, 1, periodic);
-  return { recent: highlights, periodic };
+  // Six quarters reach back past the same report a year ago, which is the best guide to the next one.
+  const reports = all.filter((f) => f.isPeriodic).slice(0, 6).map((f) => ({ form: f.form, filedAt: f.highlight.filedAt }));
+  return { recent: highlights, periodic, reports };
 }
 
 /** Country names as EDGAR spells them, where that differs from common usage. */

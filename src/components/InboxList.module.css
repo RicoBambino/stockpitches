@@ -1,0 +1,167 @@
+.inbox {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+  max-width: 860px;
+}
+
+.inbox > button {
+  justify-self: start;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.controls select {
+  width: auto;
+}
+
+.undo {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: inherit;
+  font-weight: 600;
+  color: var(--accent-emerald);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.day {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  list-style: none;
+  overflow: hidden;
+}
+
+.list li {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  gap: 13px;
+  padding: 14px 10px 14px 16px;
+}
+
+.list li + li {
+  border-top: 1px solid var(--border-hairline);
+}
+
+.read {
+  background: var(--bg-elevated);
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+
+.positive {
+  background: var(--accent-emerald-soft);
+  color: var(--accent-emerald);
+}
+
+.negative {
+  background: var(--accent-crimson-soft);
+  color: var(--accent-crimson);
+}
+
+.neutral {
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+}
+
+.title {
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.read .title {
+  font-weight: 500;
+}
+
+.title:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.list p {
+  margin: 2px 0 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.end {
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.end time {
+  padding: 2px 6px 0 0;
+  font-size: 13px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* The dot is small but the target around it is not. */
+.end button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin-top: -4px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.end button:hover {
+  background: var(--bg-subtle);
+}
+
+.end button span {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent-emerald);
+}
+
+@media (max-width: 720px) {
+  .list li {
+    gap: 11px;
+    padding-left: 12px;
+  }
+
+  .end {
+    flex-direction: column;
+    align-items: flex-end;
+  }
+
+  .end time {
+    padding-right: 11px;
+  }
+
+  .end button {
+    margin: 0;
+  }
+}

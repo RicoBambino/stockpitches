@@ -5,19 +5,26 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Check } from 'lucide-react';
 import { usePro } from '@/context/ProContext';
-import { annualSavingPct, PRICES_USD, REFUND_DAYS, TRIAL_DAYS, type BillingInterval, type PlanId } from '@/lib/plans';
+import { annualSavingPct, PRICES_USD, PRO_LIMITS, REFUND_DAYS, TRIAL_DAYS, type BillingInterval, type PlanId } from '@/lib/plans';
 import styles from './PricingCards.module.css';
 
 const PRO_POINTS = [
-  'Emails when a check fails, an insider buys, or someone shorts a stock you own',
+  'Emails when a check fails, a price is reached, an insider buys, or someone shorts a stock you own',
   'Every dossier, with the filing behind each check',
-  'Full setup lists and live signals',
-  'Your own rules in the simulator',
-  'Up to 200 stocks and 200 checks of your own',
-  'Spreadsheet export and API',
+  'Setups, signals and your inbox without the delay',
+  'Your own rules in the simulator, and your own mix against the index',
+  `${PRO_LIMITS.positions} stocks, ${PRO_LIMITS.priceAlerts} price alerts and ${PRO_LIMITS.screens} saved screens`,
+  'Calendar, spreadsheet export and API',
 ];
 
-const FREE_POINTS = ['Every call and its result', 'The author scoreboard', 'Three full dossiers a month', 'Five stocks and one check of your own', 'The weekly brief'];
+const FREE_POINTS = [
+  'Every call and its result, with a receipt you can share',
+  'The author scoreboard, and your own record next to it',
+  'The full screener, comparison and calendar',
+  'Three full dossiers a month',
+  'Five stocks, three price alerts and one check of your own',
+  'The weekly brief',
+];
 
 function Points({ items }: { items: string[] }) {
   return (

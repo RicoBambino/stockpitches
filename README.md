@@ -13,10 +13,19 @@ StockPitches collects public stock pitches, records the price at the next market
 | `/authors` scoreboard and records | all | all |
 | `/shorts`, `/insiders`, `/brief` | all | all |
 | `/stocks/[ticker]` dossier | summary, plus 3 full dossiers a month | all |
+| `/calls/[id]` receipt and share card for one call | all | all |
+| `/start` add your stocks, see what we found | all | all |
+| `/screener` | every match, 1 saved screen | 20 saved screens, CSV |
+| `/compare` up to four stocks | all | all |
+| `/calendar` expected reports and milestones | all | also a file for your calendar app |
 | `/setups` six screens | top result of each | full lists |
 | `/signals` | failed checks, insider buying and big moves are 7 days late | no delay |
 | `/simulator` | four ready-made tests | any rules |
-| `/portfolio` holdings, checks, followed authors | 5 stocks, 1 check | 200 of each, with email alerts |
+| `/portfolio` holdings and followed authors | 5 stocks | 200 |
+| `/portfolio/inbox` | changes to a call are 7 days late | no delay, and by email |
+| `/portfolio/alerts` prices, own checks, saved screens | 3, 1 and 1 | 200, 200 and 20, and by email |
+| `/portfolio/checkup` | what stands out | also the past year of the mix |
+| `/portfolio/calls` the reader's own record | 3 calls | 500 |
 | `/account` | plan and email settings | also CSV export and API keys |
 
 Prices, limits and trial length are in [`src/lib/plans.ts`](src/lib/plans.ts). Nothing else needs changing when you edit them.
@@ -51,7 +60,10 @@ Everything a reader sees is computed from that file when the site loads it:
 | `track-record.ts` | author averages, ranges and rank |
 | `thesis-evaluator.ts` | what the filings say, and whether each check passes |
 | `plausibility.ts` | which figures are withheld |
+| `calendar.ts` | when a company should report next, and when a call reaches a milestone |
 | `signal-score.ts`, `setups.ts`, `events.ts`, `simulator.ts` | the signal, screens, feed and simulator |
+
+What a reader sees about their own stocks (inbox, email alert and weekly email) comes from one place, `src/lib/inbox.ts`, so the three always agree. Price alerts use the daily close.
 
 A post goes live by itself only when the headline or an explicit ticker names the company. The rest wait for you:
 

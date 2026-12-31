@@ -1,29 +1,43 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Menu, X } from 'lucide-react';
+import { Bell, ChevronDown, Menu, X } from 'lucide-react';
+import { SearchDialog } from '@/components/SearchDialog';
+import { useInbox } from '@/context/InboxContext';
 import { usePro } from '@/context/ProContext';
 import { formatSignedPct } from '@/lib/format';
 import { TRIAL_DAYS } from '@/lib/plans';
 import styles from './SiteHeader.module.css';
 
-const PRIMARY = [
+interface Item {
+  href: string;
+  label: string;
+  note?: string;
+}
+
+const FIRST: Item[] = [
   { href: '/', label: 'Ideas' },
   { href: '/setups', label: 'Setups' },
   { href: '/authors', label: 'Scoreboard' },
-  { href: '/simulator', label: 'Simulator' },
   { href: '/signals', label: 'Signals' },
-  { href: '/portfolio', label: 'Portfolio' },
-  { href: '/pricing', label: 'Pricing' },
 ];
 
-const MORE = [
-  { href: '/shorts', label: 'Short reports' },
-  { href: '/insiders', label: 'Insider buying' },
-  { href: '/brief', label: 'Weekly brief' },
-  { href: '/methodology', label: 'How scoring works' },
+const TOOLS: Item[] = [
+  { href: '/screener', label: 'Screener', note: 'Filter every stock your way' },
+  { href: '/compare', label: 'Compare', note: 'Up to four stocks side by side' },
+  { href: '/calendar', label: 'Calendar', note: 'Reports and milestones ahead' },
+  { href: '/simulator', label: 'Simulator', note: 'Test rules on past calls' },
+  { href: '/shorts', label: 'Short reports', note: 'The case against' },
+  { href: '/insiders', label: 'Insider buying', note: 'Executives using their own money' },
+  { href: '/brief', label: 'Weekly brief', note: 'The week in one page' },
+  { href: '/methodology', label: 'How scoring works', note: 'The rules behind every number' },
+];
+
+const LAST: Item[] = [
+  { href: '/portfolio', label: 'Portfolio' },
+  { href: '/pricing', label: 'Pricing' },
 ];
 
 export interface RibbonItem {
@@ -34,6 +48,68 @@ export interface RibbonItem {
   alphaPct: number;
 }
 
+/** A plain list of links behind a button. Escape, a click elsewhere or tabbing out closes it. */
+function ToolsMenu({ pathname, isActive }: { pathname: string; isActive: (href: string) => boolean }) {
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const wrap = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const open = openOn === pathname;
+
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => !wrap.current?.contains(e.target as Node) && setOpenOn(null);
+    window.addEventListener('pointerdown', away);
+    return () => window.removeEventListener('pointerdown', away);
+  }, [open]);
+
+  return (
+    <div
+      ref={wrap}
+      className={styles.tools}
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape' || !open) return;
+        setOpenOn(null);
+        button.current?.focus();
+      }}
+      onBlur={(e) => e.relatedTarget && !wrap.current?.contains(e.relatedTarget) && setOpenOn(null)}
+    >
+      <button
+        ref={button}
+        type="button"
+        className={`${styles.link} ${TOOLS.some((t) => isActive(t.href)) ? styles.current : ''}`}
+        aria-expanded={open}
+        aria-controls="tools-menu"
+        onClick={() => setOpenOn(open ? null : pathname)}
+      >
+        Tools <ChevronDown size={15} aria-hidden="true" />
+      </button>
+      {open && (
+        <ul id="tools-menu" className={styles.toolsMenu}>
+          {TOOLS.map((t) => (
+            <li key={t.href}>
+              <Link href={t.href} aria-current={isActive(t.href) ? 'page' : undefined} onClick={() => setOpenOn(null)}>
+                <strong>{t.label}</strong>
+                <span>{t.note}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function InboxLink() {
+  const { status, unread } = useInbox();
+  if (status === 'empty') return null;
+  return (
+    <Link href="/portfolio/inbox" className={styles.bell} aria-label={unread ? `Inbox, ${unread} unread` : 'Inbox'}>
+      <Bell size={19} aria-hidden="true" />
+      {unread > 0 && <span aria-hidden="true">{unread > 99 ? '99+' : unread}</span>}
+    </Link>
+  );
+}
+
 export function SiteHeader({ ribbon }: { ribbon: RibbonItem[] }) {
   const pathname = usePathname();
   const { isPro, authenticated, entitlement, signOut, setViewAsPro, portfolio } = usePro();
@@ -42,7 +118,7 @@ export function SiteHeader({ ribbon }: { ribbon: RibbonItem[] }) {
   const open = openOn === pathname;
 
   const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href));
-  const link = (item: { href: string; label: string }) => (
+  const link = (item: Item) => (
     <Link
       key={item.href}
       href={item.href}
@@ -91,10 +167,14 @@ export function SiteHeader({ ribbon }: { ribbon: RibbonItem[] }) {
           </Link>
 
           <nav className={styles.nav} aria-label="Main">
-            {PRIMARY.map(link)}
+            {FIRST.map(link)}
+            <ToolsMenu pathname={pathname} isActive={isActive} />
+            {LAST.map(link)}
           </nav>
 
           <div className={styles.actions}>
+            <SearchDialog />
+            <InboxLink />
             {authenticated ? (
               <Link href="/account" className={`btn btn-ghost btn-sm ${isPro ? '' : styles.signIn}`}>
                 Account
@@ -107,7 +187,8 @@ export function SiteHeader({ ribbon }: { ribbon: RibbonItem[] }) {
             {!isPro && (
               <Link href="/pricing" className="btn btn-emerald btn-sm">
                 <span>
-                  Try Pro free<span className="hide-mobile"> for {TRIAL_DAYS} days</span>
+                  Try Pro<span className="hide-mobile"> free</span>
+                  <span className={styles.trial}> for {TRIAL_DAYS} days</span>
                 </span>
               </Link>
             )}
@@ -125,7 +206,7 @@ export function SiteHeader({ ribbon }: { ribbon: RibbonItem[] }) {
         </div>
         {open && (
           <nav id="site-menu" className={`container ${styles.menu}`} aria-label="Menu">
-            {[...PRIMARY, ...MORE].map(link)}
+            {[...FIRST, ...LAST, ...TOOLS].map(link)}
             {authenticated ? (
               <>
                 {link({ href: '/account', label: 'Account' })}

@@ -170,6 +170,8 @@ export interface Company {
   aiCatalysts: string[];
   aiRisks: string[];
   secHighlights: SecHighlight[];
+  /** Recent quarterly and annual reports, newest first. Used to estimate when the next one is due. */
+  reports?: { form: string; filedAt: string }[];
   insiderTrades?: InsiderTrade[];
   insiderTradeCount?: number;
   sparkline: number[]; // Real daily adjClose points

@@ -1,0 +1,115 @@
+.head {
+  margin-bottom: 26px;
+}
+
+.head h1 {
+  margin: 8px 0 18px;
+  font-size: clamp(34px, 4.4vw, 48px);
+}
+
+.who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 17px;
+}
+
+.who a {
+  font-weight: 700;
+}
+
+.who a:hover,
+.others a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.checks {
+  font-size: 15px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 20px;
+  align-items: start;
+}
+
+.main,
+.side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+.grid h2 {
+  margin: 0 0 12px;
+}
+
+.steps {
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  position: relative;
+  padding: 0 0 18px 26px;
+}
+
+.steps li::before {
+  content: '';
+  position: absolute;
+  top: 7px;
+  left: 0;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--accent-emerald);
+  border-radius: 50%;
+  background: var(--bg-surface);
+}
+
+.steps li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 20px;
+  bottom: -5px;
+  left: 5px;
+  width: 1px;
+  background: var(--border-strong);
+}
+
+.steps li:last-child {
+  padding-bottom: 0;
+}
+
+.steps li:last-child::before {
+  background: var(--accent-emerald);
+}
+
+.steps p {
+  margin: 2px 0 0;
+  color: var(--text-secondary);
+}
+
+.others {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.others li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+}
+
+@media (max-width: 1020px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

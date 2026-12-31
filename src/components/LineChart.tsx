@@ -9,6 +9,8 @@ export interface ChartSeries {
   /** A CSS color, normally var(--series-1) or var(--series-2). */
   color: string;
   values: number[];
+  /** Printed next to the last value. For charts with more lines than color alone can tell apart. */
+  endLabel?: string;
 }
 
 export interface ChartMarker {
@@ -19,7 +21,7 @@ export interface ChartMarker {
 
 type Unit = 'pct' | 'usd';
 
-const PAD = { top: 14, right: 58, bottom: 26, left: 46 };
+const MARGIN = { top: 14, right: 58, bottom: 26, left: 46 };
 
 function format(value: number, unit: Unit, digits = 1) {
   if (unit === 'usd') return `$${Math.round(value).toLocaleString('en-US')}`;
@@ -75,6 +77,7 @@ export function LineChart({
   const room = (rawMax - rawMin || 1) * 0.08;
   const min = rawMin - room;
   const max = rawMax + room;
+  const PAD = series.some((s) => s.endLabel) ? { ...MARGIN, right: 112 } : MARGIN;
   const plotW = width - PAD.left - PAD.right;
   const plotH = height - PAD.top - PAD.bottom;
   const x = (i: number) => PAD.left + (i / (dates.length - 1)) * plotW;
@@ -183,6 +186,7 @@ export function LineChart({
             <g key={s.label}>
               <circle cx={x(dates.length - 1)} cy={y(s.values[s.values.length - 1])} r={4} fill={s.color} className={styles.dot} />
               <text x={width - PAD.right + 9} y={labelY + 4} className={styles.end}>
+                {s.endLabel && `${s.endLabel} `}
                 {format(s.values[s.values.length - 1], unit)}
               </text>
             </g>

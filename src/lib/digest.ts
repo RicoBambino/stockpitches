@@ -1,6 +1,6 @@
 import { EVENT_LABELS, type EventType, type FeedEvent } from '@/engine/events';
 import type { Setup, SetupRow } from '@/engine/setups';
-import { alertSections, type AlertItem } from '@/lib/alerts';
+import { alertSections } from '@/lib/alerts';
 import {
   button,
   clip,
@@ -16,6 +16,7 @@ import {
   type RenderedEmail,
 } from '@/lib/email/layout';
 import { SITE_URL } from '@/lib/format';
+import type { AlertItem } from '@/lib/inbox';
 
 export const DIGEST_DAYS = 7;
 const ROWS_PER_GROUP = 5;

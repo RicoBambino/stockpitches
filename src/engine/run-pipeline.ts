@@ -313,6 +313,7 @@ export async function runAutonomousEngine(
         next = {
           ...next,
           secHighlights: sec.filings?.recent.length ? sec.filings.recent : next.secHighlights,
+          reports: sec.filings?.reports.length ? sec.filings.reports : next.reports,
           insiderTrades: sec.insiderTrades ?? next.insiderTrades,
         };
 

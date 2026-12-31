@@ -211,7 +211,7 @@ describe('what the account page says', () => {
 
 describe('free limits', () => {
   const sizes = (positions: number, theses = 0) =>
-    ({ positions: Array(positions).fill({}), theses: Array(theses).fill({}) }) as unknown as Parameters<typeof freeLimitError>[0];
+    ({ positions: Array(positions).fill({}), theses: Array(theses).fill({}), priceAlerts: [], calls: [], screens: [] }) as unknown as Parameters<typeof freeLimitError>[0];
 
   it('stops adding past the limit but never takes anything away', () => {
     expect(freeLimitError(sizes(5, 1), sizes(0))).toBeNull();

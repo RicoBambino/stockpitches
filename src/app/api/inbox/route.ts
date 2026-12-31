@@ -1,0 +1,45 @@
+import { getServerEntitlement } from '@/lib/auth';
+import { buildAlertsForUser, reachedPriceAlerts, type AlertItem } from '@/lib/inbox';
+import { EMPTY_PORTFOLIO, PortfolioSchema } from '@/lib/portfolio';
+import { getCoverageCards, getEvents, getLiveStore } from '@/lib/repository';
+import { newScreenMatches } from '@/lib/screener';
+import { freeCutoff, visibleEvents } from '@/lib/signals';
+import { fail, json, unexpected } from '../respond';
+
+const INBOX_DAYS = 60;
+
+export interface InboxAnswer {
+  items: AlertItem[];
+  /** Newer changes on the reader's list that the free plan sees later. Only the number is sent. */
+  hidden: number;
+  /** Price alert id to the day it was reached. */
+  reached: Record<string, string>;
+  asOf: string;
+}
+
+/** Built from the list the browser sends, so it works before anybody has an account. Nothing is stored. */
+export async function POST(req: Request) {
+  try {
+    const body: unknown = await req.json().catch(() => null);
+    const parsed = PortfolioSchema.safeParse(body && typeof body === 'object' ? { ...EMPTY_PORTFOLIO, ...body } : null);
+    if (!parsed.success) return fail(400, 'We could not read that list.');
+    const portfolio = parsed.data;
+    const { isPro } = await getServerEntitlement();
+    const store = getLiveStore();
+    const events = getEvents();
+    const since = new Date(Date.parse(store.lastUpdatedAt) - INBOX_DAYS * 86_400_000);
+    const reached = reachedPriceAlerts(portfolio.priceAlerts, store.dailyPrices);
+    const extras = { reached, matches: newScreenMatches(portfolio.screens, getCoverageCards()) };
+    const all = buildAlertsForUser(portfolio, events, store, since, extras);
+    const visible = visibleEvents(events, isPro, freeCutoff(store.lastUpdatedAt));
+    const items = isPro ? all : buildAlertsForUser(portfolio, visible, store, since, extras);
+    return json({
+      items,
+      hidden: all.length - items.length,
+      reached: Object.fromEntries(reached),
+      asOf: store.lastUpdatedAt,
+    } satisfies InboxAnswer);
+  } catch (err) {
+    return unexpected('inbox', err);
+  }
+}

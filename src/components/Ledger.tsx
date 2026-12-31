@@ -33,7 +33,13 @@ export function Ledger({ rows, showAuthor = true }: { rows: IdeaRow[]; showAutho
                   <Link href={`/authors/${r.authorSlug}`}>{r.authorFirm}</Link>,{' '}
                 </>
               )}
-              {r.direction ? formatDay(r.publishedAt) : `mentioned ${formatDay(r.publishedAt)}, no clear call`}
+              {r.direction ? (
+                <Link href={`/calls/${r.id}`} aria-label={`Receipt for the ${r.ticker} call of ${formatDay(r.publishedAt)}`}>
+                  {formatDay(r.publishedAt)}
+                </Link>
+              ) : (
+                `mentioned ${formatDay(r.publishedAt)}, no clear call`
+              )}
               {r.followUps > 0 && `, ${r.followUps} follow-up${r.followUps > 1 ? 's' : ''}`}
             </span>
           </div>

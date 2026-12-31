@@ -151,8 +151,8 @@ function Emails({ view, onSaved }: { view: AccountView; onSaved: (alerts: Accoun
         disabled={saving || (!isPro && !alerts.instantAlerts)}
         onChange={(instantAlerts) => change({ instantAlerts })}
       >
-        One email a day at most, and only when something changed on a stock you own, an author you follow, or a check you
-        wrote.{' '}
+        One email a day at most, and only when something changed on a stock you own, an author you follow, or a check, price
+        or screen you set.{' '}
         {!isPro && (
           <Link href="/pricing" className="text-link">
             Comes with Pro
@@ -185,7 +185,7 @@ function CloseAccount({ email }: { email: string | null }) {
       <h2>Delete your account</h2>
       <p className={styles.text}>
         Write to us from {email ?? 'your account address'}. We cancel any subscription, then delete your portfolio, your
-        checks, your email settings and your API keys, and we write back when it is done. This cannot be undone.
+        alerts, screens and calls, your email settings and your API keys, and we write back when it is done. This cannot be undone.
       </p>
       <div className={styles.actions}>
         <a href={`mailto:${PRIVACY_EMAIL}?subject=${subject}&body=${body}`} className="btn btn-secondary">

@@ -7,7 +7,8 @@ import {
   VERIFIED_THESIS_CLAIMS,
 } from '@/data/verified-seed';
 import { enrichStore, type EnrichedStore } from '@/engine/enrich';
-import type { CoverageCard } from '@/lib/portfolio';
+import { buildCalendar, estimateNextReport, type CalendarItem } from '@/engine/calendar';
+import type { CoverageCard, StockOption } from '@/lib/portfolio';
 import { summarizeInsiders } from '@/engine/signal-score';
 import type {
   Author,
@@ -122,8 +123,15 @@ export function getEvents() {
   return getLiveStore().events;
 }
 
+let coverage: { source: EnrichedStore; cards: CoverageCard[] } | null = null;
+
 export function getCoverageCards(): CoverageCard[] {
-  const { companies, lastUpdatedAt } = getLiveStore();
+  const store = getLiveStore();
+  if (coverage?.source !== store) coverage = { source: store, cards: buildCoverageCards(store) };
+  return coverage!.cards;
+}
+
+function buildCoverageCards({ companies, lastUpdatedAt }: EnrichedStore): CoverageCard[] {
   return companies.map((c) => {
     const insiders = summarizeInsiders(c.insiderTrades ?? [], lastUpdatedAt);
     return {
@@ -131,6 +139,8 @@ export function getCoverageCards(): CoverageCard[] {
     slug: c.slug,
     name: c.name,
     sector: c.sector,
+    sectorSlug: c.sectorSlug,
+    marketCapUsdM: c.marketCapUsdM,
     currentPrice: c.currentPrice,
     priceChange1dPct: c.priceChange1dPct,
     revenueGrowthYoyPct: c.revenueGrowthYoyPct,
@@ -143,6 +153,7 @@ export function getCoverageCards(): CoverageCard[] {
     signal: c.signal?.score ?? null,
     insiderBuyUsd: insiders.buyUsd,
     insiderBuyers: insiders.buyers,
+    nextReport: estimateNextReport(c, lastUpdatedAt)?.date ?? null,
     calls: getCallsForCompany(c.id).map((k) => ({
       id: k.id,
       direction: k.direction,
@@ -156,6 +167,26 @@ export function getCoverageCards(): CoverageCard[] {
     })),
     };
   });
+}
+
+export function getStockOptions(): StockOption[] {
+  return getLiveStore()
+    .companies.map((c) => ({ ticker: c.ticker, slug: c.slug, name: c.name }))
+    .sort((a, b) => a.ticker.localeCompare(b.ticker));
+}
+
+export function getCallById(id: string): Call | null {
+  return getLiveStore().calls.find((c) => c.id === id) ?? null;
+}
+
+let calendar: { source: EnrichedStore; items: CalendarItem[] } | null = null;
+
+export function getCalendar(): CalendarItem[] {
+  const store = getLiveStore();
+  if (calendar?.source !== store) {
+    calendar = { source: store, items: buildCalendar(store.companies, store.calls, store.claims, store.lastUpdatedAt) };
+  }
+  return calendar!.items;
 }
 
 export function getAllCompanies(filters: ScreenerFilters = {}): Company[] {

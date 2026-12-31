@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Instrument_Serif, Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
+import { InboxProvider } from '@/context/InboxContext';
 import { ProProvider } from '@/context/ProContext';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
@@ -79,9 +80,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
         <ProProvider>
-          <SiteHeader ribbon={ribbon} />
-          <main id="main">{children}</main>
-          <SiteFooter />
+          <InboxProvider>
+            <SiteHeader ribbon={ribbon} />
+            <main id="main">{children}</main>
+            <SiteFooter />
+          </InboxProvider>
         </ProProvider>
       </body>
     </html>

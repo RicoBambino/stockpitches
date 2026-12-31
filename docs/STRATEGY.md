@@ -8,7 +8,7 @@ Pages were read on 29 December 2026. **[V]** means the vendor's own page. **[2H]
 - **What we did not find anyone selling:** a check of *other people's published pitches* against the filings that came after, with authors scored on the result. Not finding it is not proof that it does not exist, so the site never says "first" or "only".
 - **The line that is safe to use:** "We check published pitches against the filings that came after."
 - **The main threat is Yellowbrick.** It has far more pitches and already extracts the conditions an author says to watch. It could add outcomes. Our lead is the track record we build every day, so keeping the engine running matters more than adding features.
-- **We should not compete on volume.** We track 74 calls. Buzzberg lists about 228,000 ideas.
+- **We should not compete on volume.** We track 85 calls. Buzzberg lists about 228,000 ideas.
 
 ## Who else is out there
 
@@ -34,7 +34,10 @@ Pages were read on 29 December 2026. **[V]** means the vendor's own page. **[2H]
 | Records look better than they are | Hit rates with an uncertainty range. No ranking under three scored calls |
 | Losers disappear | They stay. The home page says that following everyone would have lagged the S&P 500 |
 | Ideas, filings and insider trades cost three subscriptions | One dossier, one portfolio page, one price |
-| Trackers start empty | Paste your holdings and see who is long, who is short and which checks fail |
+| Trackers start empty | Paste your holdings or open a broker file at `/start` and see who is long, who is short and which checks fail |
+| Nothing brings you back | An inbox, price alerts, saved screens that report new matches, and a calendar of what comes next |
+| Readers never learn whether they are any good | "My calls" scores the reader by the same rules as the authors, and marks calls added after the fact |
+| Records are hard to check or pass on | A receipt for every call, with a share card that looks the same for wins and losses |
 | Cancelling is a fight | No card for the trial, 30-day refund, cancel in the billing page |
 
 ## Pricing
@@ -48,6 +51,8 @@ Pages were read on 29 December 2026. **[V]** means the vendor's own page. **[2H]
 The old $7/mo plan is gone. At that price the card fee takes about 7% of each payment, and it sets an expectation that is hard to raise later. All prices live in `src/lib/plans.ts`. Checkout reads them from there, so there are no prices to create in Stripe.
 
 The line between free and Pro: **facts are free, attention is paid.** Free readers can look anything up. Pro watches for them, and gives them the working behind it.
+
+Search, the screener, comparing, the calendar and receipts are free, because they bring people in and give them something to share. Saving more than a few alerts, screens and calls is paid, and so are email, downloads and the past year of a reader's mix.
 
 ### What to expect
 
@@ -76,7 +81,8 @@ Later, once there is an audience: a paid tool for authors (verified corrections 
 ## What would prove this wrong
 
 - Free readers look at the scoreboard but few add a portfolio. Then the paid product is not the one people want.
-- Alerts are rare. With five stocks and 113 companies covered, many readers will wait weeks for one. Watch the share of members who get an alert in their first 14 days, and add sources around the stocks readers paste in that we do not cover.
+- Alerts are rare. With five stocks and 126 companies covered, many readers will wait weeks for one. Price alerts and saved screens help, because the reader picks what sets them off. Watch the share of members who get an alert in their first 14 days, and add sources around the stocks readers paste in that we do not cover.
+- The calendar is wrong too often. Dates are our estimates, and the page says so. Against 332 past reports from 50 companies, an estimate based on last year's date was off by 1 day at the median and within 8 days 95% of the time. With only the latest report to go on, the median was 6 days and 95% fell within 35. The site relies on the weaker method until the engine has run once with report dates stored.
 - Yellowbrick adds outcomes. Then compete on the filing checks and on trust, not on returns.
 
 ## Sources

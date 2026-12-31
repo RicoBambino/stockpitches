@@ -40,7 +40,7 @@ export default function HomePage() {
             <Link href="#ideas" className="btn btn-primary">
               See the ideas
             </Link>
-            <Link href="/portfolio" className="btn btn-secondary">
+            <Link href="/start" className="btn btn-secondary">
               Check the stocks I own
             </Link>
           </div>

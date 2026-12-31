@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
-import { getCoverageCards, getEvents, getLiveStore } from '@/lib/repository';
-import { freeCutoff } from '@/lib/signals';
+import { getCoverageCards } from '@/lib/repository';
 import { SITE_URL } from '@/lib/format';
 import { PortfolioDesk } from '@/components/PortfolioDesk';
 
@@ -12,9 +11,8 @@ export const metadata: Metadata = {
 };
 
 export default function PortfolioPage() {
-  const asOf = getLiveStore().lastUpdatedAt;
   return (
-    <div className="container page-shell">
+    <>
       <header className="page-head">
         <h1>What are people saying about the stocks you own?</h1>
         <p>
@@ -22,7 +20,7 @@ export default function PortfolioPage() {
           Nothing here is a recommendation.
         </p>
       </header>
-      <PortfolioDesk coverage={getCoverageCards()} events={getEvents().slice(0, 150)} cutoff={freeCutoff(asOf)} />
-    </div>
+      <PortfolioDesk coverage={getCoverageCards()} />
+    </>
   );
 }

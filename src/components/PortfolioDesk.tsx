@@ -3,14 +3,12 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Trash2 } from 'lucide-react';
-import type { FeedEvent } from '@/engine/events';
+import { useInbox } from '@/context/InboxContext';
 import { usePro } from '@/context/ProContext';
 import { formatUsdCompact } from '@/lib/format';
-import { visibleEvents } from '@/lib/signals';
 import { parseHoldings } from '@/lib/holdings';
-import { describeThesis, formatMetric, gradeUserThesis, type CoverageCard } from '@/lib/portfolio';
-import { EventFeed } from '@/components/EventFeed';
-import { Health, Pct, Side, SignalMeter, UpgradeNote } from '@/components/ui';
+import type { CoverageCard } from '@/lib/portfolio';
+import { Health, Pct, Side, SignalMeter } from '@/components/ui';
 import styles from './PortfolioDesk.module.css';
 
 const EXAMPLE = ['TPB', 'SNDA', 'RBLX', 'MELI', 'PANW'];
@@ -37,16 +35,9 @@ function NumberCell({ label, value, onSave }: { label: string; value: number | n
   );
 }
 
-export function PortfolioDesk({
-  coverage,
-  events,
-  cutoff,
-}: {
-  coverage: CoverageCard[];
-  events: FeedEvent[];
-  cutoff: string;
-}) {
+export function PortfolioDesk({ coverage }: { coverage: CoverageCard[] }) {
   const pro = usePro();
+  const inbox = useInbox();
   const { portfolio, ready, isPro, authenticated, limits, saveState } = pro;
   const [text, setText] = useState('');
   const [note, setNote] = useState<string | null>(null);
@@ -70,11 +61,6 @@ export function PortfolioDesk({
   const sectors = [...covered.reduce((m, r) => m.set(r.card!.sector, (m.get(r.card!.sector) ?? 0) + (useMoney ? r.value! : 1)), new Map<string, number>())]
     .map(([name, v]) => ({ name, pct: Math.round((v / (useMoney ? total : covered.length)) * 100) }))
     .sort((a, b) => b.pct - a.pct);
-
-  const tickers = new Set(portfolio.positions.map((p) => p.ticker));
-  const mine = events.filter((e) => tickers.has(e.ticker));
-  const visible = visibleEvents(mine, isPro, cutoff);
-  const hidden = mine.length - visible.length;
 
   function add(items: { ticker: string; shares?: number | null; costBasis?: number | null }[]) {
     if (!items.length) {
@@ -129,10 +115,15 @@ export function PortfolioDesk({
 
       {rows.length === 0 ? (
         <div className="empty">
-          <p style={{ marginTop: 0 }}>Your portfolio is empty. Add a few tickers above, or look around with an example.</p>
-          <button type="button" className="btn btn-secondary" onClick={() => add(EXAMPLE.map((ticker) => ({ ticker })))}>
-            Load five example stocks
-          </button>
+          <p style={{ marginTop: 0 }}>Your portfolio is empty. Add a few tickers above, or let us walk you through it.</p>
+          <p className={styles.starts}>
+            <Link href="/start" className="btn btn-primary">
+              Set it up in three steps
+            </Link>
+            <button type="button" className="btn btn-secondary" onClick={() => add(EXAMPLE.map((ticker) => ({ ticker })))}>
+              Load five example stocks
+            </button>
+          </p>
         </div>
       ) : (
         <>
@@ -172,19 +163,24 @@ export function PortfolioDesk({
             )}
           </dl>
 
-          <section>
-            <div className="section-head">
-              <h2>What changed for you</h2>
-            </div>
-            {!isPro && (
-              <UpgradeNote>
-                {hidden > 0
-                  ? `${hidden} newer ${hidden === 1 ? 'change' : 'changes'} on stocks you own. Pro shows them right away and emails you.`
-                  : 'Pro emails you when a check fails, an insider buys, or someone makes the case against a stock you own.'}
-              </UpgradeNote>
-            )}
-            {visible.length > 0 ? <EventFeed events={visible.slice(0, 5)} /> : <p className="muted">Nothing yet for these stocks.</p>}
-          </section>
+          <nav className={styles.next} aria-label="More about these stocks">
+            <Link href="/portfolio/inbox">
+              <strong>{inbox.status === 'ready' ? `${inbox.unread} unread` : 'Inbox'}</strong>
+              <span>What changed on your stocks</span>
+            </Link>
+            <Link href="/portfolio/checkup">
+              <strong>Checkup</strong>
+              <span>Where your money is concentrated</span>
+            </Link>
+            <Link href="/calendar?show=mine">
+              <strong>Calendar</strong>
+              <span>When your companies should report</span>
+            </Link>
+            <Link href={`/compare?stocks=${covered.slice(0, 4).map((r) => r.card!.ticker.toLowerCase()).join(',')}`}>
+              <strong>Compare</strong>
+              <span>Your stocks side by side</span>
+            </Link>
+          </nav>
 
           <section>
             <div className="section-head">
@@ -273,48 +269,6 @@ export function PortfolioDesk({
           </section>
         </>
       )}
-
-      <section>
-        <div className="section-head">
-          <h2>Your own checks</h2>
-          <p>
-            Decide in advance what would change your mind. Open any stock and set the number your case depends on.
-          </p>
-        </div>
-        {portfolio.theses.length ? (
-          <ul className={styles.theses}>
-            {portfolio.theses.map((t) => {
-              const card = byTicker.get(t.ticker);
-              const grade = gradeUserThesis(t, card);
-              return (
-                <li key={t.id}>
-                  <strong className={grade.status === 'holds' ? 'up' : grade.status === 'fails' ? 'down' : 'muted'}>
-                    {{ holds: 'Holds', fails: 'Fails', no_data: 'No data' }[grade.status]}
-                  </strong>
-                  <span>
-                    {card ? (
-                      <Link href={`/stocks/${card.slug}`} className="ticker-badge">
-                        {t.ticker}
-                      </Link>
-                    ) : (
-                      <span className="ticker-badge">{t.ticker}</span>
-                    )}{' '}
-                    {describeThesis(t)}
-                    {grade.observed !== null && <span className="muted">. Now {formatMetric(t.metric, grade.observed)}</span>}
-                  </span>
-                  <button type="button" className={styles.icon} onClick={() => pro.removeThesis(t.id)} aria-label={`Remove check on ${t.ticker}`}>
-                    <Trash2 size={16} aria-hidden="true" />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <p className="muted">
-            None yet. <Link href="/#ideas" className="text-link">Pick a stock</Link> to write your first one.
-          </p>
-        )}
-      </section>
 
       {portfolio.follows.length > 0 && (
         <section>

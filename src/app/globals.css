@@ -27,6 +27,9 @@
   /* Chart series, checked for color-blind separation. */
   --series-1: #0f7a5c;
   --series-2: #d97706;
+  --series-3: #5b52d6;
+  --series-4: #c2417f;
+  --series-5: #2a94c9;
 
   --radius-sm: 6px;
   --radius-md: 10px;

@@ -1,0 +1,70 @@
+export interface SearchEntry {
+  kind: 'stock' | 'author' | 'page';
+  href: string;
+  /** Ticker, for stocks. */
+  code?: string;
+  name: string;
+  note: string;
+}
+
+export const SITE_PAGES: SearchEntry[] = [
+  ['/screener', 'Screener', 'Filter every stock by calls, checks and figures'],
+  ['/compare', 'Compare stocks', 'Up to four side by side'],
+  ['/calendar', 'Calendar', 'Company reports and call milestones ahead'],
+  ['/setups', 'Setups', 'Situations worth a look'],
+  ['/authors', 'Scoreboard', 'Who has been right'],
+  ['/simulator', 'Simulator', 'Test rules on past calls'],
+  ['/signals', 'Signals', 'Everything that changed'],
+  ['/shorts', 'Short reports', 'The case against'],
+  ['/insiders', 'Insider buying', 'What executives did with their own money'],
+  ['/brief', 'Weekly brief', 'The week in one page'],
+  ['/portfolio', 'Your portfolio', 'The stocks you own'],
+  ['/portfolio/inbox', 'Your inbox', 'What changed for you'],
+  ['/portfolio/checkup', 'Portfolio checkup', 'What stands out in your mix'],
+  ['/portfolio/alerts', 'Your alerts', 'Prices, checks and screens you watch'],
+  ['/portfolio/calls', 'Your track record', 'Score your own calls'],
+  ['/start', 'Get started', 'Set up your list in two minutes'],
+  ['/pricing', 'Pricing', 'Free and Pro'],
+  ['/methodology', 'How scoring works', 'The rules behind every number'],
+].map(([href, name, note]) => ({ kind: 'page', href, name, note }));
+
+const plain = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+
+/** Lower is better. A ticker typed in full always wins. */
+function rank(entry: SearchEntry, q: string): number | null {
+  const code = entry.code?.toLowerCase();
+  const name = plain(entry.name);
+  if (code === q) return 0;
+  if (name === q) return 1;
+  if (code?.startsWith(q)) return 2;
+  if (name.startsWith(q)) return 3;
+  if (name.split(/[^a-z0-9]+/).some((w) => w.startsWith(q))) return 4;
+  if (q.length > 2 && name.includes(q)) return 5;
+  if (q.length > 2 && plain(entry.note).includes(q)) return 6;
+  return null;
+}
+
+const KIND_ORDER = { stock: 0, author: 1, page: 2 };
+
+export function searchEntries(entries: SearchEntry[], query: string, limit = 12): SearchEntry[] {
+  const q = plain(query.trim().replace(/^\$/, ''));
+  if (!q) return [];
+  return entries
+    .flatMap((entry) => {
+      const score = rank(entry, q);
+      return score === null ? [] : [{ entry, score }];
+    })
+    .sort(
+      (a, b) =>
+        a.score - b.score || KIND_ORDER[a.entry.kind] - KIND_ORDER[b.entry.kind] || a.entry.name.localeCompare(b.entry.name)
+    )
+    .slice(0, limit)
+    .map((r) => r.entry);
+}
+
+/** Whether an unmatched search could be a ticker we do not cover yet. */
+export const looksLikeTicker = (query: string) => /^\$?[A-Za-z]{1,5}(?:[.-][A-Za-z])?$/.test(query.trim());

@@ -9,7 +9,6 @@ import {
   getCallsForCompany,
   getClaimsForCompany,
   getCompanyBySlugOrTicker,
-  getDailyBars,
   getLiveStore,
   getPitchesForCompany,
 } from '@/lib/repository';
@@ -17,13 +16,14 @@ import { getServerEntitlement } from '@/lib/auth';
 import { evaluateDossierAccess, METER_COOKIE_NAME, verifyMeterCookie, type DossierAccessState } from '@/lib/meter';
 import { formatCurrency, formatDay, formatMarketCap, formatUsdCompact, SITE_NAME, SITE_URL, withReferralUtm } from '@/lib/format';
 import { toIdeaRow } from '@/lib/ideas';
+import { chartRange } from '@/lib/series';
 import { HORIZONS } from '@/engine/calls';
-import { splitAdjustedOpen } from '@/engine/returns';
 import { INSIDER_WINDOW_DAYS, summarizeInsiders } from '@/engine/signal-score';
-import type { Call, ClaimStatus, Company, CoverageReason, DailyBar, ThesisClaim } from '@/lib/types';
+import type { Call, ClaimStatus, Company, CoverageReason, ThesisClaim } from '@/lib/types';
 import { AddCheck } from '@/components/AddCheck';
 import { AddToPortfolio } from '@/components/AddToPortfolio';
 import { Ledger } from '@/components/Ledger';
+import { PriceAlertCard } from '@/components/PriceAlertForm';
 import { StockChart } from '@/components/StockChart';
 import { UnlockDossier } from '@/components/UnlockDossier';
 import { Health, Pct, Side, SignalMeter } from '@/components/ui';
@@ -92,7 +92,12 @@ function CallCard({ call }: { call: Call }) {
             </a>
           </h3>
         </div>
-        <Health value={call.health} />
+        <div className={styles.callEnd}>
+          <Health value={call.health} />
+          <Link href={`/calls/${call.id}`} className="text-link small">
+            See the receipt
+          </Link>
+        </div>
       </header>
       {call.entryPrice !== null ? (
         <dl className="figures">
@@ -291,27 +296,6 @@ async function EntitledEvidence({ slug }: { slug: string }) {
   return <Evidence company={company} access={evaluateDossierAccess({ isPro, slug, unlockedSlugs })} />;
 }
 
-/**
- * Percent change, so the page never ships a raw price series to the browser. A range that starts at a
- * call is based on that day's open, which makes the line end on the same figure as the scored return.
- */
-function chartRange(ticker: string, benchmark: string, entryDate: string | null, sessions = Infinity) {
-  const index = new Map(getDailyBars(benchmark).map((b) => [b.date, b]));
-  const bars = getDailyBars(ticker)
-    .filter((b) => index.has(b.date) && (!entryDate || b.date >= entryDate))
-    .slice(-sessions);
-  if (bars.length < 2) return null;
-  const change = (series: DailyBar[]) => {
-    const base = entryDate ? splitAdjustedOpen(series[0]) : series[0].adjClose;
-    return series.map((b) => Math.round((b.adjClose / base - 1) * 1000) / 10);
-  };
-  return {
-    dates: bars.map((b) => b.date),
-    stock: change(bars),
-    benchmark: change(bars.map((b) => index.get(b.date)!)),
-  };
-}
-
 export default async function StockPage({ params }: { params: Promise<{ ticker: string }> }) {
   const company = getCompanyBySlugOrTicker((await params).ticker);
   if (!company) notFound();
@@ -477,6 +461,7 @@ export default async function StockPage({ params }: { params: Promise<{ ticker: 
               </a>
             )}
           </section>
+          {company.currentPrice > 0 && <PriceAlertCard ticker={company.ticker} last={company.currentPrice} />}
           <AddCheck
             ticker={company.ticker}
             name={company.name}

@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { PRO_LIMITS } from '@/lib/plans';
+import { csvCell } from '@/lib/csv';
 
 const KEY_PREFIX = 'sp_live_';
 /** Enough to recognize a key in a list, far too little to guess it. */
@@ -58,17 +59,6 @@ function flatten(value: unknown, path: string, out: Record<string, unknown>): Re
   return out;
 }
 
-/**
- * Spreadsheets run cells that start with these characters as formulas, and our text comes from
- * other people's feeds. A leading apostrophe makes them plain text. Real numbers are left alone.
- */
-function csvCell(value: unknown): string {
-  if (value === null || value === undefined) return '';
-  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
-  const text = String(value);
-  const safe = /^\s*[=+\-@\t\r＝＋－＠]/.test(text) ? `'${text}` : text;
-  return /[",\r\n]/.test(safe) || safe !== text ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
 
 export function toCsv(rows: object[]): string {
   const flat = rows.map((r) => flatten(r, '', {}));

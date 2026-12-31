@@ -37,3 +37,73 @@ export function parseHoldings(text: string): ParsedHolding[] {
   }
   return [...found.values()];
 }
+
+const COLUMNS = {
+  ticker: /^(symbol|ticker|ticker symbol|symbol\/cusip|instrument)$/,
+  shares: /^(quantity|qty|qty \(quantity\)|shares|share quantity|share count|units)$/,
+  average: /^(average cost|avg\.? cost|average cost basis|average price|avg\.? price|average buy price|cost basis per share|cost\/share|cost per share|unit cost|purchase price|price paid)( ?\$)?$/,
+  total: /^(cost basis total|total cost|total cost basis|cost basis|book value|book cost|cost)( ?\$)?$/,
+} as const;
+
+/** Splits one line of a CSV file, leaving separators inside quotes alone. */
+function cells(line: string, separator: string): string[] {
+  const out: string[] = [];
+  let cell = '';
+  let quoted = false;
+  for (const ch of line) {
+    if (ch === '"') quoted = !quoted;
+    else if (ch === separator && !quoted) {
+      out.push(cell.trim());
+      cell = '';
+    } else cell += ch;
+  }
+  return [...out, cell.trim()];
+}
+
+/**
+ * Reads the positions file most brokers let you download. Titles above the table, cash, options and
+ * totals are skipped, and a stock held in two accounts is added up. Null means there was no table
+ * with a ticker column.
+ */
+export function parseBrokerCsv(text: string): ParsedHolding[] | null {
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/);
+  let columns: { separator: string; ticker: number; shares: number; average: number; total: number } | null = null;
+  const found = new Map<string, ParsedHolding>();
+  for (const line of lines) {
+    if (!columns) {
+      for (const separator of [',', ';', '\t']) {
+        const names = cells(line, separator).map((c) => c.toLowerCase().replace(/\s+/g, ' '));
+        const at = (name: RegExp) => names.findIndex((n) => name.test(n));
+        if (names.length > 1 && at(COLUMNS.ticker) >= 0) {
+          columns = {
+            separator,
+            ticker: at(COLUMNS.ticker),
+            shares: at(COLUMNS.shares),
+            average: at(COLUMNS.average),
+            total: at(COLUMNS.total),
+          };
+          break;
+        }
+      }
+      continue;
+    }
+    const row = cells(line, columns.separator);
+    const ticker = (row[columns.ticker] ?? '').toUpperCase().replace('/', '.');
+    // Rules out cash funds ("SPAXX**"), options ("AAPL 01/15/2027 200 C") and footers.
+    if (!/^[A-Z]{1,5}(?:[.-][A-Z]{1,2})?$/.test(ticker) || ticker === 'CASH' || /money market|cash (and|&) cash/i.test(line)) continue;
+    const quantity = row[columns.shares] ?? '';
+    // A short position is not something the reader owns.
+    if (/^[-(]/.test(quantity.replace('$', ''))) continue;
+    const shares = toNumber(quantity);
+    const total = toNumber(row[columns.total]);
+    const average = toNumber(row[columns.average]) ?? (shares && total ? Math.round((total / shares) * 10_000) / 10_000 : null);
+    const before = found.get(ticker);
+    if (before?.shares && shares) {
+      const sum = before.shares + shares;
+      const costBasis =
+        before.costBasis && average ? Math.round(((before.costBasis * before.shares + average * shares) / sum) * 10_000) / 10_000 : null;
+      found.set(ticker, { ticker, shares: sum, costBasis });
+    } else if (!before) found.set(ticker, { ticker, shares, costBasis: average });
+  }
+  return columns ? [...found.values()] : null;
+}

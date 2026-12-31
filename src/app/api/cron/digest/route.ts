@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
-import { buildAlertsForUser } from '@/lib/alerts';
 import type { AdminDb } from '@/lib/billing';
 import { buildDigest, digestHasNews, renderDigest } from '@/lib/digest';
 import { emailConfigured, postalAddress, sendBatch, type OutgoingEmail } from '@/lib/email/send';
 import { unsubscribeUrl } from '@/lib/email/unsubscribe';
+import { buildAlertsForUser, reachedPriceAlerts } from '@/lib/inbox';
 import { getEvents, getLiveStore, getSetups } from '@/lib/repository';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
 import { isAuthorizedCron, unauthorizedCron } from '../authorize';
@@ -55,7 +55,11 @@ async function run(db: AdminDb, address: string, now: Date) {
   const add = (to: string, reader: Reader | undefined, leave: string, reason: string, last: string | null, ref: Ref) => {
     if (seen.has(to)) return;
     seen.add(to);
-    const personal = reader?.isPro ? buildAlertsForUser(reader.portfolio, events, store, new Date(content.from)) : [];
+    const personal = reader?.isPro
+      ? buildAlertsForUser(reader.portfolio, events, store, new Date(content.from), {
+          reached: reachedPriceAlerts(reader.portfolio.priceAlerts, store.dailyPrices),
+        })
+      : [];
     if ((last && last > recent) || !digestHasNews(content, personal)) {
       skipped += 1;
       return;

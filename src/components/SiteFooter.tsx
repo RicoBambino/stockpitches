@@ -4,6 +4,9 @@ import { getTaxonomyFacets } from '@/lib/repository';
 const RESEARCH = [
   ['/setups', 'Setups'],
   ['/authors', 'Author scoreboard'],
+  ['/screener', 'Stock screener'],
+  ['/compare', 'Compare stocks'],
+  ['/calendar', 'Calendar'],
   ['/simulator', 'Strategy simulator'],
   ['/shorts', 'Short reports'],
   ['/insiders', 'Insider buying'],

@@ -1,18 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { EventType, FeedEvent } from '@/engine/events';
 import type { Setup } from '@/engine/setups';
-import {
-  alertsSince,
-  buildAlertsForUser,
-  renderAlertEmail,
-  settledThesisKeys,
-  thesisKey,
-  type AlertStore,
-} from '@/lib/alerts';
+import { alertsSince, renderAlertEmail } from '@/lib/alerts';
 import { buildDigest, digestHasNews, renderDigest } from '@/lib/digest';
 import { esc, oneLine, safeHref } from '@/lib/email/layout';
 import { renderConfirmation, renderTrialEnding } from '@/lib/email/templates';
 import { unsubscribeUrl } from '@/lib/email/unsubscribe';
+import { buildAlertsForUser, settledKeys, thesisKey, type AlertStore } from '@/lib/inbox';
 import { EMPTY_PORTFOLIO, type Portfolio, type UserThesis } from '@/lib/portfolio';
 
 const NOW = new Date('2026-12-27T15:00:00Z');
@@ -72,10 +66,10 @@ describe('which alerts a reader gets', () => {
   it('forgets a check once it recovers or changes, but not when the figure is missing', () => {
     const mine = portfolio({ theses: [thesis()] });
     const sent = [thesisKey(thesis()), 'call:c1'];
-    expect(settledThesisKeys(mine, store(6.1), sent)).toEqual([]);
-    expect(settledThesisKeys(mine, store(null), sent)).toEqual([]);
-    expect(settledThesisKeys(mine, store(9), sent)).toEqual([sent[0]]);
-    expect(settledThesisKeys(portfolio(), store(6.1), sent)).toEqual([sent[0]]);
+    expect(settledKeys(mine, store(6.1), sent)).toEqual([]);
+    expect(settledKeys(mine, store(null), sent)).toEqual([]);
+    expect(settledKeys(mine, store(9), sent)).toEqual([sent[0]]);
+    expect(settledKeys(portfolio(), store(6.1), sent)).toEqual([sent[0]]);
   });
 
   it('covers held stocks and followed authors, once each', () => {
@@ -156,7 +150,7 @@ describe('emails', () => {
   it('keeps a long list short and says so', () => {
     const many = Array.from({ length: 30 }, (_, i) => event({ id: `call:${i}`, title: `Item ${i}` }));
     const mail = renderAlertEmail(buildAlertsForUser(held, many, store(), WEEK_AGO), { unsubscribeUrl: LEAVE });
-    expect(mail.text).toContain('10 more are waiting on your portfolio page.');
+    expect(mail.text).toContain('10 more are waiting in your inbox.');
     expect(mail.subject).toBe('30 updates: LKQ');
   });
 

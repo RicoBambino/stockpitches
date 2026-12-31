@@ -26,11 +26,19 @@ export const FREE_LIMITS = {
   setupRows: 1,
   positions: 5,
   theses: 1,
+  priceAlerts: 3,
+  calls: 3,
+  screens: 1,
   /** Free readers see changes this many days late. */
   signalDelayDays: 7,
 } as const;
 
-export const PRO_LIMITS = { positions: 200, theses: 200, apiKeys: 5 } as const;
+export const PRO_LIMITS = { positions: 200, theses: 200, priceAlerts: 200, calls: 500, screens: 20, apiKeys: 5 } as const;
+
+/** The lists a plan puts a ceiling on. Each is a field of the saved portfolio. */
+export const LIMITED_LISTS = ['positions', 'theses', 'priceAlerts', 'calls', 'screens'] as const;
+export type LimitedList = (typeof LIMITED_LISTS)[number];
+export type ListLimits = Record<LimitedList, number>;
 
 export const annualMonthly = (plan: PlanId) => (PRICES_USD[plan].year ?? 0) / 12;
 

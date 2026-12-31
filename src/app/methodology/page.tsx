@@ -48,7 +48,8 @@ export default function MethodologyPage() {
       </p>
       <p>
         A call is scored once it has {MIN_SESSIONS_TO_SCORE} trading days behind it. If our price history does not reach back
-        to the post, we show the call without a score.
+        to the post, we show the call without a score. Calls you write down yourself, under My
+        calls, follow the same rules.
       </p>
 
       <h2>Author records</h2>

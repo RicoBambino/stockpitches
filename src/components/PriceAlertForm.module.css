@@ -1,0 +1,94 @@
+.form {
+  display: grid;
+  gap: 10px;
+}
+
+.form p {
+  margin: 0;
+}
+
+.price {
+  position: relative;
+  display: block;
+}
+
+.price > span {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  transform: translateY(-50%);
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.price input {
+  width: 100%;
+  padding-left: 26px;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.steps button {
+  min-height: 36px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.steps button:hover {
+  border-color: var(--accent-emerald);
+  color: var(--accent-emerald);
+}
+
+.rows {
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.row > div > :last-child {
+  display: block;
+  margin-top: 2px;
+}
+
+.row > div > :global(.ticker-badge) {
+  margin-right: 5px;
+}
+
+.row button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin-right: -8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.row button:hover {
+  background: var(--bg-subtle);
+  color: var(--accent-crimson);
+}

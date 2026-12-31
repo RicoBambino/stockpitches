@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server';
-import { alertsSince, buildAlertsForUser, renderAlertEmail, settledThesisKeys } from '@/lib/alerts';
+import { alertsSince, renderAlertEmail } from '@/lib/alerts';
 import type { AdminDb } from '@/lib/billing';
 import { emailConfigured, postalAddress, sendBatch, type OutgoingEmail } from '@/lib/email/send';
 import { unsubscribeUrl } from '@/lib/email/unsubscribe';
-import { getEvents, getLiveStore } from '@/lib/repository';
+import { buildAlertsForUser, LASTING_KEYS, reachedPriceAlerts, settledKeys } from '@/lib/inbox';
+import { getCoverageCards, getEvents, getLiveStore } from '@/lib/repository';
+import { newScreenMatches } from '@/lib/screener';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
 import { isAuthorizedCron, unauthorizedCron } from '../authorize';
 import { must, optedIn } from '../readers';
@@ -22,6 +24,7 @@ interface Pending {
 async function run(db: AdminDb, now: Date) {
   const events = getEvents();
   const store = getLiveStore();
+  const cards = getCoverageCards();
   const pending: Pending[] = [];
   let checked = 0;
 
@@ -33,12 +36,15 @@ async function run(db: AdminDb, now: Date) {
         readers.slice(i, i + AT_ONCE).map(async ({ userId, email, portfolio, preference }) => {
           const rows = must(await db.from('alert_deliveries').select('event_key').eq('user_id', userId));
           const delivered = new Set(rows.map((r) => r.event_key as string));
-          const settled = settledThesisKeys(portfolio, store, delivered);
+          const matches = newScreenMatches(portfolio.screens, cards);
+          const settled = settledKeys(portfolio, store, delivered, matches);
           if (settled.length) {
             const { error } = await db.from('alert_deliveries').delete().eq('user_id', userId).in('event_key', settled);
             if (error) throw new Error(error.message);
           }
-          const alerts = buildAlertsForUser(portfolio, events, store, alertsSince(now, preference.instant_alerts_since)).filter(
+          const since = alertsSince(now, preference.instant_alerts_since);
+          const reached = reachedPriceAlerts(portfolio.priceAlerts, store.dailyPrices);
+          const alerts = buildAlertsForUser(portfolio, events, store, since, { reached, matches }).filter(
             (a) => !delivered.has(a.key)
           );
           if (!alerts.length) return;
@@ -67,11 +73,12 @@ async function run(db: AdminDb, now: Date) {
     if (error) throw new Error(`Emails went out but were not recorded: ${error.message}`);
   });
 
-  await db
+  let expired = db
     .from('alert_deliveries')
     .delete()
-    .lt('sent_at', new Date(now.getTime() - KEEP_DAYS * 86_400_000).toISOString())
-    .not('event_key', 'like', 'thesis:%');
+    .lt('sent_at', new Date(now.getTime() - KEEP_DAYS * 86_400_000).toISOString());
+  for (const prefix of LASTING_KEYS) expired = expired.not('event_key', 'like', `${prefix}%`);
+  await expired;
   return { checked, ...result };
 }
 

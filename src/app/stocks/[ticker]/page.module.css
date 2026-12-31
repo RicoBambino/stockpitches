@@ -129,6 +129,13 @@
   text-decoration: underline;
 }
 
+.callEnd {
+  display: grid;
+  flex: none;
+  justify-items: end;
+  gap: 6px;
+}
+
 .horizons {
   display: flex;
   flex-wrap: wrap;

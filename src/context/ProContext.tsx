@@ -3,16 +3,21 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import {
   EMPTY_PORTFOLIO,
+  MAX_READ,
   PortfolioSchema,
+  type OwnCall,
   type Portfolio,
   type Position,
+  type PriceAlert,
+  type SavedScreen,
   type UserThesis,
 } from '@/lib/portfolio';
-import { FREE_LIMITS, PRO_LIMITS } from '@/lib/plans';
+import { FREE_LIMITS, PRO_LIMITS, type LimitedList, type ListLimits } from '@/lib/plans';
 import type { UserEntitlement } from '@/lib/types';
 
 type SaveState = 'device' | 'saving' | 'saved' | 'error';
-type AddResult = 'added' | 'exists' | 'limit';
+export type AddResult = 'added' | 'exists' | 'limit';
+type New<T> = Omit<T, 'id' | 'createdAt'>;
 
 interface ProContextValue {
   entitlement: UserEntitlement;
@@ -22,7 +27,7 @@ interface ProContextValue {
   ready: boolean;
   saveState: SaveState;
   portfolio: Portfolio;
-  limits: { positions: number; theses: number };
+  limits: ListLimits;
   signOut: () => Promise<void>;
   setViewAsPro: (pro: boolean) => Promise<void>;
   isHeld: (ticker: string) => boolean;
@@ -33,8 +38,18 @@ interface ProContextValue {
   addPosition: (ticker: string) => AddResult;
   updatePosition: (ticker: string, patch: Partial<Position>) => void;
   removePosition: (ticker: string) => void;
-  addThesis: (thesis: Omit<UserThesis, 'id' | 'createdAt'>) => AddResult;
+  addThesis: (thesis: New<UserThesis>) => AddResult;
   removeThesis: (id: string) => void;
+  addPriceAlert: (alert: New<PriceAlert>) => AddResult;
+  removePriceAlert: (id: string) => void;
+  addCall: (call: New<OwnCall>) => AddResult;
+  updateCall: (id: string, patch: Partial<OwnCall>) => void;
+  removeCall: (id: string) => void;
+  addScreen: (screen: New<SavedScreen>) => AddResult;
+  updateScreen: (id: string, patch: Partial<SavedScreen>) => void;
+  removeScreen: (id: string) => void;
+  /** Replaces the list of read inbox items. */
+  setRead: (keys: string[]) => void;
   follows: (slug: string) => boolean;
   toggleFollow: (slug: string) => void;
 }
@@ -73,7 +88,8 @@ function readLocal(): Portfolio {
   return EMPTY_PORTFOLIO;
 }
 
-const hasContent = (p: Portfolio) => p.positions.length + p.theses.length + p.follows.length > 0;
+const hasContent = (p: Portfolio) =>
+  p.positions.length + p.theses.length + p.follows.length + p.priceAlerts.length + p.calls.length + p.screens.length > 0;
 
 /**
  * Subscription state always comes from the server. Portfolio data lives in this browser until the
@@ -86,6 +102,8 @@ export function ProProvider({ children }: { children: React.ReactNode }) {
   const [saveState, setSaveState] = useState<SaveState>('device');
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const synced = useRef(false);
+  // Two changes in one click must build on each other, so changes read this and not the last render.
+  const latest = useRef<Portfolio>(EMPTY_PORTFOLIO);
 
   const push = useCallback((next: Portfolio) => {
     if (timer.current) clearTimeout(timer.current);
@@ -127,6 +145,7 @@ export function ProProvider({ children }: { children: React.ReactNode }) {
           } else if (hasContent(local)) push(local);
         }
       }
+      latest.current = start;
       setPortfolio(start);
       setReady(true);
     })();
@@ -135,11 +154,11 @@ export function ProProvider({ children }: { children: React.ReactNode }) {
     };
   }, [push]);
 
-  const limits = entitlement.isPro
-    ? { positions: PRO_LIMITS.positions, theses: PRO_LIMITS.theses }
-    : { positions: FREE_LIMITS.positions, theses: FREE_LIMITS.theses };
+  const limits: ListLimits = entitlement.isPro ? PRO_LIMITS : FREE_LIMITS;
 
-  const save = (next: Portfolio) => {
+  const save = (patch: Partial<Portfolio>) => {
+    const next = { ...latest.current, ...patch };
+    latest.current = next;
     setPortfolio(next);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
@@ -149,10 +168,29 @@ export function ProProvider({ children }: { children: React.ReactNode }) {
     if (synced.current) push(next);
   };
 
+  const stamp = () => ({ id: crypto.randomUUID(), createdAt: new Date().toISOString() });
+
+  /** Adds to a list unless the plan is full or the same thing is already there. */
+  function append<K extends Exclude<LimitedList, 'positions'>>(
+    list: K,
+    item: New<Portfolio[K][number]>,
+    same: (existing: Portfolio[K][number]) => boolean = () => false
+  ): AddResult {
+    const current = latest.current[list] as Portfolio[K][number][];
+    if (current.some(same)) return 'exists';
+    if (current.length >= limits[list]) return 'limit';
+    save({ [list]: [...current, { ...item, ...stamp() }] });
+    return 'added';
+  }
+
+  const without = <T extends { id: string }>(items: T[], id: string) => items.filter((i) => i.id !== id);
+  const patched = <T extends { id: string }>(items: T[], id: string, patch: Partial<T>) =>
+    items.map((i) => (i.id === id ? { ...i, ...patch } : i));
+
   const isHeld = (ticker: string) => portfolio.positions.some((p) => p.ticker === ticker.toUpperCase());
 
   const addPositions: ProContextValue['addPositions'] = (items) => {
-    const positions = [...portfolio.positions];
+    const positions = [...latest.current.positions];
     let added = 0;
     let skipped = 0;
     for (const item of items) {
@@ -175,7 +213,7 @@ export function ProProvider({ children }: { children: React.ReactNode }) {
         added += 1;
       }
     }
-    save({ ...portfolio, positions });
+    save({ positions });
     return { added, skipped };
   };
 
@@ -212,28 +250,41 @@ export function ProProvider({ children }: { children: React.ReactNode }) {
       return addPositions([{ ticker }]).added ? 'added' : 'limit';
     },
     updatePosition: (ticker, patch) =>
-      save({ ...portfolio, positions: portfolio.positions.map((p) => (p.ticker === ticker ? { ...p, ...patch } : p)) }),
+      save({ positions: latest.current.positions.map((p) => (p.ticker === ticker ? { ...p, ...patch } : p)) }),
     removePosition: (ticker) =>
-      save({ ...portfolio, positions: portfolio.positions.filter((p) => p.ticker !== ticker.toUpperCase()) }),
-    addThesis: (thesis) => {
-      if (portfolio.theses.length >= limits.theses) return 'limit';
-      const same = portfolio.theses.some(
-        (t) => t.ticker === thesis.ticker && t.metric === thesis.metric && t.operator === thesis.operator && t.target === thesis.target
-      );
-      if (same) return 'exists';
-      const theses = [...portfolio.theses, { ...thesis, id: crypto.randomUUID(), createdAt: new Date().toISOString() }];
-      save({ ...portfolio, theses });
-      return 'added';
-    },
-    removeThesis: (id) => save({ ...portfolio, theses: portfolio.theses.filter((t) => t.id !== id) }),
+      save({ positions: latest.current.positions.filter((p) => p.ticker !== ticker.toUpperCase()) }),
+    addThesis: (thesis) =>
+      append(
+        'theses',
+        thesis,
+        (t) =>
+          t.ticker === thesis.ticker && t.metric === thesis.metric && t.operator === thesis.operator && t.target === thesis.target
+      ),
+    removeThesis: (id) => save({ theses: without(latest.current.theses, id) }),
+    addPriceAlert: (alert) =>
+      append(
+        'priceAlerts',
+        alert,
+        (a) => a.ticker === alert.ticker && a.direction === alert.direction && a.price === alert.price
+      ),
+    removePriceAlert: (id) => save({ priceAlerts: without(latest.current.priceAlerts, id) }),
+    addCall: (call) =>
+      append(
+        'calls',
+        call,
+        (c) => c.ticker === call.ticker && c.direction === call.direction && c.openedOn === call.openedOn
+      ),
+    updateCall: (id, patch) => save({ calls: patched(latest.current.calls, id, patch) }),
+    removeCall: (id) => save({ calls: without(latest.current.calls, id) }),
+    addScreen: (screen) => append('screens', screen, (s) => s.query === screen.query),
+    updateScreen: (id, patch) => save({ screens: patched(latest.current.screens, id, patch) }),
+    removeScreen: (id) => save({ screens: without(latest.current.screens, id) }),
+    setRead: (read) => save({ read: read.slice(-MAX_READ) }),
     follows: (slug) => portfolio.follows.includes(slug),
-    toggleFollow: (slug) =>
-      save({
-        ...portfolio,
-        follows: portfolio.follows.includes(slug)
-          ? portfolio.follows.filter((s) => s !== slug)
-          : [...portfolio.follows, slug],
-      }),
+    toggleFollow: (slug) => {
+      const follows = latest.current.follows;
+      save({ follows: follows.includes(slug) ? follows.filter((s) => s !== slug) : [...follows, slug] });
+    },
   };
 
   return <ProContext.Provider value={value}>{children}</ProContext.Provider>;
