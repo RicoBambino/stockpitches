@@ -5,6 +5,7 @@ import { SITE_URL } from '@/lib/format';
 const DAILY = [
   '',
   '/setups',
+  '/setups/record',
   '/authors',
   '/simulator',
   '/signals',

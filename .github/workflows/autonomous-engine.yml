@@ -50,12 +50,29 @@ jobs:
           SEC_USER_AGENT: "StockPitches.com Research Engine (research@stockpitches.com)"
         run: npm run engine:wider
 
+      # Once a week the screens are saved for good, so they can be scored later. Older weeks are never edited.
+      - name: Lock this week's screens
+        continue-on-error: true
+        run: npm run engine:lock
+
       - name: Commit refreshed engine snapshot if changed
         run: |
-          if [ -n "$(git status --porcelain data/engine-store.json data/wider.json data/listed.json)" ]; then
+          if [ -n "$(git status --porcelain data/engine-store.json data/wider.json data/listed.json data/locks.json)" ]; then
             git config user.name "StockPitches Engine Bot"
             git config user.email "engine@stockpitches.com"
-            git add data/engine-store.json data/wider.json data/listed.json
+            git add data/engine-store.json data/wider.json data/listed.json data/locks.json
             git commit -m "chore(engine): autonomous stock pitches & conviction score refresh"
             git push
+          fi
+
+      # The site rebuilds from the commit above, which takes a few minutes. Skipped until both are set.
+      - name: Tell phones what changed
+        continue-on-error: true
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -n "$SITE_URL" ] && [ -n "$CRON_SECRET" ]; then
+            sleep 300
+            curl -fsS --max-time 90 -H "Authorization: Bearer $CRON_SECRET" "$SITE_URL/api/cron/push"
           fi

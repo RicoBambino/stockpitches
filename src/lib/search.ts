@@ -15,6 +15,7 @@ export const SITE_PAGES: SearchEntry[] = [
   ['/calendar', 'Calendar', 'Company reports and call milestones ahead'],
   ['/results', 'Results', 'What the latest company reports changed'],
   ['/setups', 'Setups', 'Situations worth a look'],
+  ['/setups/record', 'Do our own screens work?', 'Saved every week, scored later'],
   ['/authors', 'Scoreboard', 'Who has been right'],
   ['/authors/compare', 'Compare authors', 'Records side by side'],
   ['/review', 'Year in review', 'The best and worst calls of the year'],

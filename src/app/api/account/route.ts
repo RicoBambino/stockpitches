@@ -4,6 +4,7 @@ import { getServerEntitlement } from '@/lib/auth';
 import { describeMembership, getStripe, saveProfile, syncCustomer, type Membership, type MembershipProfile } from '@/lib/billing';
 import { emailConfigured } from '@/lib/email/send';
 import { PRO_LIMITS } from '@/lib/plans';
+import { pushKeys } from '@/lib/push';
 import { createSupabaseAdminClient, isSupabaseConfigured } from '@/lib/supabase/server';
 import { accountsOffline, json, signInFirst, unexpected } from '../respond';
 
@@ -15,6 +16,8 @@ export interface AccountView {
   alerts: { instantAlerts: boolean; weeklyDigest: boolean };
   /** False while the site cannot send email, so the page does not promise any. */
   emailReady: boolean;
+  /** Null while phone notifications are not set up on this site. */
+  pushKey: string | null;
   keys: ApiKeyRow[];
   keyLimit: number;
   dailyRequests: number;
@@ -84,6 +87,7 @@ export async function GET(req: Request) {
         weeklyDigest: (alerts.data?.weekly_digest ?? false) || listed.data !== null,
       },
       emailReady: emailConfigured(),
+      pushKey: pushKeys()?.publicKey ?? null,
       keys: keys.data!.map(toApiKeyRow),
       keyLimit: PRO_LIMITS.apiKeys,
       dailyRequests: API_DAILY_LIMIT,

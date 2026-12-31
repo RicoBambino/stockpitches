@@ -10,6 +10,7 @@
     "test": "vitest run",
     "engine:run": "tsx src/engine/cli.ts",
     "engine:wider": "tsx src/engine/wider-run.ts",
+    "engine:lock": "tsx src/engine/lock-run.ts",
     "engine:harvest": "tsx src/engine/cli.ts",
     "review": "tsx src/engine/review.ts"
   },
@@ -23,12 +24,14 @@
     "react-dom": "19.3.1",
     "resend": "^6.51.2",
     "stripe": "^23.4.0",
+    "web-push": "^4.0.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/web-push": "^3.6.4",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "tsx": "^4.23.16",

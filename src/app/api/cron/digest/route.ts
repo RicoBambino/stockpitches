@@ -4,6 +4,7 @@ import { buildDigest, digestHasNews, renderDigest } from '@/lib/digest';
 import { emailConfigured, postalAddress, sendBatch, type OutgoingEmail } from '@/lib/email/send';
 import { unsubscribeUrl } from '@/lib/email/unsubscribe';
 import { buildAlertsForUser, reachedPriceAlerts } from '@/lib/inbox';
+import { getLocks } from '@/lib/locks';
 import { storeFor } from '@/lib/outside';
 import { getEvents, getSetups } from '@/lib/repository';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
@@ -47,6 +48,8 @@ async function run(db: AdminDb, address: string, now: Date) {
   const content = buildDigest(getEvents(), getSetups(), now);
   const today = now.toISOString().slice(0, 10);
   const recent = new Date(now.getTime() - MIN_DAYS_BETWEEN * 86_400_000).toISOString().slice(0, 10);
+  const newest = getLocks().at(-1);
+  const lock = newest && now.getTime() - Date.parse(newest.lockedAt) < 7 * 86_400_000 ? newest : undefined;
   const pending: { email: OutgoingEmail; ref: Ref }[] = [];
   const seen = new Set<string>();
   let skipped = 0;
@@ -65,7 +68,7 @@ async function run(db: AdminDb, address: string, now: Date) {
       skipped += 1;
       return;
     }
-    const message = renderDigest(content, { unsubscribeUrl: leave, postalAddress: address, personal, reason });
+    const message = renderDigest(content, { unsubscribeUrl: leave, postalAddress: address, personal, reason, lock });
     pending.push({ email: { to, unsubscribeUrl: leave, ...message }, ref });
   };
 

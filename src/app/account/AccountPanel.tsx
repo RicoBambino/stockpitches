@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { AccountView } from '@/app/api/account/route';
 import { usePro } from '@/context/ProContext';
+import { phoneState, switchOff, switchOn, type PhoneState } from '@/lib/phone';
 import { REFUND_DAYS, TRIAL_DAYS } from '@/lib/plans';
 import { ApiKeys } from './ApiKeys';
 import { Downloads } from './Downloads';
@@ -177,6 +178,71 @@ function Emails({ view, onSaved }: { view: AccountView; onSaved: (alerts: Accoun
   );
 }
 
+const PHONE_HELP: Record<PhoneState, string | null> = {
+  loading: null,
+  off: null,
+  on: null,
+  blocked: 'Your browser is set to block notifications from this site. Allow them in its settings, then come back.',
+  install: 'On an iPhone or iPad, add StockPitches to your home screen first. Open it from there and switch this on.',
+  unsupported: 'This browser cannot show notifications. Try Chrome, Edge, Firefox or Safari.',
+};
+
+function Phone({ publicKey, isPro }: { publicKey: string; isPro: boolean }) {
+  const [state, setState] = useState<PhoneState>('loading');
+  const [saving, setSaving] = useState(false);
+  const [note, setNote] = useState<{ bad: boolean; text: string } | null>(null);
+
+  useEffect(() => {
+    let stopped = false;
+    phoneState()
+      .then((s) => !stopped && setState(s))
+      .catch(() => !stopped && setState('unsupported'));
+    return () => {
+      stopped = true;
+    };
+  }, []);
+
+  async function change(on: boolean) {
+    setSaving(true);
+    setNote(null);
+    try {
+      const { state: next, tested } = on ? await switchOn(publicKey) : { state: await switchOff(), tested: false };
+      setState(next);
+      if (next === 'on') {
+        setNote({ bad: false, text: tested ? 'On. We just sent a first one so you can see it works.' : 'On. The first one comes with the next change.' });
+      } else if (!on) setNote({ bad: false, text: 'Off on this device.' });
+    } catch (err) {
+      setNote({ bad: true, text: (err instanceof Error && err.message) || 'That did not work. Please try again.' });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <section className={`card ${styles.block}`} id="phone">
+      <h2>Notifications</h2>
+      <Switch
+        title="Notify me on this device"
+        on={state === 'on'}
+        disabled={saving || (state !== 'on' && (state !== 'off' || !isPro))}
+        onChange={change}
+      >
+        The same alerts as the email, sooner. We check after every update, about four times a day, and send one notification
+        however much changed.{' '}
+        {!isPro && (
+          <Link href="/pricing" className="text-link">
+            Comes with Pro
+          </Link>
+        )}
+      </Switch>
+      {isPro && PHONE_HELP[state] && <p className="small">{PHONE_HELP[state]}</p>}
+      <p className={`small ${note?.bad ? 'down' : 'muted'} ${styles.note}`} role="status">
+        {note?.text}
+      </p>
+    </section>
+  );
+}
+
 function CloseAccount({ email }: { email: string | null }) {
   const subject = encodeURIComponent('Please delete my account');
   const body = encodeURIComponent(`Please delete the StockPitches account for ${email ?? 'this address'}.`);
@@ -320,6 +386,7 @@ export function AccountPanel() {
             view={view}
             onSaved={(alerts) => setLoad((now) => (now.state === 'ready' ? { ...now, view: { ...now.view, alerts } } : now))}
           />
+          {view.pushKey && <Phone publicKey={view.pushKey} isPro={view.isPro} />}
           {view.isPro ? (
             <>
               <Downloads />

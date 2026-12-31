@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SITE_URL } from '@/lib/format';
 import { FREE_LIMITS, FOUNDING_SEATS, PRICES_USD, PRO_LIMITS, REFUND_DAYS, TRIAL_DAYS } from '@/lib/plans';
+import { pushKeys } from '@/lib/push';
 import { getCalls, getEvents, getSetups } from '@/lib/repository';
 import { PricingCards } from '@/components/PricingCards';
 import styles from './page.module.css';
@@ -18,6 +19,7 @@ const COMPARE: [string, string, string][] = [
   ['Short reports and insider buying', 'Yes', 'Yes'],
   ['Full dossiers: filings behind each check, signal parts, insider trades', `${FREE_LIMITS.dossiers} a month`, 'All of them'],
   ['Setups', 'Top result of each', 'Full lists'],
+  ['How our own setups turned out', 'Yes, each list after four weeks', 'Yes, from the first day'],
   ['Failed checks, insider buying and big moves', `${FREE_LIMITS.signalDelayDays} days late`, 'As soon as we have them'],
   ['Strategy simulator', 'Four ready-made tests', 'Any rules you like'],
   ['Results from each company’s filings, up to four years back', 'Yes', 'Yes'],
@@ -37,6 +39,8 @@ const COMPARE: [string, string, string][] = [
   ['Your own checks', `${FREE_LIMITS.theses}`, `${PRO_LIMITS.theses}`],
   ['Your own calls, scored', `${FREE_LIMITS.calls}`, `${PRO_LIMITS.calls}`],
   ['Alerts by email', 'No', 'Yes'],
+  // Never promised on a site that cannot send them.
+  ...(pushKeys() ? ([['Notifications on your phone and computer', 'No', 'Yes']] as [string, string, string][]) : []),
   ['Weekly brief', 'Yes', 'Yes, with your stocks first'],
   ['Spreadsheet export and API', 'No', 'Yes'],
 ];

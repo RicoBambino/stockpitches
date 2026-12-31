@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { getServerEntitlement } from '@/lib/auth';
 import { getLiveStore, getSetups } from '@/lib/repository';
 import { FREE_LIMITS } from '@/lib/plans';
@@ -54,7 +55,10 @@ export default function SetupsPage() {
         <h1>Setups</h1>
         <p>
           Six questions worth asking about every pitch, answered from prices and SEC filings. Updated{' '}
-          {formatDay(getLiveStore().lastUpdatedAt)}. These are screens, not recommendations.
+          {formatDay(getLiveStore().lastUpdatedAt)}. These are screens, not recommendations.{' '}
+          <Link href="/setups/record" className="text-link">
+            See how they have done
+          </Link>
         </p>
       </header>
       <nav className={styles.jump} aria-label="Jump to a setup">

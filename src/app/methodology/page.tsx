@@ -108,6 +108,16 @@ export default function MethodologyPage() {
         we show no number. The signal is not a forecast, and it does not reward a stock for having already gone up.
       </p>
 
+      <h2>Our own record</h2>
+      <p>
+        Once a week we save every setup as it stands and score it the way we score authors, from the next opening price. Each
+        list gets a code built on the one before, so an old list cannot be changed quietly.{' '}
+        <Link href="/setups/record" className="text-link">
+          See how our screens have done
+        </Link>
+        .
+      </p>
+
       <h2>The simulator</h2>
       <p>
         It puts the same amount into each matching call and compares it with the same dollars in the S&amp;P 500 on the same

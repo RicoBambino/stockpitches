@@ -101,7 +101,14 @@ function subjectFor(content: DigestContent, personal: AlertItem[]): string {
 
 export function renderDigest(
   content: DigestContent,
-  options: { unsubscribeUrl: string; postalAddress: string | null; personal?: AlertItem[]; reason?: string }
+  options: {
+    unsubscribeUrl: string;
+    postalAddress: string | null;
+    personal?: AlertItem[];
+    reason?: string;
+    /** The newest list of our screens. Its code is worth something only because it left the building. */
+    lock?: { no: number; code: string };
+  }
 ): RenderedEmail {
   const personal = options.personal ?? [];
   const shownAlready = new Set(personal.map((a) => a.key));
@@ -129,6 +136,9 @@ export function renderDigest(
     : '';
   const intro = mine.length ? `Your list comes first. ${counts}`.trim() : counts || 'A quiet week.';
   const more = hidden > 0 ? `${hidden} more ${hidden === 1 ? 'change is' : 'changes are'} on the signals page.` : '';
+  const sealed = options.lock
+    ? `We saved this week’s screens to score them later. The code for week ${options.lock.no} is ${options.lock.code}.`
+    : '';
   const subject = subjectFor(content, personal);
   const url = `${SITE_URL}/signals`;
   const footer = {
@@ -144,12 +154,12 @@ export function renderDigest(
       heading,
       body: `${paragraph(intro)}${sections.map((s) => sectionTitle(s.title) + rowsHtml(s.rows)).join('')}${
         more ? `<div style="height:8px"></div>${paragraph(more)}` : ''
-      }${button('See everything that changed', url)}`,
+      }${sealed ? `<div style="height:8px"></div>${paragraph(sealed)}` : ''}${button('See everything that changed', url)}`,
       footer,
     }),
     text: textFrame(
       heading,
-      [intro, ...sections.map((s) => `${s.title}\n\n${rowsText(s.rows)}`), more, `See everything that changed: ${url}`],
+      [intro, ...sections.map((s) => `${s.title}\n\n${rowsText(s.rows)}`), more, sealed, `See everything that changed: ${url}`],
       footer
     ),
   };

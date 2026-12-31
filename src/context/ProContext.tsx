@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { switchOff } from '@/lib/phone';
 import {
   EMPTY_PORTFOLIO,
   MAX_READ,
@@ -236,6 +237,8 @@ export function ProProvider({ children }: { children: React.ReactNode }) {
     portfolio,
     limits,
     signOut: async () => {
+      // While still signed in: this device should stop hearing about this reader's stocks.
+      await switchOff().catch(() => null);
       await fetch('/api/auth/signout', { method: 'POST' });
       synced.current = false;
       try {
