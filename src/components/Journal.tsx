@@ -17,6 +17,12 @@ import styles from './Journal.module.css';
 const localDay = (d: Date) => d.toLocaleDateString('en-CA');
 const today = () => localDay(new Date());
 
+/** Reminders follow the day in London, which can be a day ahead. Whichever comes first makes a note due. */
+function dueDay(): string {
+  const utc = new Date().toISOString().slice(0, 10);
+  return utc > today() ? utc : today();
+}
+
 function inMonths(n: number): string {
   const now = new Date();
   // Counted from the first, so that the 31st does not spill into the month after.
@@ -140,7 +146,7 @@ function NoteItem({ note, stock }: { note: Note; stock?: JournalStock }) {
   const { updateNote, removeNote } = usePro();
   const { sinceNote } = useInbox();
   const [reviewing, setReviewing] = useState(false);
-  const due = isDue(note, today());
+  const due = isDue(note, dueDay());
   const since = sinceNote[note.id];
   const settle = (patch: Partial<Note>) => {
     updateNote(note.id, patch);
@@ -235,8 +241,8 @@ export function Journal({ stocks }: { stocks: JournalStock[] }) {
   const tickers = [...new Set(notes.map((n) => n.ticker))].sort();
   const filter = tickers.includes(only) ? only : 'all';
   const shown = notes.filter((n) => filter === 'all' || n.ticker === filter);
-  const due = shown.filter((n) => isDue(n, today()));
-  const rest = shown.filter((n) => !isDue(n, today()));
+  const due = shown.filter((n) => isDue(n, dueDay()));
+  const rest = shown.filter((n) => !isDue(n, dueDay()));
   const settled = notes.filter((n) => n.outcome);
   const held = portfolio.positions.filter((p) => byTicker.has(p.ticker) && p.ticker !== stock?.ticker).slice(0, 8);
   const list = (items: Note[]) => (

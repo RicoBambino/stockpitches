@@ -119,7 +119,7 @@ export function CompareDesk({ cards, pairs }: { cards: CoverageCard[]; pairs: { 
 
   const tickers = parseCompared(address.get('stocks'), cards);
   const rangeParam = address.get('range') ?? '1y';
-  const range: SeriesRange = rangeParam in RANGES ? (rangeParam as SeriesRange) : '1y';
+  const range: SeriesRange = Object.hasOwn(RANGES, rangeParam) ? (rangeParam as SeriesRange) : '1y';
   const chosen = tickers.map((t) => cards.find((c) => c.ticker === t)!);
   if (Object.keys(colors).length !== tickers.length || tickers.some((t) => !(t in colors))) {
     setColors(assignColors(colors, tickers));

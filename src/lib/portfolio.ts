@@ -109,6 +109,23 @@ export const PortfolioSchema = z.object({
 
 export const ADDED_LATER = ['priceAlerts', 'calls', 'screens', 'notes', 'feedKey', 'read'] as const;
 
+/**
+ * What a tab sends, completed with what it may not know about. Lists and purchase dates added after it
+ * was opened are kept, and the key of the private links always comes from the saved copy.
+ */
+export function completed(body: unknown, saved: Portfolio): unknown {
+  if (!body || typeof body !== 'object') return body;
+  const kept = Object.fromEntries(ADDED_LATER.map((key) => [key, saved[key]]));
+  const next: Record<string, unknown> = { ...kept, ...body, feedKey: saved.feedKey };
+  if (Array.isArray(next.positions)) {
+    const dates = new Map(saved.positions.map((p) => [p.ticker, p.boughtOn ?? null]));
+    next.positions = next.positions.map((p) =>
+      p && typeof p === 'object' && !('boughtOn' in p) ? { ...p, boughtOn: dates.get(p.ticker) ?? null } : p
+    );
+  }
+  return next;
+}
+
 export type Position = z.infer<typeof PositionSchema>;
 export type UserThesis = z.infer<typeof UserThesisSchema>;
 export type PriceAlert = z.infer<typeof PriceAlertSchema>;

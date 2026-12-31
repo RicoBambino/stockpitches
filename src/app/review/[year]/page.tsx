@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { ResultBars } from '@/components/ResultBars';
 import { ShareCard } from '@/components/ShareCard';
 import { Pct, Side } from '@/components/ui';
-import type { YearCall } from '@/engine/year-review';
+import type { YearCall, YearReview } from '@/engine/year-review';
 import { yearHeadline } from '@/engine/year-review';
 import { formatDay, SITE_URL } from '@/lib/format';
 import { getReviewYears, getYearReview } from '@/lib/repository';
@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const review = getYearReview(year);
   if (!review) return { title: 'Year not found' };
   const title = `${year} in stock pitches`;
-  const description = `${review.calls} stock calls from ${review.authors} independent authors, all scored. ${yearHeadline(review)}. The best, the worst and what separated them.`;
+  const description = `${review.calls} stock calls from ${review.authors} independent authors, ${howMany(review)}. ${yearHeadline(review)}. The best, the worst and what separated them.`;
   const image = { url: `${SITE_URL}/review/${year}/card`, width: 1200, height: 630, alt: `${title}: ${yearHeadline(review)}` };
   return {
     title,
@@ -34,6 +34,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     twitter: { card: 'summary_large_image', title, description, images: [image] },
   };
 }
+
+const howMany = (r: YearReview) => (r.scored === r.calls ? 'all scored' : `${r.scored} of them scored`);
 
 function Calls({ title, note, list }: { title: string; note: string; list: YearCall[] }) {
   if (!list.length) return null;
@@ -159,7 +161,7 @@ export default async function YearPage({ params }: { params: Params }) {
           card={`/review/${review.year}/card`}
           file={`stockpitches-${review.year}.png`}
           title={`${review.year} in stock pitches`}
-          text={`${review.calls} stock calls, all scored. ${yearHeadline(review)}.`}
+          text={`${review.calls} stock calls, ${howMany(review)}. ${yearHeadline(review)}.`}
           note="The picture updates with the page."
         />
         <div className="card">

@@ -6,10 +6,11 @@ import { withReported, type ReportedFigures } from '@/engine/reported';
 import { valuationBase } from '@/engine/valuation-base';
 import { reviewYear, yearHeadline } from '@/engine/year-review';
 import { compareWords, parseAuthors, sharedStocks, type AuthorSheet } from '@/lib/head-to-head';
+import { digestHasNews } from '@/lib/digest';
 import { noteEvent, toIcs } from '@/lib/ics';
 import { alertPath, buildAlertsForUser, changeSinceNotes, noteKey, settledKeys } from '@/lib/inbox';
 import { mapSectors, stepOf, type MapTile } from '@/lib/market-map';
-import { EMPTY_PORTFOLIO, type Note } from '@/lib/portfolio';
+import { completed, EMPTY_PORTFOLIO, type Note, type Portfolio } from '@/lib/portfolio';
 import { changePct, thenAndNow, trailing } from '@/lib/progress';
 import { measureHoldings } from '@/lib/results';
 import { toRss } from '@/lib/rss';
@@ -51,6 +52,7 @@ describe('results against the index', () => {
     expect(one(paidDividend, 10).returnPct).toBe(5.3);
     // The broker already states the cost after the split.
     expect(one(split, 50).returnPct).toBe(20);
+    expect([one(paidDividend, 10).unsure, one(split, 50).unsure]).toEqual([false, true]);
   });
 
   it('starts both sides on the first day it has when the purchase is older', () => {
@@ -94,6 +96,10 @@ describe('journal', () => {
     expect(alerts(note(), '2026-12-29')).toHaveLength(1);
     expect(alerts(note(), '2027-02-01')).toHaveLength(1);
     expect(alerts(note({ reviewOn: null }), '2027-02-01')).toEqual([]);
+  });
+
+  it('does not send a weekly email just because a note is overdue', () => {
+    expect(digestHasNews({ events: [] } as never, alerts(note(), '2027-02-01'))).toBe(false);
   });
 
   it('opens the journal, not the stock', () => {
@@ -375,5 +381,22 @@ describe('feeds', () => {
     expect(xml).toContain('<title>&lt;b&gt;&quot;Buy&quot;&lt;/b&gt;</title>');
     expect(xml).toContain('<link>https://x.test/?a=1&amp;b=2</link>');
     expect(xml).not.toContain('pubDate');
+  });
+});
+
+describe('saving from a tab that is out of date', () => {
+  const held = { ticker: 'LKQ', shares: 1, costBasis: null, boughtOn: '2026-10-02', note: '', addedAt: '2026-10-02' };
+  const saved: Portfolio = { ...EMPTY_PORTFOLIO, positions: [held], feedKey: 'new-key' };
+
+  it('cannot bring back a private link that was replaced or switched off', () => {
+    expect(completed({ ...saved, feedKey: 'old-key' }, saved)).toMatchObject({ feedKey: 'new-key' });
+    expect(completed({ ...saved, feedKey: 'old-key' }, { ...saved, feedKey: null })).toMatchObject({ feedKey: null });
+  });
+
+  it('keeps purchase dates it does not know about, and still lets a reader clear one', () => {
+    const old: Partial<typeof held> = { ...held };
+    delete old.boughtOn;
+    expect(completed({ positions: [old] }, saved)).toMatchObject({ positions: [held] });
+    expect(completed({ positions: [{ ...held, boughtOn: null }] }, saved)).toMatchObject({ positions: [{ boughtOn: null }] });
   });
 });

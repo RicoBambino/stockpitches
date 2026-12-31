@@ -132,6 +132,14 @@ export function getReviewYears(): number[] {
   return yearsWithCalls(getCalls()).filter((y) => (reviewYear(getLiveStore(), y)?.scored ?? 0) > 0);
 }
 
+/** In January the new year has a call or two, which says nothing yet, so the finished year stays in front. */
+const MIN_CALLS_TO_LEAD = 10;
+
+export function getLeadingReview(): YearReview | null {
+  const reviews = getReviewYears().map((y) => reviewYear(getLiveStore(), y)!);
+  return reviews.find((r) => r.scored >= MIN_CALLS_TO_LEAD) ?? reviews[0] ?? null;
+}
+
 export function getYearReview(year: string): YearReview | null {
   const review = /^\d{4}$/.test(year) ? reviewYear(getLiveStore(), Number(year)) : null;
   return review && review.scored > 0 ? review : null;

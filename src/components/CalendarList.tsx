@@ -36,7 +36,7 @@ export function CalendarList({ items, asOf }: { items: CalendarItem[]; asOf: str
 
   const mine = address.get('show') === 'mine';
   const typeParam = address.get('type') ?? 'all';
-  const type = typeParam in CALENDAR_LABELS ? (typeParam as CalendarType) : 'all';
+  const type = Object.hasOwn(CALENDAR_LABELS, typeParam) ? (typeParam as CalendarType) : 'all';
   const held = new Set(portfolio.positions.map((p) => p.ticker));
 
   const write = (next: { mine?: boolean; type?: string }) => {

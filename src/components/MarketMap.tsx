@@ -34,9 +34,9 @@ function Legend({ metric }: { metric: MapMetric }) {
 export function MarketMap({ tiles }: { tiles: MapTile[] }) {
   const [address, setAddress] = useAddress();
   const by = address.get('by') ?? 'call';
-  const metric: MapMetric = by in MAP_METRICS ? (by as MapMetric) : 'call';
+  const metric: MapMetric = Object.hasOwn(MAP_METRICS, by) ? (by as MapMetric) : 'call';
   const of = address.get('side') ?? 'all';
-  const side: MapSide = of in SIDES ? (of as MapSide) : 'all';
+  const side: MapSide = Object.hasOwn(SIDES, of) ? (of as MapSide) : 'all';
   const sectors = mapSectors(tiles, metric, side);
 
   const open = (nextMetric: MapMetric, nextSide: MapSide) =>

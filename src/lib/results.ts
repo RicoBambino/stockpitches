@@ -19,6 +19,8 @@ export interface HoldingResult {
   from: string;
   /** Bought before our prices begin, so it is measured from their first day. */
   late: boolean;
+  /** A split or a very large payout since then. Prices alone cannot tell the two apart. */
+  unsure: boolean;
   /** In units of `size`. The browser turns them back into dollars. */
   cost: number;
   value: number;
@@ -43,10 +45,13 @@ const round1 = (v: number) => Math.round(v * 10) / 10;
 /** Adjusted prices move by dividends and by splits. A step this large is a split, which a broker's cost already reflects. */
 const MOST_DIVIDENDS = 1.3;
 
+const payouts = (then: DailyBar, now: DailyBar) => now.adjClose / then.adjClose / (now.close / then.close);
+const fits = (step: number) => step >= 0.99 && step <= MOST_DIVIDENDS;
+
 /** What a dollar at `then` became by `now`, dividends included. */
 function growth(then: DailyBar, now: DailyBar, costBasis: number | null): number {
   if (!costBasis) return now.adjClose / then.adjClose;
-  const dividends = now.adjClose / then.adjClose / (now.close / then.close);
+  const dividends = payouts(then, now);
   return (now.close / costBasis) * (dividends >= 1 && dividends <= MOST_DIVIDENDS ? dividends : 1);
 }
 
@@ -87,6 +92,7 @@ export function measureHoldings(
         ticker: h.ticker,
         from: bars[start].date,
         late,
+        unsure: !fits(payouts(bars[start], bars[bars.length - 1])),
         cost,
         value,
         indexValue,

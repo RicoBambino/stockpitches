@@ -24,9 +24,9 @@ function Gap({ value }: { value: number }) {
 }
 
 /** Asks again only when a holding changes. The old answer stays on screen until the new one arrives. */
-function useResults(holdings: HoldingInput[]) {
+function useResults(holdings: HoldingInput[], shares: number) {
   const asked = holdings.length ? JSON.stringify({ holdings }) : null;
-  const [answer, setAnswer] = useState<{ to: string; data: ResultsAnswer | null } | null>(null);
+  const [answer, setAnswer] = useState<{ to: string; shares: number; data: ResultsAnswer | null } | null>(null);
   useEffect(() => {
     if (!asked) return;
     const controller = new AbortController();
@@ -36,20 +36,26 @@ function useResults(holdings: HoldingInput[]) {
       body: asked,
       signal: controller.signal,
     })
-      .then(async (res) => setAnswer({ to: asked, data: res.ok ? await res.json() : null }))
-      .catch(() => !controller.signal.aborted && setAnswer({ to: asked, data: null }));
+      .then(async (res) => setAnswer({ to: asked, shares, data: res.ok ? await res.json() : null }))
+      .catch(() => !controller.signal.aborted && setAnswer({ to: asked, shares, data: null }));
     return () => controller.abort();
-  }, [asked]);
-  return { data: asked ? (answer?.data ?? null) : null, failed: asked !== null && answer?.to === asked && !answer.data };
+  }, [asked, shares]);
+  return {
+    data: asked ? (answer?.data ?? null) : null,
+    /** The share total this answer was asked with, which turns its proportions back into dollars. */
+    shares: answer?.shares ?? 0,
+    failed: asked !== null && answer?.to === asked && !answer.data,
+  };
 }
 
 export function MyResults({ stocks }: { stocks: StockOption[] }) {
   const { portfolio, ready, updatePosition } = usePro();
   const byTicker = useMemo(() => new Map(stocks.map((s) => [s.ticker, s])), [stocks]);
   const complete = portfolio.positions.filter((p) => p.shares && p.boughtOn && byTicker.has(p.ticker));
-  const shares = complete.reduce((s, p) => s + p.shares!, 0);
-  const { data, failed } = useResults(
-    complete.map((p) => ({ ticker: p.ticker, size: p.shares! / shares, costBasis: p.costBasis, boughtOn: p.boughtOn! }))
+  const owned = complete.reduce((s, p) => s + p.shares!, 0);
+  const { data, shares, failed } = useResults(
+    complete.map((p) => ({ ticker: p.ticker, size: p.shares! / owned, costBasis: p.costBasis, boughtOn: p.boughtOn! })),
+    owned
   );
 
   if (!ready) return <div className="card muted">Opening your portfolio</div>;
@@ -77,6 +83,7 @@ export function MyResults({ stocks }: { stocks: StockOption[] }) {
   const uncovered = portfolio.positions.filter((p) => !byTicker.has(p.ticker));
   const total = data?.total;
   const gap = total ? (total.value - total.indexValue) * shares : 0;
+  const unsure = data?.holdings.filter((h) => h.unsure) ?? [];
   const late = data?.holdings.filter((h) => h.late) ?? [];
 
   return (
@@ -226,11 +233,18 @@ export function MyResults({ stocks }: { stocks: StockOption[] }) {
             first day we have, on both sides.
           </p>
         )}
+        {unsure.length > 0 && (
+          <p className="muted small">
+            {unsure.map((h) => h.ticker).join(', ')} split or paid out a large part of its value since you bought. Our prices
+            cannot tell which, so compare that result with your broker.
+          </p>
+        )}
         {uncovered.length > 0 && (
           <p className="muted small">Not covered yet, so left out: {uncovered.map((p) => p.ticker).join(', ')}.</p>
         )}
         <p className="muted small">
-          Your amounts stay in this browser or in your account. To work this out we send proportions, never dollars.
+          Your amounts stay in this browser or in your account. To work this out we send proportions, the
+          price you paid and the day you bought, and never how many shares you own.
         </p>
       </section>
     </div>

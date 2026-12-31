@@ -9,9 +9,17 @@ import styles from './PrivateLinks.module.css';
 
 /** The reader's calendar and inbox in the apps they already use. */
 export function PrivateLinks() {
-  const { portfolio, setFeedKey, authenticated, entitlement, isPro, ready, saveState } = usePro();
+  const { portfolio, switchLinks, authenticated, entitlement, isPro, ready } = usePro();
   const [copied, setCopied] = useState<'ics' | 'xml' | null>(null);
+  const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
   if (!ready) return null;
+
+  const change = async (on: boolean) => {
+    setState('busy');
+    setCopied(null);
+    setState((await switchLinks(on)) ? 'idle' : 'failed');
+  };
+  const failed = 'That did not work, so nothing has changed. Please try again.';
 
   const { userId } = entitlement;
   const key = portfolio.feedKey;
@@ -39,9 +47,14 @@ export function PrivateLinks() {
     );
   } else if (!key) {
     body = (
-      <button type="button" className="btn btn-primary" onClick={() => setFeedKey(crypto.randomUUID())}>
-        Make my links
-      </button>
+      <>
+        <button type="button" className="btn btn-primary" disabled={state === 'busy'} onClick={() => change(true)}>
+          Make my links
+        </button>
+        <p className="muted small" role="status">
+          {state === 'failed' && failed}
+        </p>
+      </>
     );
   } else {
     body = (
@@ -74,22 +87,18 @@ export function PrivateLinks() {
           </li>
         </ul>
         <p className="muted small" role="status">
-          {saveState === 'saving'
-            ? 'Saving.'
-            : saveState === 'error'
-              ? 'We could not save your links just now, so they may not work yet. Reload the page to try again.'
-              : 'Anyone with these links can see your stocks, so keep them to yourself.'}{' '}
+          {state === 'failed'
+            ? failed
+            : 'Anyone with these links can see your stocks and read the notes you asked to look at again, so keep them to yourself.'}{' '}
           <button
             type="button"
             className={styles.quiet}
-            onClick={() => {
-              setFeedKey(crypto.randomUUID());
-              setCopied(null);
-            }}
+            disabled={state === 'busy'}
+            onClick={() => change(true)}
           >
             Replace them
           </button>{' '}
-          <button type="button" className={styles.quiet} onClick={() => setFeedKey(null)}>
+          <button type="button" className={styles.quiet} disabled={state === 'busy'} onClick={() => change(false)}>
             Switch them off
           </button>
         </p>

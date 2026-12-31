@@ -6,11 +6,10 @@ import {
   getCalls,
   getEvents,
   getLiveStore,
-  getReviewYears,
+  getLeadingReview,
   getSetups,
   getTaxonomyFacets,
   getTrackRecord,
-  getYearReview,
 } from '@/lib/repository';
 import { getEveryCallStudy, getIdeaRows } from '@/lib/ideas';
 import { formatDay, SITE_URL } from '@/lib/format';
@@ -41,8 +40,7 @@ export default function HomePage() {
     .filter(({ record }) => record.scoredCalls >= MIN_CALLS_TO_RANK)
     .sort((a, b) => b.record.skillScore! - a.record.skillScore!);
   const spread = ranked.length > 5 ? [...ranked.slice(0, 3), ...ranked.slice(-2)] : ranked;
-  const [year] = getReviewYears();
-  const review = year ? getYearReview(String(year)) : null;
+  const review = getLeadingReview();
   const sources = new Set(calls.map((c) => c.authorId)).size;
 
   return (
@@ -165,8 +163,8 @@ export default function HomePage() {
         </section>
 
         {review && (
-          <Link href={`/review/${year}`} className={styles.year}>
-            <span className="display">{year}</span>
+          <Link href={`/review/${review.year}`} className={styles.year}>
+            <span className="display">{review.year}</span>
             <span>
               <strong>{yearHeadline(review)}.</strong>
               <span className="muted">

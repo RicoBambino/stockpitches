@@ -25,7 +25,7 @@ export function IdeaExplorer({ rows, sectors }: { rows: IdeaRow[]; sectors: { sl
   const [query, setQuery] = useState(params.get('q') ?? '');
   const [side, setSide] = useState<SideKey>((params.get('side') as SideKey) ?? 'all');
   const [sector, setSector] = useState(params.get('sector') ?? 'all');
-  const [sort, setSort] = useState<SortKey>(params.get('sort') && params.get('sort')! in SORTS ? (params.get('sort') as SortKey) : 'newest');
+  const [sort, setSort] = useState<SortKey>(Object.hasOwn(SORTS, params.get('sort') ?? '') ? (params.get('sort') as SortKey) : 'newest');
   const [shown, setShown] = useState(PAGE);
 
   // Keeps the address shareable without a navigation for every keystroke.

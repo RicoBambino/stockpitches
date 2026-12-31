@@ -150,7 +150,7 @@ export function LineChart({
         aria-describedby={tableId}
         onPointerMove={(e) => locate(e.clientX)}
         onPointerDown={(e) => locate(e.clientX)}
-        onPointerLeave={() => setActive(null)}
+        onPointerLeave={(e) => e.pointerType === 'mouse' && setActive(null)}
         onBlur={() => setActive(null)}
         onKeyDown={(e) => {
           const move = { ArrowLeft: -1, ArrowRight: 1 }[e.key];

@@ -63,7 +63,7 @@ export function buildDigest(events: FeedEvent[], setups: Setup[], now: Date): Di
 
 /** Setups change slowly and failing checks repeat, so only dated events count as news. */
 export function digestHasNews(content: DigestContent, personal: AlertItem[] = []): boolean {
-  return content.events.length > 0 || personal.some((a) => a.kind !== 'check');
+  return content.events.length > 0 || personal.some((a) => a.kind !== 'check' && a.kind !== 'note');
 }
 
 const eventRow = (e: FeedEvent): EmailRow => ({

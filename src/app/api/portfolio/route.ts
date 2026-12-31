@@ -1,6 +1,6 @@
 import { connection } from 'next/server';
 import { getServerEntitlement } from '@/lib/auth';
-import { ADDED_LATER, EMPTY_PORTFOLIO, PortfolioSchema, type Portfolio } from '@/lib/portfolio';
+import { completed, EMPTY_PORTFOLIO, PortfolioSchema, type Portfolio } from '@/lib/portfolio';
 import { createSupabaseAdminClient, createSupabaseServerClient, isSupabaseConfigured } from '@/lib/supabase/server';
 import { accountsOffline, fail, json, signInFirst, unexpected } from '../respond';
 import { freeLimitError } from './limits';
@@ -39,9 +39,7 @@ export async function PUT(req: Request) {
       .maybeSingle<{ doc: Partial<Portfolio> }>();
     if (readError) throw new Error(readError.message);
     const saved: Portfolio = { ...EMPTY_PORTFOLIO, ...data?.doc };
-    // A tab opened before a list existed does not send it. That is not a request to empty it.
-    const kept = Object.fromEntries(ADDED_LATER.map((key) => [key, saved[key]]));
-    const parsed = PortfolioSchema.safeParse(body && typeof body === 'object' ? { ...kept, ...body } : body);
+    const parsed = PortfolioSchema.safeParse(completed(body, saved));
     if (!parsed.success) {
       return fail(400, 'We could not read that portfolio, so nothing was saved.', {
         field: parsed.error.issues[0]?.path.join('.') || null,

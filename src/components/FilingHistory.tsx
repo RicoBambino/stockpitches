@@ -50,7 +50,8 @@ export function FilingHistory({
         tabIndex={0}
         aria-label={`Reported figures by ${basis}. Use the left and right arrow keys to change the ${basis}.`}
         aria-describedby="filing-period"
-        onPointerLeave={() => setActive(null)}
+        // Lifting a finger also counts as leaving, and the choice has to outlast the tap.
+        onPointerLeave={(e) => e.pointerType === 'mouse' && setActive(null)}
         onBlur={() => setActive(null)}
         onKeyDown={(e) => {
           const move = { ArrowLeft: -1, ArrowRight: 1 }[e.key];

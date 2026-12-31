@@ -305,7 +305,11 @@ export async function runAutonomousEngine(
           const history = sec.facts ? readHistory(sec.facts, new Date().toISOString()) : (known?.history ?? null);
           reported[co.ticker] = { issuer, figures, filings, history };
         }
-        next = figures ? withReported(next, reported[co.ticker]) : { ...applyIssuerProfile(next, issuer), ...filings };
+        next = figures ? withReported(next, reported[co.ticker]) : {
+              ...applyIssuerProfile(next, issuer),
+              secHighlights: filings.secHighlights.length ? filings.secHighlights : next.secHighlights,
+              reports: filings.reports.length ? filings.reports : next.reports,
+            };
 
         const facts = sec.fundamentals;
         if (facts) {

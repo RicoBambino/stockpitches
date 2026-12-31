@@ -52,8 +52,8 @@ interface ProContextValue {
   addNote: (note: New<Note>) => AddResult;
   updateNote: (id: string, patch: Partial<Note>) => void;
   removeNote: (id: string) => void;
-  /** A new key switches the old private links off. Null switches them off for good. */
-  setFeedKey: (key: string | null) => void;
+  /** Makes new private links, which switches the old ones off, or only switches them off. False when it failed. */
+  switchLinks: (on: boolean) => Promise<boolean>;
   /** Replaces the list of read inbox items. */
   setRead: (keys: string[]) => void;
   follows: (slug: string) => boolean;
@@ -148,7 +148,10 @@ export function ProProvider({ children }: { children: React.ReactNode }) {
           if (hasContent(parsed.data)) {
             start = parsed.data;
             setSaveState('saved');
-          } else if (hasContent(local)) push(local);
+          } else {
+            start = { ...local, feedKey: parsed.data.feedKey };
+            if (hasContent(local)) push(start);
+          }
         }
       }
       latest.current = start;
@@ -291,7 +294,22 @@ export function ProProvider({ children }: { children: React.ReactNode }) {
     addNote: (note) => append('notes', note, (n) => n.ticker === note.ticker && n.text === note.text),
     updateNote: (id, patch) => save({ notes: patched(latest.current.notes, id, patch) }),
     removeNote: (id) => save({ notes: without(latest.current.notes, id) }),
-    setFeedKey: (feedKey) => save({ feedKey }),
+    switchLinks: async (on) => {
+      try {
+        const res = await fetch('/api/portfolio/links', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ on }),
+        });
+        if (!res.ok) return false;
+        const { feedKey } = (await res.json()) as Pick<Portfolio, 'feedKey'>;
+        latest.current = { ...latest.current, feedKey };
+        setPortfolio(latest.current);
+        return true;
+      } catch {
+        return false;
+      }
+    },
     setRead: (read) => save({ read: read.slice(-MAX_READ) }),
     follows: (slug) => portfolio.follows.includes(slug),
     toggleFollow: (slug) => {
