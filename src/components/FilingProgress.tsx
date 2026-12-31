@@ -1,6 +1,6 @@
 import { FilingHistory } from '@/components/FilingHistory';
 import type { FinancialHistory } from '@/engine/financial-history';
-import { formatDay } from '@/lib/format';
+import { currencyName, formatDay } from '@/lib/format';
 import { chartMetrics, describeLatest, formatSharesM, formatUsdM, thenAndNow, type Standing } from '@/lib/progress';
 import styles from './FilingHistory.module.css';
 
@@ -15,10 +15,10 @@ interface Row {
   label: string;
   note: string;
   read: (s: Standing) => number | null;
-  format: (v: number) => string;
+  format: (v: number, currency?: string) => string;
   /** Whether a higher number is good for the business. */
   higherIsBetter: boolean;
-  difference: (now: number, then: number) => string;
+  difference: (now: number, then: number, currency?: string) => string;
 }
 
 const signed = (v: number, unit: string) => `${v > 0 ? '+' : ''}${Math.round(v * 10) / 10}${unit}`;
@@ -46,7 +46,7 @@ const ROWS: Row[] = [
     read: (s) => s.fcfUsdM,
     format: formatUsdM,
     higherIsBetter: true,
-    difference: (now, then) => `${now > then ? '+' : ''}${formatUsdM(now - then)}`,
+    difference: (now, then, currency) => `${now > then ? '+' : ''}${formatUsdM(now - then, currency)}`,
   },
   {
     label: 'Share count',
@@ -96,7 +96,7 @@ function ThenAndNow({ history, call }: { history: FinancialHistory; call: FirstC
         </thead>
         <tbody>
           {rows.map((r) => {
-            const same = r.format(r.a) === r.format(r.b);
+            const same = r.format(r.a, history.currency) === r.format(r.b, history.currency);
             const better = r.b > r.a === r.higherIsBetter;
             return (
               <tr key={r.label}>
@@ -104,14 +104,14 @@ function ThenAndNow({ history, call }: { history: FinancialHistory; call: FirstC
                   <strong>{r.label}</strong>
                   <small>{r.note}</small>
                 </td>
-                <td className="num mono">{r.format(r.a)}</td>
-                <td className="num mono">{r.format(r.b)}</td>
+                <td className="num mono">{r.format(r.a, history.currency)}</td>
+                <td className="num mono">{r.format(r.b, history.currency)}</td>
                 <td className="num">
                   {same ? (
                     <span className="muted">No change</span>
                   ) : (
                     <span className={better ? 'up' : 'down'}>
-                      <span className="mono">{r.difference(r.b, r.a)}</span>
+                      <span className="mono">{r.difference(r.b, r.a, history.currency)}</span>
                       <small>{better ? 'Better' : 'Worse'}</small>
                     </span>
                   )}
@@ -144,6 +144,7 @@ export function FilingProgress({
       <FilingHistory history={history} metrics={metrics} since={call?.date ?? null} />
       <p className="muted small" style={{ marginBottom: 0 }}>
         Straight from the company’s SEC filings.
+        {history.currency && ` ${name} reports in ${currencyName(history.currency)}.`}
         {metrics.includes('shares') && history.basis === 'quarter' && ' For the last quarter of a year, companies only file the share count as an average for the full year.'}
       </p>
     </section>

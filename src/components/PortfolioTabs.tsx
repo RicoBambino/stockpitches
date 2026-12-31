@@ -10,6 +10,7 @@ const TABS = [
   { href: '/portfolio', label: 'Stocks' },
   { href: '/portfolio/inbox', label: 'Inbox' },
   { href: '/portfolio/alerts', label: 'Alerts' },
+  { href: '/portfolio/month', label: 'Month' },
   { href: '/portfolio/results', label: 'Results' },
   { href: '/portfolio/checkup', label: 'Checkup' },
   { href: '/portfolio/journal', label: 'Journal' },

@@ -12,6 +12,7 @@ const HOLDS: Record<LimitedList, string> = {
   calls: count(FREE_LIMITS.calls, 'call of your own', 'calls of your own'),
   screens: count(FREE_LIMITS.screens, 'saved screen', 'saved screens'),
   notes: count(FREE_LIMITS.notes, 'journal note', 'journal notes'),
+  cases: count(FREE_LIMITS.cases, 'case you follow', 'cases you follow'),
 };
 
 /**

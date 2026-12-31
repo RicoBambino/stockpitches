@@ -152,8 +152,8 @@ function Emails({ view, onSaved }: { view: AccountView; onSaved: (alerts: Accoun
         disabled={saving || (!isPro && !alerts.instantAlerts)}
         onChange={(instantAlerts) => change({ instantAlerts })}
       >
-        One email a day at most, and only when something changed on a stock you own, an author you follow, or a check, price
-        or screen you set.{' '}
+        One email a day at most, and only when something changed on a stock you own, an author or case you follow, or a check,
+        price or screen you set. Once a month you also get a look back at what we caught.{' '}
         {!isPro && (
           <Link href="/pricing" className="text-link">
             Comes with Pro

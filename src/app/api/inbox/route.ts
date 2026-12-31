@@ -1,6 +1,7 @@
 import { getServerEntitlement } from '@/lib/auth';
 import { buildAlertsForUser, changeSinceNotes, reachedPriceAlerts, type AlertItem } from '@/lib/inbox';
 import { EMPTY_PORTFOLIO, PortfolioSchema } from '@/lib/portfolio';
+import { groupsFor } from '@/lib/market-groups';
 import { storeFor } from '@/lib/outside';
 import { getCoverageCards } from '@/lib/repository';
 import { newScreenMatches } from '@/lib/screener';
@@ -32,9 +33,10 @@ export async function POST(req: Request) {
     const reached = reachedPriceAlerts(portfolio.priceAlerts, store.dailyPrices);
     const matches = newScreenMatches(portfolio.screens, getCoverageCards());
     const extras = { reached, matches, today: new Date().toISOString().slice(0, 10) };
-    const all = buildAlertsForUser(portfolio, events, store, since, extras);
-    const visible = visibleEvents(events, isPro, freeCutoff(store.lastUpdatedAt));
-    const items = isPro ? all : buildAlertsForUser(portfolio, visible, store, since, extras);
+    const cutoff = freeCutoff(store.lastUpdatedAt);
+    const all = buildAlertsForUser(portfolio, events, store, since, { ...extras, groups: groupsFor(portfolio) });
+    const visible = visibleEvents(events, isPro, cutoff);
+    const items = isPro ? all : buildAlertsForUser(portfolio, visible, store, since, { ...extras, groups: groupsFor(portfolio, cutoff), freePlan: true });
     return json({
       items,
       hidden: all.length - items.length,

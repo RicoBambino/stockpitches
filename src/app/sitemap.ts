@@ -11,6 +11,7 @@ const DAILY = [
   '/signals',
   '/shorts',
   '/insiders',
+  '/dividends',
   '/brief',
   '/screener',
   '/map',
@@ -21,6 +22,7 @@ const DAILY = [
 ];
 const STATIC = [
   '/start',
+  '/check',
   '/replay',
   '/compare',
   '/authors/compare',

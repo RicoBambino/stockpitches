@@ -46,6 +46,7 @@ const card = (ticker: string, over: Partial<CoverageCard> = {}): CoverageCard =>
   insiderBuyUsd: 0,
   insiderBuyers: 0,
   nextReport: null,
+  dividend: null,
   calls: [],
   revenueGrowthYoyPct: null,
   operatingMarginPct: null,
@@ -76,7 +77,7 @@ const position = (ticker: string, shares: number | null = null) => ({ ticker, sh
 describe('saved portfolio', () => {
   it('still opens a copy saved before alerts, calls and screens existed', () => {
     const old = { positions: [position('TPB')], theses: [], follows: ['a'] };
-    expect(PortfolioSchema.parse(old)).toEqual({ ...old, priceAlerts: [], calls: [], screens: [], notes: [], feedKey: null, read: [] });
+    expect(PortfolioSchema.parse(old)).toEqual({ ...old, priceAlerts: [], calls: [], screens: [], notes: [], feedKey: null, read: [], cases: [], marketInsiders: false });
   });
 
   it('limits every list the same way', () => {

@@ -1,6 +1,7 @@
 import { buildAuthorFromFeed } from '@/engine/ingestors/rss-ingestor';
 import type { OlderCall } from '@/engine/older';
 import { PUBLIC_RESEARCH_FEEDS } from '@/engine/sources';
+import { getDeeper } from '@/lib/deeper';
 import { getOlder } from '@/lib/older';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,6 +12,9 @@ import {
   VERIFIED_THESIS_CLAIMS,
 } from '@/data/verified-seed';
 import { enrichStore, FILING_DAYS, type EnrichedStore } from '@/engine/enrich';
+import { buildPreview, previewEvent, type Preview } from '@/engine/before-results';
+import { coverWords, dividendChange, readDividend } from '@/engine/dividend';
+import type { FeedEvent } from '@/engine/events';
 import { buildCalendar, estimateNextReport, type CalendarItem } from '@/engine/calendar';
 import type { CoverageCard, JournalStock, StockOption } from '@/lib/portfolio';
 import type { FinancialHistory } from '@/engine/financial-history';
@@ -129,7 +133,7 @@ let liveStore: { source: EngineStore; enriched: EnrichedStore } | null = null;
 /** The snapshot the public site is built from. Recomputed only when the raw snapshot changes. */
 export function getLiveStore(): EnrichedStore {
   const source = loadEngineStore();
-  if (liveStore?.source !== source) liveStore = { source, enriched: enrichStore(source, getOlder(), olderAuthors()) };
+  if (liveStore?.source !== source) liveStore = { source, enriched: enrichStore(source, getOlder(), olderAuthors(), getDeeper()) };
   return liveStore.enriched;
 }
 
@@ -148,8 +152,7 @@ export function getNotes(ticker: string): FilingNote[] {
 }
 
 export function getNoticeGap(ticker: string) {
-  const { filings, reported } = getLiveStore();
-  return noticeGap(filings?.[ticker], reported?.[ticker]?.filings.reports[0]?.form);
+  return noticeGap(getLiveStore().filings?.[ticker]);
 }
 
 /** The past year of reports, newest first, each with what the price did around the news. */
@@ -265,8 +268,30 @@ export function getSetups() {
   return getLiveStore().setups;
 }
 
-export function getEvents() {
-  return getLiveStore().events;
+/** What to know before a company reports. Null until its day is near. */
+export function getPreview(company: Company): Preview | null {
+  return buildPreview({
+    company,
+    entries: getResults(company),
+    claims: getClaimsForCompany(company.id),
+    calls: getCallsForCompany(company.id),
+    notes: getNotes(company.ticker),
+    dividend: readDividend(company, getHistory(company.ticker)),
+    today: getLiveStore().lastUpdatedAt.slice(0, 10),
+  });
+}
+
+let feed: { source: EnrichedStore; events: FeedEvent[] } | null = null;
+
+/** Newest first. The notes before results are added here, because they depend on what day it is. */
+export function getEvents(): FeedEvent[] {
+  const store = getLiveStore();
+  if (feed?.source !== store) {
+    const today = store.lastUpdatedAt.slice(0, 10);
+    const ahead = store.companies.flatMap((c) => previewEvent(c, getPreview(c), today));
+    feed = { source: store, events: [...store.events, ...ahead].sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id)) };
+  }
+  return feed.events;
 }
 
 let coverage: { source: EnrichedStore; cards: CoverageCard[] } | null = null;
@@ -280,8 +305,9 @@ export function getCoverageCards(): CoverageCard[] {
 const buildCoverageCards = ({ companies, lastUpdatedAt }: EnrichedStore): CoverageCard[] => companies.map((c) => toCard(c, lastUpdatedAt));
 
 /** Works for any company. One that nobody has pitched simply has no calls. */
-export function toCard(c: Company, lastUpdatedAt: string): CoverageCard {
+export function toCard(c: Company, lastUpdatedAt: string, history = getHistory(c.ticker)): CoverageCard {
     const insiders = summarizeInsiders(c.insiderTrades ?? [], lastUpdatedAt);
+    const dividend = readDividend(c, history);
     return {
     ticker: c.ticker,
     slug: c.slug,
@@ -299,6 +325,7 @@ export function toCard(c: Company, lastUpdatedAt: string): CoverageCard {
     peRatio: c.peRatio,
     evEbitda: c.evEbitda,
     signal: c.signal?.score ?? null,
+    dividend: dividend ? { status: dividend.now.status, words: coverWords(dividend, dividend.now), cut: dividendChange(dividend) === 'cut' } : null,
     insiderBuyUsd: insiders.buyUsd,
     insiderBuyers: insiders.buyers,
     nextReport: estimateNextReport(c, lastUpdatedAt)?.date ?? null,
@@ -468,6 +495,10 @@ export function getClaimsForCompany(companyId: string): ThesisClaim[] {
 export function getDailyBars(ticker: string): DailyBar[] {
   return getLiveStore().dailyPrices[ticker] ?? [];
 }
+
+/** Closes of these stocks and of the index they are held against. */
+export const barsWithIndex = (tickers: Iterable<string>): Record<string, DailyBar[]> =>
+  Object.fromEntries([...new Set([...tickers, 'SPY'])].map((t) => [t, getDailyBars(t)]));
 
 export function getBenchmarkBarsMap(
   tickers: string[] = ['IWM', 'SPY', 'QQQ', 'DIA', 'VTI', 'EWC']

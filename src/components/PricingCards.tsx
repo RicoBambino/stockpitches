@@ -10,10 +10,11 @@ import styles from './PricingCards.module.css';
 
 const PRO_POINTS = [
   'Emails when a check fails, a price is reached, an insider buys, or someone shorts a stock you own',
+  'A note before a stock you own reports, and when insiders anywhere buy together',
   'Every dossier, with the filing behind each check',
   'Setups, signals and your inbox without the delay',
   'Your own rules in the simulator, and your own mix against the index',
-  `${PRO_LIMITS.positions} stocks, ${PRO_LIMITS.priceAlerts} price alerts and ${PRO_LIMITS.screens} saved screens`,
+  `${PRO_LIMITS.positions} stocks, ${PRO_LIMITS.priceAlerts} price alerts, ${PRO_LIMITS.screens} saved screens and ${PRO_LIMITS.cases} cases to follow`,
   'Your dates in your own calendar app, spreadsheet export and API',
 ];
 
@@ -21,6 +22,7 @@ const FREE_POINTS = [
   'Every call and its result, with a receipt you can share',
   'The author scoreboard, and your own record next to it',
   'The full screener, market map, calculator and calendar',
+  'Any newsletter checked, and any dividend',
   'Your results against the index, and a journal with reminders',
   'Three full dossiers a month',
   'Five stocks, three price alerts and one check of your own',

@@ -3,8 +3,12 @@ import type { DailyBar } from '@/lib/types';
 export interface MarketDataProvider {
   name: string;
   isCommercialLicensed: boolean;
-  fetchDailyHistory(ticker: string, fromDate: string): Promise<DailyBar[]>;
+  /** Empty when the stock is unknown or nobody answered. A caller that has to tell the two apart passes `onRefused`. */
+  fetchDailyHistory(ticker: string, fromDate: string, onRefused?: () => void): Promise<DailyBar[]>;
 }
+
+/** An unknown stock is an answer. Anything else that is not a price is a source that would not give one. */
+const isAnswer = (status: number) => status === 404 || status === 400;
 
 const round4 = (v: number) => Math.round(v * 10_000) / 10_000;
 
@@ -15,7 +19,8 @@ const round4 = (v: number) => Math.round(v * 10_000) / 10_000;
 async function fetchTiingoDaily(
   ticker: string,
   fromDate: string,
-  apiKey: string
+  apiKey: string,
+  onRefused?: () => void
 ): Promise<DailyBar[]> {
   const url = `https://api.tiingo.com/tiingo/daily/${encodeURIComponent(
     ticker
@@ -24,7 +29,10 @@ async function fetchTiingoDaily(
     headers: { Authorization: `Token ${apiKey}` },
     cache: 'no-store',
   });
-  if (!res.ok) return [];
+  if (!res.ok) {
+    if (!isAnswer(res.status)) onRefused?.();
+    return [];
+  }
   const rows = (await res.json()) as Array<{
     date: string;
     open: number;
@@ -54,14 +62,18 @@ async function fetchTiingoDaily(
 async function fetchEodhdDaily(
   ticker: string,
   fromDate: string,
-  apiKey: string
+  apiKey: string,
+  onRefused?: () => void
 ): Promise<DailyBar[]> {
   const sym = ticker.includes('.') ? ticker : `${ticker}.US`;
   const url = `https://eodhd.com/api/eod/${encodeURIComponent(
     sym
   )}?from=${fromDate}&fmt=json&api_token=${encodeURIComponent(apiKey)}`;
   const res = await fetch(url, { cache: 'no-store' });
-  if (!res.ok) return [];
+  if (!res.ok) {
+    if (!isAnswer(res.status)) onRefused?.();
+    return [];
+  }
   const rows = (await res.json()) as Array<{
     date: string;
     open: number;
@@ -97,7 +109,7 @@ export const CORE_BENCHMARKS = [
  * Non-commercial development bootstrap ONLY (used strictly when neither TIINGO_API_KEY
  * nor EODHD_API_KEY is configured; fetches TRUE daily OHLCV bars from `fromDate` to now).
  */
-async function fetchDevBootstrapDaily(ticker: string, fromDate: string): Promise<DailyBar[]> {
+async function fetchDevBootstrapDaily(ticker: string, fromDate: string, onRefused?: () => void): Promise<DailyBar[]> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 10_000);
   try {
@@ -111,7 +123,10 @@ async function fetchDevBootstrapDaily(ticker: string, fromDate: string): Promise
       headers: { 'User-Agent': 'Mozilla/5.0 (compatible; StockPitchesDevBootstrap/2.0)' },
       cache: 'no-store',
     });
-    if (!res.ok) return [];
+    if (!res.ok) {
+      if (!isAnswer(res.status)) onRefused?.();
+      return [];
+    }
     const data = await res.json();
     const result = data?.chart?.result?.[0];
     const ts: number[] = result?.timestamp ?? [];
@@ -146,6 +161,7 @@ async function fetchDevBootstrapDaily(ticker: string, fromDate: string): Promise
     }
     return bars;
   } catch {
+    onRefused?.();
     return [];
   } finally {
     clearTimeout(timeout);
@@ -191,7 +207,7 @@ export function getActiveMarketProvider(): MarketDataProvider {
     return {
       name: 'Tiingo',
       isCommercialLicensed: true,
-      fetchDailyHistory: (ticker, fromDate) => fetchTiingoDaily(ticker, fromDate, tiingoKey),
+      fetchDailyHistory: (ticker, fromDate, onRefused) => fetchTiingoDaily(ticker, fromDate, tiingoKey, onRefused),
     };
   }
 
@@ -200,7 +216,7 @@ export function getActiveMarketProvider(): MarketDataProvider {
     return {
       name: 'EODHD',
       isCommercialLicensed: true,
-      fetchDailyHistory: (ticker, fromDate) => fetchEodhdDaily(ticker, fromDate, eodhdKey),
+      fetchDailyHistory: (ticker, fromDate, onRefused) => fetchEodhdDaily(ticker, fromDate, eodhdKey, onRefused),
     };
   }
 

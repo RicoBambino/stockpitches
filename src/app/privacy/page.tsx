@@ -12,10 +12,11 @@ export default function PrivacyPage() {
     <TextPage title="Privacy" intro="In effect from December 31, 2026.">
       <h2>If you do not sign in</h2>
       <p>
-        Your portfolio, alerts, calls, notes and followed authors are stored in your browser, and so is your choice of light
-        or dark. To fill your inbox, your browser sends us the tickers, authors, checks, prices and screens you watch, and
+        Your portfolio, alerts, calls, notes, and the authors and cases you follow are stored in your browser, and so is your choice of light
+        or dark. To fill your inbox, your browser sends us the tickers, authors, cases, checks, prices and screens you watch, and
         the dates and prices of your notes. To score your own calls it sends the ticker, side and dates. Looking up a
-        stock, or a year of past alerts, sends the tickers you typed. The checkup needs
+        stock, or a year of past alerts, sends the tickers you typed. Checking a newsletter sends its address, and we keep the result for
+        about a day without noting who asked. The checkup needs
         the proportions of your mix, and your results also need the price you paid and the day you bought. We answer and keep
         none of it. We are never sent how many shares you own or what your notes say. One cookie remembers which full
         dossiers you opened this month.
@@ -28,7 +29,7 @@ export default function PrivacyPage() {
       <h2>If you sign in</h2>
       <p>
         We store your email address, your portfolio (tickers, and shares, cost and purchase dates if you enter them), your
-        notes, checks, price alerts, saved screens and own calls, which inbox items you have read, the authors you follow,
+        notes, checks, price alerts, saved screens and own calls, which inbox items you have read, the authors and cases you follow,
         your email settings, and how often your API keys are used. A cookie keeps you signed in. Stripe handles payments. We
         store the status of your plan and Stripe’s customer number, never your card details.
       </p>
@@ -51,7 +52,8 @@ export default function PrivacyPage() {
       </p>
       <h2>What we use it for</h2>
       <p>
-        To sign you in, show your portfolio on other devices, send the emails you asked for, and manage your plan. We do not
+        To sign you in, show your portfolio on other devices, send the emails you asked for, and manage your plan. With alerts on, that
+        includes one email a month about what happened on your stocks. We do not
         sell or rent your data, and we do not show it to authors or advertisers.
       </p>
       <h2>Who else handles it</h2>

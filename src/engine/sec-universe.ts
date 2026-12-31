@@ -8,7 +8,8 @@ export interface SecIssuer {
 
 const SEC_USER_AGENT =
   process.env.SEC_USER_AGENT || 'StockPitches.com Research Engine (research@stockpitches.com)';
-const SEC_MIN_GAP_MS = 130; // EDGAR's fair access policy allows at most 10 requests a second
+/** EDGAR's fair access policy allows at most 10 requests a second. Two jobs side by side have to share that. */
+const SEC_MIN_GAP_MS = Math.max(130, Number(process.env.SEC_GAP_MS) || 0);
 let nextSecSlot = 0;
 
 /** How long a new request would wait for its turn. */
@@ -86,6 +87,12 @@ export async function loadSecTickerUniverse(): Promise<Map<string, SecIssuer>> {
   }
   return map;
 }
+
+/** EDGAR marks where a company is registered, "Duke Energy Corp /DE/", and shouts one word of some names. */
+export const tidyName = (name: string): string =>
+  name
+    .replace(/\s*\/(?:[a-z]{2,4}\/?)?$/i, '')
+    .replace(/\b(CORP|INC|LTD|CO)\b/g, (w) => (name === name.toUpperCase() ? w : w.charAt(0) + w.slice(1).toLowerCase()));
 
 export function toTitleCaseCompany(raw: string): string {
   const cleaned = raw.replace(/\s+/g, ' ').trim();

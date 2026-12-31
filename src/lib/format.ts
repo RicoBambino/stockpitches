@@ -185,3 +185,11 @@ export function describeStyles(slugs: string[]): string {
 
 /** "1 point", "4.2 points". The sign is left to the words around it. */
 export const inPoints = (v: number) => `${Math.abs(v)} ${Math.abs(v) === 1 ? 'point' : 'points'}`;
+
+/** "euros" or "Chinese yuan", for a company that does not report in dollars. */
+export const currencyName = (code: string) => {
+  const name = new Intl.NumberFormat('en-US', { style: 'currency', currency: code, currencyDisplay: 'name' })
+    .formatToParts(2)
+    .find((p) => p.type === 'currency')?.value;
+  return name ?? code;
+};

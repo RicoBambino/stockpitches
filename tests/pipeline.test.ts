@@ -19,6 +19,7 @@ import {
   measurePitch,
   withoutInventedText,
 } from '@/engine/run-pipeline';
+import { readHistory } from '@/engine/financial-history';
 import {
   computeValuationRatios,
   evaluateThesisClaim,
@@ -85,6 +86,27 @@ describe('XBRL fundamentals', () => {
       AS_OF
     );
     expect(f.revenueUsdM).toBe(539); // 463 + 418 − 342
+  });
+
+  it("does not take a year's total for the last quarter when a filing gives it those dates", () => {
+    const nine: Row[] = [
+      ['2025-01-01', '2025-09-30', 15_900, '10-Q', '2025-11-05'],
+      ['2026-01-01', '2026-03-31', 5_700, '10-Q', '2026-05-05'],
+      ['2026-04-01', '2026-06-30', 5_900, '10-Q', '2026-08-05'],
+      ['2026-07-01', '2026-09-30', 6_100, '10-Q', '2026-11-05'],
+      ['2026-01-01', '2026-09-30', 17_700, '10-Q', '2026-11-05'],
+    ];
+    const read = (rows: Row[]) => {
+      const file = facts({ Revenues: [...nine, ...rows] });
+      return [readHistory(file, AS_OF)?.periods.find((p) => p.end === '2025-12-31')?.revenueUsdM, readFundamentals(file, AS_OF).revenueUsdM];
+    };
+    const last = (val: number): Row => ['2025-10-01', '2025-12-31', val, '10-K', '2026-02-20'];
+    const year = (val: number): Row => ['2025-01-01', '2025-12-31', val, '10-K', '2026-02-20'];
+    expect(read([last(21_800)])).toEqual([5_900, 23_600]);
+    expect(read([last(21_800), year(21_800)])).toEqual([5_900, 23_600]);
+    expect(read([last(5_900), year(21_800)])).toEqual([5_900, 23_600]);
+    // A business that really does earn that much in its last quarter has a larger year to show for it.
+    expect(read([last(21_800), year(37_700)])).toEqual([21_800, 39_500]);
   });
 
   it('reports nothing when every tag is older than about 18 months', () => {

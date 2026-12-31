@@ -9,6 +9,7 @@ import { formatUsdCompact } from '@/lib/format';
 import { parseHoldings } from '@/lib/holdings';
 import type { CoverageCard } from '@/lib/portfolio';
 import { useCards } from '@/lib/use-cards';
+import { FirstWeek } from '@/components/FirstWeek';
 import { DateCell, NumberCell } from '@/components/PositionCells';
 import { Health, Pct, Side, SignalMeter } from '@/components/ui';
 import styles from './PortfolioDesk.module.css';
@@ -66,6 +67,7 @@ export function PortfolioDesk({ coverage }: { coverage: CoverageCard[] }) {
 
   return (
     <div className={styles.desk}>
+      <FirstWeek />
       <section className="card">
         <form
           className={styles.add}

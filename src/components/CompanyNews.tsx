@@ -1,5 +1,5 @@
 import { Building2, TriangleAlert } from 'lucide-react';
-import { NOTE_TITLES } from '@/engine/events';
+import { noteTitle } from '@/engine/events';
 import { WARNING_KINDS, type FilingNote, type NoticeGap } from '@/engine/filing-notes';
 import { formatDay } from '@/lib/format';
 import styles from './CompanyNews.module.css';
@@ -16,7 +16,7 @@ function Item({ note, name }: { note: FilingNote; name: string }) {
         {warning && <span className="visually-hidden">Warning</span>}
       </span>
       <div>
-        <strong>{NOTE_TITLES[note.kind](name, note)}</strong>
+        <strong>{noteTitle(name, note)}</strong>
         {note.says && <p>{note.says}</p>}
         <a href={note.url} target="_blank" rel="noopener" className="text-link small">
           Read the filing<span className="visually-hidden"> from {formatDay(note.filedAt)}</span>
@@ -28,8 +28,9 @@ function Item({ note, name }: { note: FilingNote; name: string }) {
 }
 
 /** What the company had to tell the SEC between its reports. Warnings first, then the rest by date. */
-export function CompanyNews({ name, notes, gap }: { name: string; notes: FilingNote[]; gap: NoticeGap }) {
-  const list = notes.filter((n) => n.kind !== 'results');
+export function CompanyNews({ name, notes, gap, foreign = false }: { name: string; notes: FilingNote[]; gap: NoticeGap; foreign?: boolean }) {
+  // An American release only announces the report that follows. A foreign one is often all there is until the next year.
+  const list = notes.filter((n) => n.kind !== 'results' || n.says);
   const warnings = list.filter((n) => WARNING_KINDS.has(n.kind));
   const others = list.filter((n) => !WARNING_KINDS.has(n.kind));
   const sorted = [...warnings, ...others];
@@ -39,8 +40,8 @@ export function CompanyNews({ name, notes, gap }: { name: string; notes: FilingN
       {sorted.length === 0 ? (
         <p className="muted" style={{ marginBottom: 0 }}>
           {gap === 'none'
-            ? `${name} does not file the notices we read. Foreign companies and funds report in other ways, so no news here does not mean good news.`
-            : `${gap === 'part' ? 'Nothing that an owner needs to know in the filings we could open' : 'Nothing in the past year that an owner needs to know'}. We look for share sales, late reports, restated accounts, auditor changes, listing problems, debt trouble and changes at the top.`}
+            ? `${name} does not file the notices we read. Funds report in other ways, so no news here does not mean good news.`
+            : `${gap === 'part' ? 'Nothing that an owner needs to know in the filings we could open' : 'Nothing in the past year that an owner needs to know'}. ${foreign ? 'Foreign companies choose for themselves what they send, so something may be missing. ' : ''}We look for share sales, late reports, restated accounts, auditor changes, listing problems, debt trouble and changes at the top.`}
         </p>
       ) : (
         <>
@@ -51,6 +52,7 @@ export function CompanyNews({ name, notes, gap }: { name: string; notes: FilingN
                 ? 'No warnings in the filings we could open.'
                 : 'No warnings in the past year.'}{' '}
             The words are the company’s own.
+            {foreign && ' Foreign companies choose for themselves what they send the SEC between their annual reports, and we leave out routine papers.'}
           </p>
           <ul className={styles.list}>
             {sorted.slice(0, SHOWN).map((n) => (

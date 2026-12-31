@@ -1,4 +1,5 @@
 import {
+  chooseAccounts,
   DAY_MS,
   isYear,
   MAX_FACT_AGE_DAYS,
@@ -24,9 +25,16 @@ export interface ReportedPeriod {
   fcfUsdM: number | null;
   dilutedSharesM: number | null;
   cashUsdM: number | null;
+  /** Only for companies that pay one. */
+  dividendsUsdM?: number | null;
+  /** Declared for one share, in units of the currency rather than millions. */
+  dividendPerShare?: number | null;
+  operatingCashUsdM?: number | null;
 }
 
 export interface FinancialHistory {
+  /** The money the company reports in. Left out for US dollars, and then every `UsdM` really is in dollars. */
+  currency?: string;
   basis: 'quarter' | 'year';
   /** Oldest first. */
   periods: ReportedPeriod[];
@@ -68,9 +76,16 @@ function dropBeforeSplit(periods: ReportedPeriod[]): ReportedPeriod[] {
  * companies file.
  */
 export function readHistory(file: CompanyFacts, asOf: string): FinancialHistory | null {
-  const s = readSeries(file, shiftDays(asOf.slice(0, 10), -MAX_FACT_AGE_DAYS));
+  const cutoff = shiftDays(asOf.slice(0, 10), -MAX_FACT_AGE_DAYS);
+  const accounts = chooseAccounts(file, cutoff);
+  const s = readSeries(file, cutoff, accounts);
   const everything = Object.values(s).flat();
+  const paysDividend = s.dividends.some((r) => r.val > 0);
 
+  const perShare = (read: (rows: Period[], end: string) => Period | null, end: string) => {
+    const rate = read(s.dividendPerShare, end)?.val;
+    return rate === undefined ? null : Math.round(rate * 1e4) / 1e4;
+  };
   const report = (read: (rows: Period[], end: string) => Period | null, end: string): ReportedPeriod => {
     const flow = (rows: Period[]) => {
       const period = read(rows, end);
@@ -92,6 +107,11 @@ export function readHistory(file: CompanyFacts, asOf: string): FinancialHistory 
       fcfUsdM: cashIn && spent ? toUsdM(cashIn.val - Math.abs(spent.val)) : null,
       dilutedSharesM: shares && shares.val > 0 ? Math.round(shares.val / 1e4) / 100 : null,
       cashUsdM: cash ? toUsdM(cash.val) : null,
+      ...(paysDividend && {
+        dividendsUsdM: flow(s.dividends),
+        dividendPerShare: perShare(read, end),
+        operatingCashUsdM: flow(s.operatingCash),
+      }),
     };
   };
 
@@ -115,7 +135,10 @@ export function readHistory(file: CompanyFacts, asOf: string): FinancialHistory 
   };
 
   const quarters = build(quarter, 91, MAX_QUARTERS);
-  if (quarters.length >= 4) return { basis: 'quarter', periods: quarters };
+  const money = accounts.currency === 'USD' ? {} : { currency: accounts.currency };
   const years = build(yearly, 365, MAX_YEARS);
-  return years.length >= 2 ? { basis: 'year', periods: years } : null;
+  // Some foreign companies tag a quarter now and then, and only their annual report every time.
+  const isBehind = quarters.length > 0 && years.length >= 2 && years.at(-1)!.end > shiftDays(quarters.at(-1)!.end, 100);
+  if (quarters.length >= 4 && !isBehind) return { ...money, basis: 'quarter', periods: quarters };
+  return years.length >= 2 ? { ...money, basis: 'year', periods: years } : null;
 }

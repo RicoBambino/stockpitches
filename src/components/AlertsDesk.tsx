@@ -7,6 +7,8 @@ import { usePro } from '@/context/ProContext';
 import { describeThesis, formatMetric, gradeUserThesis, type CoverageCard } from '@/lib/portfolio';
 import { useCards } from '@/lib/use-cards';
 import { describeFilter, parseScreen, runScreen } from '@/lib/screener';
+import { CaseList } from '@/components/CaseList';
+import { MarketSwitch } from '@/components/MarketSwitch';
 import { PriceAlertForm, PriceAlertRow } from '@/components/PriceAlertForm';
 import { findStock, StockPicker } from '@/components/StockPicker';
 import { UpgradeNote } from '@/components/ui';
@@ -101,6 +103,30 @@ export function AlertsDesk({ coverage }: { coverage: CoverageCard[] }) {
             to write your first one.
           </p>
         )}
+      </section>
+
+      <section id="cases">
+        <div className="section-head">
+          <h2>Cases you follow</h2>
+          {places(portfolio.cases.length, limits.cases)}
+          <p>Every claim behind a call, held against each new filing. We tell you when one fails or comes true.</p>
+        </div>
+        <CaseList />
+      </section>
+
+      <section>
+        <div className="section-head">
+          <h2>Across the market</h2>
+          <p>
+            For stocks that are not on your list.{' '}
+            <Link href="/insiders" className="text-link">
+              See the latest groups
+            </Link>
+          </p>
+        </div>
+        <div className="card">
+          <MarketSwitch />
+        </div>
       </section>
 
       <section id="screens">

@@ -6,11 +6,11 @@ export function InsiderTrades({ trades, asOf }: { trades: InsiderTrade[]; asOf: 
   if (!trades.length) return null;
   const insiders = summarizeInsiders(trades, asOf);
   return (
-    <section className="card">
+    <section className="card" id="insiders">
       <h2>What insiders did</h2>
       <p style={{ margin: '0 0 14px' }}>
         {insiders.buyers
-          ? `${insiders.buyers} ${insiders.buyers === 1 ? 'person' : 'people'} bought ${formatUsdCompact(insiders.buyUsd)} on the open market in the last ${INSIDER_WINDOW_DAYS} days. `
+          ? `${insiders.buyers} ${insiders.buyers === 1 ? 'person' : 'people'} bought ${insiders.buyUsd ? formatUsdCompact(insiders.buyUsd) : 'shares'} on the open market in the last ${INSIDER_WINDOW_DAYS} days. `
           : `No open-market buying in the last ${INSIDER_WINDOW_DAYS} days. `}
         {insiders.sellUsd > 0 && `Sales came to ${formatUsdCompact(insiders.sellUsd)}, which is often routine.`}
       </p>
@@ -37,7 +37,7 @@ export function InsiderTrades({ trades, asOf }: { trades: InsiderTrade[]; asOf: 
                     {t.transactionType === 'buy' ? 'Bought' : 'Sold'}
                   </a>
                 </td>
-                <td className="num mono">{formatUsdCompact(t.valueUsd)}</td>
+                <td className="num mono">{t.valueUsd ? formatUsdCompact(t.valueUsd) : <span className="muted">No price given</span>}</td>
               </tr>
             ))}
           </tbody>

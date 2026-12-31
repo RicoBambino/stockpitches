@@ -16,10 +16,14 @@ export const metadata: Metadata = {
 
 const SECTIONS: { title: string; types: EventType[] }[] = [
   { title: 'New calls', types: ['new_call', 'short_report'] },
+  { title: 'Before the results', types: ['before_results'] },
   { title: 'Warnings from filings', types: ['warning'] },
   { title: 'Trouble', types: ['checks_failing'] },
   { title: 'Results', types: ['results'] },
+  { title: 'Dividends', types: ['dividend'] },
+  { title: 'What changed in annual reports', types: ['risk_change'] },
   { title: 'Insiders', types: ['insider_buying'] },
+  { title: 'Big owners', types: ['big_owner'] },
   { title: 'Moves', types: ['big_move', 'target_reached'] },
   { title: 'Company news', types: ['company_news'] },
 ];

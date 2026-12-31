@@ -15,6 +15,7 @@ import { computeSignal } from '@/engine/signal-score';
 import { PUBLIC_RESEARCH_FEEDS } from '@/engine/sources';
 import { computeThesisHealth, evaluateThesisClaim } from '@/engine/thesis-evaluator';
 import { withOlder, type OlderCall } from '@/engine/older';
+import type { Deeper } from '@/lib/deeper';
 import { computeTrackRecord } from '@/engine/track-record';
 import { slugify } from '@/lib/format';
 import { stripHtml } from '@/lib/html';
@@ -192,7 +193,7 @@ function toVerdict(company: Company): Verdict {
  * deduplicated call ledger with verified entries, regraded checks and transparent scores.
  * Pure and deterministic, so the site, the emails and the API can never disagree.
  */
-export function enrichStore(raw: EngineStore, older: OlderCall[] = [], olderAuthors: Author[] = []): EnrichedStore {
+export function enrichStore(raw: EngineStore, older: OlderCall[] = [], olderAuthors: Author[] = [], deeper?: Deeper): EnrichedStore {
   const asOf = raw.lastUpdatedAt;
   const dailyPrices: EngineStore['dailyPrices'] = {};
   for (const [ticker, bars] of Object.entries(raw.dailyPrices)) {
@@ -319,6 +320,8 @@ export function enrichStore(raw: EngineStore, older: OlderCall[] = [], olderAuth
     events: buildEvents(calls, companies, claims, dailyPrices, {
       historyOf: (ticker) => raw.reported?.[ticker]?.history ?? null,
       notesOf,
+      stakesOf: (ticker) => deeper?.owners[ticker],
+      risksOf: (ticker) => deeper?.risks[ticker],
       since: new Date(Date.parse(asOf) - FILING_DAYS * 86_400_000).toISOString().slice(0, 10),
     }),
     companyById,

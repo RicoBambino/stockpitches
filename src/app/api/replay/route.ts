@@ -2,7 +2,7 @@ import { getServerEntitlement } from '@/lib/auth';
 import { nameOfListed, storeFor } from '@/lib/outside';
 import { portfolioOf } from '@/lib/portfolio';
 import { buildReplay, type Replay } from '@/lib/replay';
-import { getDailyBars } from '@/lib/repository';
+import { barsWithIndex } from '@/lib/repository';
 import { freeCutoff, visibleEvents } from '@/lib/signals';
 import { fail, json, unexpected } from '../respond';
 
@@ -34,7 +34,7 @@ export async function GET(req: Request) {
   try {
     const [{ isPro }, { store, events }] = await Promise.all([getServerEntitlement(), storeFor(portfolioOf(tickers))]);
     const companies = new Map(store.companies.map((c) => [c.ticker, c]));
-    const prices = Object.fromEntries([...tickers, 'SPY'].map((t) => [t, getDailyBars(t)]));
+    const prices = barsWithIndex(tickers);
     const visible = visibleEvents(events, isPro, freeCutoff(store.lastUpdatedAt));
     const all = buildReplay(tickers, events, store, prices, store.lastUpdatedAt);
     const replay = isPro ? all : buildReplay(tickers, visible, store, prices, store.lastUpdatedAt);

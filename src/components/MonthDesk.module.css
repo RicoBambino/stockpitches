@@ -1,0 +1,46 @@
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+
+.desk > * {
+  margin: 0;
+}
+
+.desk[aria-busy='true'] {
+  opacity: 0.6;
+}
+
+.desk > section > h2 {
+  margin: 0 0 8px;
+  font-size: 19px;
+}
+
+.desk > section > p {
+  margin: 0 0 12px;
+}
+
+.desk > :global(.segmented) {
+  justify-self: start;
+}
+
+.figures {
+  margin: 16px 0;
+}
+
+.open {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.open a {
+  font-weight: 600;
+}
+
+.open a:hover {
+  text-decoration: underline;
+}

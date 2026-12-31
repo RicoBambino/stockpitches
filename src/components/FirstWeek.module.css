@@ -1,0 +1,84 @@
+.week header {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 12px;
+}
+
+.week header p {
+  margin: 2px 0 0;
+}
+
+.week ol {
+  display: grid;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.week li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 11px 0;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--border-strong);
+  border-radius: 50%;
+}
+
+.text strong,
+.text > span {
+  display: block;
+}
+
+.done .mark {
+  border-color: var(--fill-emerald);
+  background: var(--fill-emerald);
+  color: #ffffff;
+}
+
+.done strong {
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  margin: -6px -6px 0 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.close:hover {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+@media (max-width: 560px) {
+  .week li {
+    grid-template-columns: 24px minmax(0, 1fr);
+  }
+
+  .week li a {
+    grid-column: 2;
+    justify-self: start;
+    margin-top: 6px;
+  }
+}

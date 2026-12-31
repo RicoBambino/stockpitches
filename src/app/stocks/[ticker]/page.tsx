@@ -14,6 +14,7 @@ import {
   getNotes,
   getNoticeGap,
   getPitchesForCompany,
+  getPreview,
   getResults,
   getSaid,
   toJournalStock,
@@ -29,7 +30,11 @@ import { valuationBase } from '@/engine/valuation-base';
 import { growthNeeded, START_MULTIPLE, START_WANT, START_YEARS, startingPoint } from '@/lib/valuation';
 import { AddCheck } from '@/components/AddCheck';
 import { AddToPortfolio } from '@/components/AddToPortfolio';
+import { BeforeResults } from '@/components/BeforeResults';
 import { CompanyNews } from '@/components/CompanyNews';
+import { DividendCard } from '@/components/DividendCard';
+import { OwnersCard } from '@/components/OwnersCard';
+import { RisksCard } from '@/components/RisksCard';
 import { OlderOn } from '@/components/OlderCalls';
 import { FilingProgress } from '@/components/FilingProgress';
 import { InsiderTrades } from '@/components/InsiderTrades';
@@ -44,6 +49,9 @@ import { ResultsCard } from '@/components/ResultsCard';
 import { StockChart } from '@/components/StockChart';
 import { UnlockDossier } from '@/components/UnlockDossier';
 import { Health, Pct, Side, SignalMeter } from '@/components/ui';
+import { readDividend } from '@/engine/dividend';
+import { isForeign } from '@/engine/filing-notes';
+import { getDeeper } from '@/lib/deeper';
 import { getOutside, nameOfListed } from '@/lib/outside';
 import { Outside, outsideHeadline } from './Outside';
 import styles from './page.module.css';
@@ -399,6 +407,7 @@ export default async function StockPage({ params }: { params: Promise<{ ticker: 
 
       <div className={styles.grid}>
         <div className={styles.main}>
+          <BeforeResults name={company.name} preview={getPreview(company)} />
           {ranges.length > 0 && (
             <section className="card">
               <h2>
@@ -465,7 +474,18 @@ export default async function StockPage({ params }: { params: Promise<{ ticker: 
             />
           )}
 
-          <CompanyNews name={company.name} notes={getNotes(company.ticker)} gap={getNoticeGap(company.ticker)} />
+          <DividendCard name={company.name} view={readDividend(company, history)} />
+
+          <CompanyNews
+            name={company.name}
+            notes={getNotes(company.ticker)}
+            gap={getNoticeGap(company.ticker)}
+            foreign={isForeign(company.reports?.[0]?.form)}
+          />
+
+          <OwnersCard name={company.name} file={getDeeper().owners[company.ticker]} asOf={getLiveStore().lastUpdatedAt} />
+
+          <RisksCard name={company.name} record={getDeeper().risks[company.ticker]} />
 
           <OlderOn ticker={company.ticker} name={company.name} listed={new Set(calls.map((c) => c.id))} />
 

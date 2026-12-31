@@ -63,6 +63,7 @@ export function reportAt(history: FinancialHistory, index: number, financial = f
   const p = history.periods[index];
   if (!p?.filed || (p.revenueUsdM === null && p.netIncomeUsdM === null)) return null;
   const before = yearEarlier(history, index);
+  const money = (v: number) => formatUsdM(v, history.currency);
   const now = readings(history, index);
   const then = index > 0 ? readings(history, index - 1) : { growth: null, margin: null, shares: null };
   const grade = (value: number | null, passes: (v: number) => boolean): CheckResult =>
@@ -81,26 +82,26 @@ export function reportAt(history: FinancialHistory, index: number, financial = f
   if (p.revenueUsdM !== null && p.revenueUsdM > 0) {
     parts.push(
       revenueChange === null || Math.abs(revenueChange) > 900
-        ? `revenue ${formatUsdM(p.revenueUsdM)}`
+        ? `revenue ${money(p.revenueUsdM)}`
         : Math.abs(revenueChange) < 0.5
           ? 'revenue flat'
           : `revenue ${revenueChange > 0 ? 'up' : 'down'} ${Math.round(Math.abs(revenueChange)) || '<1'}%`
     );
   }
-  if (p.netIncomeUsdM !== null) parts.push(p.netIncomeUsdM < 0 ? `a loss of ${formatUsdM(-p.netIncomeUsdM)}` : `profit of ${formatUsdM(p.netIncomeUsdM)}`);
+  if (p.netIncomeUsdM !== null) parts.push(p.netIncomeUsdM < 0 ? `a loss of ${money(-p.netIncomeUsdM)}` : `profit of ${money(p.netIncomeUsdM)}`);
 
   const figures: ResultFigure[] = [];
   if (p.revenueUsdM !== null) {
     figures.push({
       label: 'Revenue',
-      value: formatUsdM(p.revenueUsdM),
-      note: revenueChange === null ? moved(p.revenueUsdM, before?.revenueUsdM ?? null, formatUsdM) : `${revenueChange > 0 ? '+' : ''}${revenueChange}% on a year earlier`,
+      value: money(p.revenueUsdM),
+      note: revenueChange === null ? moved(p.revenueUsdM, before?.revenueUsdM ?? null, money) : `${revenueChange > 0 ? '+' : ''}${revenueChange}% on a year earlier`,
       good: revenueChange === null ? null : revenueChange > 0,
     });
   }
   if (p.netIncomeUsdM !== null) {
     const was = before?.netIncomeUsdM ?? null;
-    figures.push({ label: 'Net profit', value: formatUsdM(p.netIncomeUsdM), note: moved(p.netIncomeUsdM, was, formatUsdM), good: was === null ? null : p.netIncomeUsdM > was });
+    figures.push({ label: 'Net profit', value: money(p.netIncomeUsdM), note: moved(p.netIncomeUsdM, was, money), good: was === null ? null : p.netIncomeUsdM > was });
   }
   if (!financial && now.margin !== null && Math.abs(now.margin) <= 200) {
     const step = then.margin === null || Math.abs(then.margin) > 200 ? null : round1(now.margin - then.margin);
@@ -113,7 +114,7 @@ export function reportAt(history: FinancialHistory, index: number, financial = f
   }
   if (p.fcfUsdM !== null) {
     const was = before?.fcfUsdM ?? null;
-    figures.push({ label: 'Free cash flow', value: formatUsdM(p.fcfUsdM), note: moved(p.fcfUsdM, was, formatUsdM), good: was === null ? null : p.fcfUsdM > was });
+    figures.push({ label: 'Free cash flow', value: money(p.fcfUsdM), note: moved(p.fcfUsdM, was, money), good: was === null ? null : p.fcfUsdM > was });
   }
   if (p.dilutedSharesM !== null) {
     figures.push({

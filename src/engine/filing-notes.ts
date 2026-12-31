@@ -1,3 +1,4 @@
+import { readSixK } from '@/engine/foreign-notes';
 import type { RecentSubmissions } from '@/engine/form4-ingestor';
 import { secFetch } from '@/engine/sec-universe';
 import { stripHtml } from '@/lib/html';
@@ -23,6 +24,8 @@ export type NoteKind =
   | 'board'
   | 'deal'
   | 'big_holder'
+  | 'dividend'
+  | 'outlook'
   | 'results';
 
 export interface FilingNote {
@@ -89,7 +92,7 @@ const tidy = (s: string) =>
 export function notableFilings(cik: string, recent: RecentSubmissions, since: string): FilingRow[] {
   return (recent.form ?? []).flatMap((form, i) => {
     const filedAt = String(recent.filingDate?.[i] ?? '');
-    if (filedAt < since || !/^(8-K|NT 10-[KQ]|424B[45]|SC(HEDULE)? 13D)$/.test(form)) return [];
+    if (filedAt < since || !/^(8-K|6-K|NT (?:10-[KQ]|20-F)|424B[45]|SC(HEDULE)? 13D)$/.test(form)) return [];
     const accession = String(recent.accessionNumber?.[i] ?? '');
     const document = String(recent.primaryDocument?.[i] ?? '');
     const items = String(recent.items?.[i] ?? '').split(',').filter(Boolean);
@@ -167,7 +170,9 @@ const TITLE_WORD = "(?:[A-Z][\\w’'&.-]*|of|and|or|the|to|for|in|with|by|an?|[-
 export const GLUED_TITLE = new RegExp(
   `^(?:${TITLE_WORD}\\s+){1,18}(?=On (?:and effective\\b|(?:January|February|March|April|May|June|July|August|September|October|November|December) \\d))`
 );
-const ONLY_A_TITLE = new RegExp(`^(?:${TITLE_WORD}\\s*)+$`);
+const ONE_TITLE_WORD = /^(?:[A-Z][\w’'&.–—-]*|of|and|or|the|to|for|in|with|by|an?|[-–—])$/;
+/** Word by word: one pattern for the whole line takes forever on a long signature block. */
+const isOnlyATitle = (s: string) => s.trim().split(/\s+/).every((word) => ONE_TITLE_WORD.test(word));
 /** "(d) and (e) On May 1, ..." answers several parts of one heading at once. */
 export const LIST_MARKS = /^(?:(?:,|and|&)?\s*\(?[a-e]\)[\s,.:]*)+/i;
 const MAX_SAYS = 300;
@@ -181,10 +186,10 @@ export function shorten(text: string, max = MAX_SAYS): string {
 
 /** The first sentence that says something, without the lawyers' bracketed definitions. */
 export function firstStatement(text: string, wanted?: RegExp, unwanted?: RegExp): string | null {
-  const list = sentences(tidy(text.replace(DEFINED_TERM, '')))
+  const list = sentences(tidy(tidy(text).replace(DEFINED_TERM, '')))
     .map((s) => s.replace(LIST_MARKS, '').replace(SUBHEADING, '').replace(GLUED_TITLE, '').replace(/(?<!\.)\.\.$/, '.').replace(/^As previously (?:disclosed|announced|reported)[^,]{0,140}, /i, (m) => (m.length < 160 ? '' : m)))
     .map((s) => s[0]?.toUpperCase() + s.slice(1))
-    .filter((s) => s.length > 40 && !/^\d/.test(s) && !ONLY_A_TITLE.test(s) && !unwanted?.test(s) && !POINTER.test(s) && !/forward-looking statements?/i.test(s));
+    .filter((s) => s.length > 40 && !/^\d/.test(s) && !isOnlyATitle(s) && !unwanted?.test(s) && !POINTER.test(s) && !/forward-looking statements?/i.test(s));
   const best = (wanted && list.slice(0, 12).find((s) => wanted.test(s))) || list[0];
   return best ? shorten(best) : null;
 }
@@ -304,6 +309,10 @@ export function readFiling(row: FilingRow, cik: string, raw: string): FilingNote
     const says = readHolder(raw, cik);
     return says === undefined ? [] : [note({ kind: 'big_holder', says })];
   }
+  if (row.form === '6-K') {
+    const news = readSixK(raw);
+    return news ? [note({ ...news, says: shorten(tidy(news.says)) })] : [];
+  }
   const text = tidy(stripHtml(raw.replace(/<(ix:header|head|script|style)\b[\s\S]*?<\/\1>/gi, ' ')));
   if (row.form.startsWith('NT')) return [note({ kind: 'late', says: readLate(text) })];
   if (row.form.startsWith('424')) {
@@ -315,6 +324,10 @@ export function readFiling(row: FilingRow, cik: string, raw: string): FilingNote
   const kinds = new Set(found.map((f) => f.kind));
   return found.filter((f) => !(f.kind === 'private_sale' && (kinds.has('merger') || kinds.has('bankruptcy')))).map(note);
 }
+
+/** Structured forms are read without their style sheet. A foreign notice is read with what is attached to it. */
+const documentOf = (row: FilingRow) =>
+  row.form === '6-K' ? row.url.replace(/[^/]*$/, `${row.accession}.txt`) : row.url.replace(/\/xsl[^/]+\//, '/');
 
 /** A prospectus can run to ten megabytes, and everything needed is on its cover. */
 const MAX_BYTES = 400_000;
@@ -341,13 +354,15 @@ export interface FilingNotes {
   unread?: number;
 }
 
-/** 'none' when the company reports its news in other ways, as foreign companies and funds do. 'part' when some could not be opened. */
+/** 'none' when the company files none of the notices we read, as funds do. 'part' when some could not be opened. */
 export type NoticeGap = 'none' | 'part' | null;
-const FOREIGN_REPORT = /^(?:20-F|40-F|6-K)/;
-export function noticeGap(f: FilingNotes | undefined, latestReport: string | undefined): NoticeGap {
-  if (!f || FOREIGN_REPORT.test(latestReport ?? '') || (!f.read.length && !f.unread)) return 'none';
+export function noticeGap(f: FilingNotes | undefined): NoticeGap {
+  if (!f || (!f.read.length && !f.unread)) return 'none';
   return f.unread ? 'part' : null;
 }
+
+/** Foreign companies choose for themselves what they report between their annual reports. */
+export const isForeign = (latestReport: string | undefined) => /^(?:20-F|40-F|6-K)/.test(latestReport ?? '');
 
 export const NOTE_DAYS = 370;
 
@@ -399,7 +414,7 @@ export async function fetchFilingNotes(
         if (opened >= limit) return;
         opened += 1;
         try {
-          const res = await secFetch(row.url.replace(/\/xsl[^/]+\//, '/')).catch(() => null);
+          const res = await secFetch(documentOf(row)).catch(() => null);
           if (!res?.ok) return res?.status === 404 ? undefined : onFail?.();
           fresh.push(...readFiling(row, cik, await readStart(res)));
           read.push(row.accession);

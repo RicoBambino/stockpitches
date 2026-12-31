@@ -30,14 +30,15 @@ export const FREE_LIMITS = {
   calls: 3,
   screens: 1,
   notes: 10,
+  cases: 1,
   /** Free readers see changes this many days late. */
   signalDelayDays: 7,
 } as const;
 
-export const PRO_LIMITS = { positions: 200, theses: 200, priceAlerts: 200, calls: 500, screens: 20, notes: 500, apiKeys: 5 } as const;
+export const PRO_LIMITS = { positions: 200, theses: 200, priceAlerts: 200, calls: 500, screens: 20, notes: 500, cases: 100, apiKeys: 5 } as const;
 
 /** The lists a plan puts a ceiling on. Each is a field of the saved portfolio. */
-export const LIMITED_LISTS = ['positions', 'theses', 'priceAlerts', 'calls', 'screens', 'notes'] as const;
+export const LIMITED_LISTS = ['positions', 'theses', 'priceAlerts', 'calls', 'screens', 'notes', 'cases'] as const;
 export type LimitedList = (typeof LIMITED_LISTS)[number];
 export type ListLimits = Record<LimitedList, number>;
 

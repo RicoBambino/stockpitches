@@ -19,10 +19,13 @@ export const metadata: Metadata = {
 const COMPARE: [string, string, string][] = [
   ['Every call, with its result against the index', 'Yes', 'Yes'],
   ['Author scoreboard and track records', 'Yes', 'Yes'],
-  ['Short reports and insider buying', 'Yes', 'Yes'],
+  ['Short reports, and insider buying in every US-listed company', 'Yes', 'Yes'],
+  ['Check any newsletter: how its public picks did', 'Yes', 'Yes'],
   ['Full dossiers: filings behind each check, signal parts, insider trades', `${FREE_LIMITS.dossiers} a month`, 'All of them'],
   ['Any US stock you own: its filings, warnings and next report', 'Yes', 'Yes'],
   ['What each report said, compared with a year earlier', 'Yes', 'Yes'],
+  ['Whether a dividend is covered, who owns more than 5%, and what changed in the annual report', 'Yes', 'Yes'],
+  ['A short note before a stock you own reports', 'On the stock’s page', 'Also in your inbox and by email'],
   ['A year of past alerts for your stocks', 'Yes', 'Yes'],
   ['Setups', 'Top result of each', 'Full lists'],
   ['How our own setups turned out', 'Yes, each list after four weeks', 'Yes, from the first day'],
@@ -44,10 +47,12 @@ const COMPARE: [string, string, string][] = [
   ['Journal, with a reminder to look again', `${FREE_LIMITS.notes} notes`, `${PRO_LIMITS.notes} notes, and reminders by email`],
   ['Price alerts', `${FREE_LIMITS.priceAlerts}`, `${PRO_LIMITS.priceAlerts}`],
   ['Your own checks', `${FREE_LIMITS.theses}`, `${PRO_LIMITS.theses}`],
+  ['Follow an author’s case, and hear when a claim fails', `${FREE_LIMITS.cases}`, `${PRO_LIMITS.cases}`],
   ['Your own calls, scored', `${FREE_LIMITS.calls}`, `${PRO_LIMITS.calls}`],
   ['Alerts by email', 'No', 'Yes'],
   // Never promised on a site that cannot send them.
   ...(pushKeys() ? ([['Notifications on your phone and computer', 'No', 'Yes']] as [string, string, string][]) : []),
+  ['A monthly look back at what we caught on your stocks', 'On the site', 'On the site and by email'],
   ['Weekly brief', 'Yes', 'Yes, with your stocks first'],
   ['Spreadsheet export and API', 'No', 'Yes'],
 ];

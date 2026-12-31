@@ -7,6 +7,9 @@ import { emailConfigured, postalAddress, sendBatch, type OutgoingEmail } from '@
 import { unsubscribeUrl } from '@/lib/email/unsubscribe';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
 import { isAuthorizedCron, unauthorizedCron } from '../authorize';
+import { monthDue } from '@/lib/month';
+import { renderMonthEmail } from '@/lib/month-email';
+import { hadMonth, monthFor, monthKey } from '@/lib/monthly';
 import { pushKeys, runPush } from '@/lib/push';
 import { optedIn } from '@/lib/readers';
 
@@ -54,6 +57,30 @@ async function run(db: AdminDb, now: Date) {
   return { checked, ...result };
 }
 
+/** In the first days of a month: one page about the last one, for readers who had alerts on during it. */
+async function runMonthly(db: AdminDb, now: Date) {
+  const month = monthDue(now);
+  if (!month) return null;
+  const ended = now.toISOString().slice(0, 7);
+  const pending: Pending[] = [];
+  for await (const page of optedIn(db, 'instant_alerts')) {
+    const readers = page.filter((r) => r.isPro && (r.preference.instant_alerts_since ?? '') < ended);
+    const had = await hadMonth(db, readers.map((r) => r.userId), month);
+    const due = readers.filter((r) => !had.has(r.userId));
+    for (let i = 0; i < due.length; i += AT_ONCE) {
+      await Promise.all(
+        due.slice(i, i + AT_ONCE).map(async ({ userId, email, portfolio, preference }) => {
+          const leave = unsubscribeUrl('alerts', preference.unsubscribe_token);
+          const mail = renderMonthEmail(await monthFor(portfolio, month), { unsubscribeUrl: leave, postalAddress: postalAddress() });
+          if (mail) pending.push({ email: { to: email, unsubscribeUrl: leave, ...mail }, ref: { userId, keys: [monthKey(month)] } });
+        })
+      );
+    }
+  }
+  pending.sort((a, b) => a.ref.userId.localeCompare(b.ref.userId));
+  return sendBatch(pending, (accepted) => recordDelivered(db, 'alert_deliveries', accepted));
+}
+
 export async function GET(req: Request) {
   if (!isAuthorizedCron(req)) return unauthorizedCron();
   const db = createSupabaseAdminClient();
@@ -67,6 +94,12 @@ export async function GET(req: Request) {
         return { reason };
       })
     : null;
+  const month = emailConfigured()
+    ? await runMonthly(db, now).catch((err) => {
+        console.error('[cron alerts, month]', err instanceof Error ? err.message : err);
+        return 'failed' as const;
+      })
+    : null;
   // The daily safety net for phones. Their own job runs after every update.
   const phones = pushKeys()
     ? await runPush(db, now).catch((err) => {
@@ -77,6 +110,7 @@ export async function GET(req: Request) {
   const brokers = brokerKeys();
   if (brokers) await endLapsed(db, brokers, Date.now() + BROKERS_MS).catch((err) => console.error('[cron alerts, brokers]', err instanceof Error ? err.message : err));
   if (!email) return NextResponse.json({ ok: false, reason: 'RESEND_API_KEY is not set', phones }, { status: 503 });
-  if ('reason' in email) return NextResponse.json({ ok: false, ...email, phones }, { status: 500 });
-  return NextResponse.json({ ok: email.failed === 0 && phones !== 'failed', ...email, phones });
+  if ('reason' in email) return NextResponse.json({ ok: false, ...email, phones, month }, { status: 500 });
+  const monthOk = month !== 'failed' && !month?.failed;
+  return NextResponse.json({ ok: email.failed === 0 && monthOk && phones !== 'failed', ...email, phones, month });
 }

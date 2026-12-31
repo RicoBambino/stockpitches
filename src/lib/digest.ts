@@ -63,9 +63,12 @@ export function buildDigest(events: FeedEvent[], setups: Setup[], now: Date): Di
   return { from, to, events: events.filter((e) => e.date >= from && e.date <= to), picks };
 }
 
+/** A failing check stays that way for months, and a reminder has its own email. */
+const isNews = (a: AlertItem) => a.kind !== 'check' && a.kind !== 'note';
+
 /** Setups change slowly and failing checks repeat, so only dated events count as news. */
 export function digestHasNews(content: DigestContent, personal: AlertItem[] = []): boolean {
-  return content.events.length > 0 || personal.some((a) => a.kind !== 'check' && a.kind !== 'note');
+  return content.events.length > 0 || personal.some(isNews);
 }
 
 const eventRow = (e: FeedEvent): EmailRow => ({
@@ -90,8 +93,9 @@ const pickRow = ({ setupTitle, row }: DigestPick): EmailRow => ({
 const list = (items: string[]) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
 
 function subjectFor(content: DigestContent, personal: AlertItem[]): string {
-  if (personal.length) {
-    const mine = [...new Set(personal.map((a) => a.ticker))];
+  const news = personal.filter(isNews);
+  if (news.length) {
+    const mine = [...new Set(news.map((a) => a.ticker))];
     return `Your week: ${list(mine.length > 3 ? [...mine.slice(0, 3), `${mine.length - 3} more`] : mine)}`;
   }
   const tickers = [...new Set(content.events.map((e) => e.ticker))];

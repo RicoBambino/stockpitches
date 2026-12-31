@@ -1,9 +1,17 @@
+import { Suspense } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { AddCheck } from '@/components/AddCheck';
 import { AddToPortfolio } from '@/components/AddToPortfolio';
+import { BeforeResults } from '@/components/BeforeResults';
 import { CompanyNews } from '@/components/CompanyNews';
+import { DividendCard } from '@/components/DividendCard';
+import { OwnersCard } from '@/components/OwnersCard';
+import { RisksCard } from '@/components/RisksCard';
+import { readDividend } from '@/engine/dividend';
+import { getDeeper } from '@/lib/deeper';
+import { readOwners, readRisks } from '@/lib/read-listed';
 import { FilingProgress } from '@/components/FilingProgress';
 import { InsiderTrades } from '@/components/InsiderTrades';
 import { JournalCard } from '@/components/Journal';
@@ -16,6 +24,8 @@ import { announcedOn, reportsSince } from '@/engine/results-report';
 import { formatDay } from '@/lib/format';
 import { nameOfListed, openOutside, type OutsideStock } from '@/lib/outside';
 import { getOlderOn, toJournalStock } from '@/lib/repository';
+import type { RiskRecord } from '@/engine/risk-factors';
+import type { Company } from '@/lib/types';
 import styles from './page.module.css';
 
 /** The state of the company in a sentence, for the top of the page and for search results. */
@@ -35,6 +45,27 @@ export function outsideHeadline({ company, notes, gap }: OutsideStock): string {
   return `${pitched}${growth}${news}`;
 }
 
+/** The engine keeps these for the larger companies. For any other, a reading that fails only leaves its card out. */
+async function Owners({ company, asOf }: { company: Company; asOf: string }) {
+  let file = getDeeper().owners[company.ticker];
+  if (!file && company.cik) {
+    await connection();
+    file = await readOwners(company.cik).catch(() => file);
+  }
+  return <OwnersCard name={company.name} file={file} asOf={asOf} />;
+}
+
+async function Risks({ company }: { company: Company }) {
+  const known = getDeeper();
+  // A company in the owners file has been looked at, so no record means there was nothing to compare.
+  let record: RiskRecord | null = known.risks[company.ticker] ?? null;
+  if (!record && !known.owners[company.ticker] && company.cik) {
+    await connection();
+    record = await readRisks(company.cik).catch(() => null);
+  }
+  return <RisksCard name={company.name} record={record} />;
+}
+
 export async function Outside({ ticker }: { ticker: string }) {
   const name = nameOfListed(ticker);
   if (!name) notFound();
@@ -52,7 +83,7 @@ export async function Outside({ ticker }: { ticker: string }) {
       </>
     );
   }
-  const { company, history, notes, gap, readAt } = stock;
+  const { company, history, notes, gap, readAt, foreign, preview } = stock;
   const since = new Date(Date.parse(readAt) - FILING_DAYS * 86_400_000).toISOString().slice(0, 10);
   const results = reportsSince(history, since, isFinancialCompany(company)).map((report) => ({
     report,
@@ -90,17 +121,27 @@ export async function Outside({ ticker }: { ticker: string }) {
 
       <div className={styles.grid}>
         <div className={styles.main}>
+          <BeforeResults name={company.name} preview={preview} />
           {!readable && (
             <section className="card">
               <h2>No figures to show</h2>
               <p style={{ marginBottom: 0 }}>
-                Funds and some foreign companies do not file the kind of report we read, so there are no figures for this one.
+                {foreign
+                  ? `${company.name} is a foreign company whose yearly figures we could not read. What it told the SEC during the year is below.`
+                  : 'Funds do not file the kind of report we read, so there are no figures for this one.'}
               </p>
             </section>
           )}
           <ResultsCard name={company.name} entries={results} />
           {history && <FilingProgress history={history} name={company.name} call={null} />}
-          <CompanyNews name={company.name} notes={notes} gap={gap} />
+          <DividendCard name={company.name} view={readDividend(company, history)} />
+          <CompanyNews name={company.name} notes={notes} gap={gap} foreign={foreign} />
+          <Suspense fallback={<p className="card muted">Looking up who owns more than 5%.</p>}>
+            <Owners company={company} asOf={readAt} />
+          </Suspense>
+          <Suspense fallback={<p className="card muted">Comparing the last two annual reports. This takes a few seconds the first time.</p>}>
+            <Risks company={company} />
+          </Suspense>
           <OlderOn ticker={company.ticker} name={company.name} />
           <InsiderTrades trades={company.insiderTrades ?? []} asOf={readAt} />
         </div>

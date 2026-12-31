@@ -84,6 +84,16 @@ export function withholdImplausibleFundamentals(company: Company): Company {
     next.fcfYieldPct = null;
   }
 
+  if (next.reportsIn) {
+    // Everything here is labelled in dollars. The filing history shows these amounts in their own money.
+    next.ttmRevenueUsdM = null;
+    next.ttmEbitdaUsdM = null;
+    next.ttmFcfUsdM = null;
+    next.cashUsdM = null;
+    next.totalDebtUsdM = null;
+    next.enterpriseValueUsdM = null;
+  }
+
   next.dataNotes = [...notes];
   return next;
 }

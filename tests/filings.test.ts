@@ -96,10 +96,9 @@ describe('reading filings between reports', () => {
 
   it('says when a company reports its news in other ways', () => {
     const read = { notes: [], read: ['1'] };
-    expect(noticeGap(read, '10-Q')).toBeNull();
-    expect(noticeGap(read, '20-F')).toBe('none');
-    expect(noticeGap({ notes: [], read: [] }, '10-Q')).toBe('none');
-    expect(noticeGap({ ...read, unread: 2 }, '10-Q')).toBe('part');
+    expect(noticeGap(read)).toBeNull();
+    expect(noticeGap({ notes: [], read: [] })).toBe('none');
+    expect(noticeGap({ ...read, unread: 2 })).toBe('part');
   });
 
   it('finds nothing on an empty page', () => {

@@ -10,8 +10,10 @@ import { fetchFilingNotes, type FilingNotes } from '@/engine/filing-notes';
 import { fetchRecentForm4Trades, type RecentSubmissions } from '@/engine/form4-ingestor';
 import { secFetch } from '@/engine/sec-universe';
 
-/** Amounts are in millions of US dollars. Null means the filings do not support a figure. */
+/** Amounts are in millions of `currency`, whatever the field is called. Null means the filings do not support a figure. */
 export interface XbrlFundamentals {
+  /** Left out for US dollars. */
+  currency?: string;
   revenueUsdM: number | null;
   revenueGrowthYoyPct: number | null;
   grossMarginPct: number | null;
@@ -66,7 +68,7 @@ type XbrlFactRow = {
 type ConceptMap = Record<string, { units?: Record<string, XbrlFactRow[]> }>;
 
 export interface CompanyFacts {
-  facts?: { 'us-gaap'?: ConceptMap; dei?: ConceptMap };
+  facts?: { 'us-gaap'?: ConceptMap; 'ifrs-full'?: ConceptMap; dei?: ConceptMap };
 }
 
 export interface Period {
@@ -87,6 +89,7 @@ export interface Period {
 
 /** Other forms can carry pro forma or partial figures. */
 const PERIODIC_FORM = /^(10-KT?|10-QT?|20-F|40-F|6-K)(\/A)?$/;
+const ANNUAL_FORM = /^(10-KT?|20-F|40-F)/;
 const FOREIGN_FORM = /^(20-F|40-F|6-K)/;
 export const DAY_MS = 86_400_000;
 export const MAX_FACT_AGE_DAYS = 550; // about 18 months
@@ -102,7 +105,7 @@ const isQuarter = (p: Period) => p.days >= 75 && p.days <= 115;
 export const toUsdM = (v: number) => round1(v / 1_000_000);
 
 /** Every period reported under one tag. Newest and longest first. */
-function readConcept(map: ConceptMap, concept: string, unit: 'USD' | 'shares'): Period[] {
+function readConcept(map: ConceptMap, concept: string, unit: string): Period[] {
   const rows = (map[concept]?.units?.[unit] ?? [])
     .filter((r) => typeof r.val === 'number' && r.end && PERIODIC_FORM.test(r.form ?? ''))
     .sort((a, b) => (a.filed ?? '').localeCompare(b.filed ?? ''));
@@ -121,7 +124,24 @@ function readConcept(map: ConceptMap, concept: string, unit: 'USD' | 'shares'): 
       restated: !!earlier && (earlier.restated || differs(r.val, earlier.val, 0.02)),
     });
   }
-  return [...byPeriod.values()].sort((a, b) => b.end.localeCompare(a.end) || b.days - a.days);
+  return withYearsNamed([...byPeriod.values()]).sort((a, b) => b.end.localeCompare(a.end) || b.days - a.days);
+}
+
+/**
+ * Some annual reports file the year's total with the dates of the last quarter, which makes that quarter look four times
+ * as large. It is the year when the year itself holds the same figure, or else when it is about four thirds of the nine
+ * months before.
+ */
+function withYearsNamed(rows: Period[]): Period[] {
+  return rows.flatMap((p) => {
+    if (!isQuarter(p) || !ANNUAL_FORM.test(p.form)) return [p];
+    const soFar = rows.find((r) => r.end === shiftDays(p.start, -1) && r.days > 240 && r.days < 300);
+    if (!soFar?.val) return [p];
+    const year = rows.find((r) => r.end === p.end && isYear(r));
+    if (year) return Math.abs(year.val - p.val) <= Math.abs(year.val) * 0.001 ? [] : [p];
+    const share = p.val / soFar.val;
+    return share > 1.25 && share < 1.42 ? [{ ...p, start: soFar.start, days: daysBetween(soFar.start, p.end) }] : [p];
+  });
 }
 
 const samePeriod = (a: Period, b: Period) => a.start === b.start && a.end === b.end;
@@ -136,7 +156,7 @@ function selectConcept(
   map: ConceptMap,
   concepts: string[],
   cutoff: string,
-  unit: 'USD' | 'shares' = 'USD'
+  unit = 'USD'
 ): Period[] {
   const series = concepts.map((c) => readConcept(map, c, unit)).filter((rows) => rows.length > 0);
   const best = series.reduce<Period[] | null>((a, b) => (a && a[0].end >= b[0].end ? a : b), null);
@@ -249,21 +269,28 @@ function growthYoyPct(rows: Period[]): number | null {
 /** Latest balance-sheet figure, in raw dollars. */
 const latest = (rows: Period[]): Period | null => rows[0] ?? null;
 
-function totalDebt(map: ConceptMap, cutoff: string): number | null {
-  const pick = (...concepts: string[]) => selectConcept(map, concepts, cutoff);
-  const everything = latest(pick('DebtLongtermAndShorttermCombinedAmount', 'DebtAndCapitalLeaseObligations'));
+function totalDebt({ map, currency }: Accounts, cutoff: string): number | null {
+  const pick = (...concepts: string[]) => selectConcept(map, concepts, cutoff, currency);
+  const everything = latest(pick('DebtLongtermAndShorttermCombinedAmount', 'DebtAndCapitalLeaseObligations', 'Borrowings'));
   // These two already include the current portion, so it must not be added again.
   const longTerm = latest(pick('LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities', 'LongTermDebt'));
   const noncurrent = latest(
-    pick('LongTermDebtNoncurrent', 'LongTermDebtAndCapitalLeaseObligations', 'ConvertibleDebtNoncurrent', 'LongTermNotesPayable')
+    pick(
+      'LongTermDebtNoncurrent',
+      'LongTermDebtAndCapitalLeaseObligations',
+      'ConvertibleDebtNoncurrent',
+      'LongTermNotesPayable',
+      'LongtermBorrowings',
+      'NoncurrentPortionOfNoncurrentBorrowings'
+    )
   );
   const end = [everything, longTerm, noncurrent].map((p) => p?.end ?? '').sort().pop();
   const at = (rows: Period[]) => rows.find((r) => r.end === (end || rows[0].end))?.val ?? 0;
   if (end && everything?.end === end) return everything.val;
 
-  const current = at(pick('LongTermDebtCurrent', 'LongTermDebtAndCapitalLeaseObligationsCurrent', 'ConvertibleDebtCurrent'));
-  const borrowings = at(pick('ShortTermBorrowings'));
-  const dueWithinYear = Math.max(at(pick('DebtCurrent')), current + borrowings);
+  const current = at(pick('LongTermDebtCurrent', 'LongTermDebtAndCapitalLeaseObligationsCurrent', 'ConvertibleDebtCurrent', 'CurrentPortionOfLongtermBorrowings'));
+  const borrowings = at(pick('ShortTermBorrowings', 'ShorttermBorrowings'));
+  const dueWithinYear = Math.max(at(pick('DebtCurrent', 'CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings')), current + borrowings);
   if (end) {
     return Math.max(
       longTerm?.end === end ? longTerm.val + borrowings : 0,
@@ -273,10 +300,47 @@ function totalDebt(map: ConceptMap, cutoff: string): number | null {
   return dueWithinYear || (latest(pick('DebtInstrumentCarryingAmount', 'NotesPayable', 'LineOfCredit'))?.val ?? null);
 }
 
+interface Accounts {
+  map: ConceptMap;
+  currency: string;
+}
+
+/** Tags that nearly every company files, to tell which accounts and which money it reports in. */
+const TELLTALE = [
+  'Revenues', 'RevenueFromContractWithCustomerExcludingAssessedTax', 'NetIncomeLoss', 'NetCashProvidedByUsedInOperatingActivities',
+  'Revenue', 'RevenueFromContractsWithCustomers', 'ProfitLoss', 'ProfitLossAttributableToOwnersOfParent', 'CashFlowsFromUsedInOperatingActivities',
+];
+
+/**
+ * Foreign companies report under international standards, in their own money, or both. Some add a dollar
+ * translation of the last year only, at that day's rate, which would make a falling currency look like
+ * falling sales. So the money with the most recent figures counts, and dollars only win a tie.
+ */
+export function chooseAccounts(file: CompanyFacts, cutoff: string): Accounts {
+  const maps = [file.facts?.['us-gaap'], file.facts?.['ifrs-full']].filter((m): m is ConceptMap => !!m);
+  let best: (Accounts & { rows: number }) | null = null;
+  for (const map of maps) {
+    const rows = new Map<string, number>();
+    for (const concept of TELLTALE) {
+      for (const unit of Object.keys(map[concept]?.units ?? {})) {
+        if (!/^[A-Z]{3}$/.test(unit)) continue;
+        const ends = map[concept].units![unit].filter((r) => PERIODIC_FORM.test(r.form ?? '')).map((r) => r.end);
+        if (!ends.some((end) => end >= cutoff)) continue;
+        // Counted as often as it was filed: each report repeats the past years, but translates only the last.
+        rows.set(unit, (rows.get(unit) ?? 0) + ends.filter((end) => end >= shiftDays(cutoff, -400)).length);
+      }
+    }
+    for (const [currency, count] of rows) {
+      if (!best || count > best.rows || (count === best.rows && currency === 'USD')) best = { map, currency, rows: count };
+    }
+  }
+  return best ?? { map: maps[0] ?? {}, currency: 'USD' };
+}
+
 /** Every reported period of each figure we use, under the tag the company files today. */
-export function readSeries(file: CompanyFacts, cutoff: string) {
-  const usGaap = file.facts?.['us-gaap'] ?? {};
-  const pick = (...concepts: string[]) => selectConcept(usGaap, concepts, cutoff);
+export function readSeries(file: CompanyFacts, cutoff: string, accounts = chooseAccounts(file, cutoff)) {
+  const { map: usGaap, currency } = accounts;
+  const pick = (...concepts: string[]) => selectConcept(usGaap, concepts, cutoff, currency);
 
   // `Revenues` comes first because it is the total; the contract tags leave out lease, interest and
   // premium income. Interest earned on idle cash is not revenue, so those tags are not listed.
@@ -287,9 +351,11 @@ export function readSeries(file: CompanyFacts, cutoff: string) {
     'RevenueFromContractWithCustomerIncludingAssessedTax',
     'SalesRevenueNet',
     'GrossInvestmentIncomeOperating',
-    'InterestAndDividendIncomeOperating'
+    'InterestAndDividendIncomeOperating',
+    'Revenue',
+    'RevenueFromContractsWithCustomers'
   );
-  let operatingIncome = pick('OperatingIncomeLoss', 'NetInvestmentIncome');
+  let operatingIncome = pick('OperatingIncomeLoss', 'NetInvestmentIncome', 'ProfitLossFromOperatingActivities');
   if (!operatingIncome.length) {
     // Some filers report no operating line. Pretax income alone would count interest as a cost.
     operatingIncome = addPeriods(
@@ -305,7 +371,9 @@ export function readSeries(file: CompanyFacts, cutoff: string) {
   let depreciation = pick(
     'DepreciationDepletionAndAmortization',
     'DepreciationAndAmortization',
-    'DepreciationAmortizationAndAccretionNet'
+    'DepreciationAmortizationAndAccretionNet',
+    'AdjustmentsForDepreciationAndAmortisationExpense',
+    'DepreciationAndAmortisationExpense'
   );
   if (!depreciation.length) {
     const amortization = pick('AmortizationOfIntangibleAssets');
@@ -314,19 +382,28 @@ export function readSeries(file: CompanyFacts, cutoff: string) {
   }
   const operatingCash = pick(
     'NetCashProvidedByUsedInOperatingActivities',
-    'NetCashProvidedByUsedInOperatingActivitiesContinuingOperations'
+    'NetCashProvidedByUsedInOperatingActivitiesContinuingOperations',
+    'CashFlowsFromUsedInOperatingActivities'
   );
   const capex = pick(
     'PaymentsToAcquirePropertyPlantAndEquipment',
     'PaymentsToAcquireProductiveAssets',
     'PaymentsToAcquireOtherPropertyPlantAndEquipment',
     'PaymentsForCapitalImprovements',
-    'PaymentsToAcquireOtherProductiveAssets'
+    'PaymentsToAcquireOtherProductiveAssets',
+    'PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities',
+    'PurchaseOfPropertyPlantAndEquipmentIntangibleAssetsOtherThanGoodwillInvestmentPropertyAndOtherNoncurrentAssets'
   );
 
   let shares = selectConcept(
     usGaap,
-    ['WeightedAverageNumberOfDilutedSharesOutstanding', 'WeightedAverageNumberOfShareOutstandingBasicAndDiluted', 'CommonStockSharesOutstanding'],
+    [
+      'WeightedAverageNumberOfDilutedSharesOutstanding',
+      'WeightedAverageNumberOfShareOutstandingBasicAndDiluted',
+      'CommonStockSharesOutstanding',
+      'AdjustedWeightedAverageShares',
+      'WeightedAverageShares',
+    ],
     cutoff,
     'shares'
   );
@@ -340,18 +417,47 @@ export function readSeries(file: CompanyFacts, cutoff: string) {
     operatingCash,
     capex,
     grossProfit: pick('GrossProfit'),
-    netIncome: pick('NetIncomeLoss', 'NetInvestmentIncome', 'ProfitLoss'),
-    cash: pick('CashAndCashEquivalentsAtCarryingValue', 'CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents', 'Cash'),
-    equity: pick('StockholdersEquity', 'AssetsNet', 'StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest'),
+    netIncome: pick('NetIncomeLoss', 'NetInvestmentIncome', 'ProfitLossAttributableToOwnersOfParent', 'ProfitLoss'),
+    cash: pick(
+      'CashAndCashEquivalentsAtCarryingValue',
+      'CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents',
+      'Cash',
+      'CashAndCashEquivalents'
+    ),
+    equity: pick(
+      'StockholdersEquity',
+      'AssetsNet',
+      'StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest',
+      'EquityAttributableToOwnersOfParent',
+      'Equity'
+    ),
     shares,
+    dividends: pick(
+      'PaymentsOfDividendsCommonStock',
+      'PaymentsOfOrdinaryDividends',
+      'PaymentsOfDividends',
+      'PaymentsOfDividendsAndDividendEquivalentsOnCommonStockAndRestrictedStockUnits',
+      'PaymentsOfCapitalDistribution',
+      'DividendsPaidToEquityHoldersOfParentClassifiedAsFinancingActivities',
+      'DividendsPaidClassifiedAsFinancingActivities',
+      'DividendsPaidOrdinaryShares'
+    ),
+    dividendPerShare: selectConcept(
+      usGaap,
+      ['CommonStockDividendsPerShareDeclared', 'CommonStockDividendsPerShareCashPaid', 'DividendsPaidOrdinarySharesPerShare'],
+      cutoff,
+      `${currency}/shares`
+    ),
   };
 }
 
 /** Pure reader of an EDGAR `companyfacts` file. `asOf` is the date the figures are judged from. */
 export function readFundamentals(file: CompanyFacts, asOf: string): XbrlFundamentals {
   const cutoff = shiftDays(asOf.slice(0, 10), -MAX_FACT_AGE_DAYS);
+  const accounts = chooseAccounts(file, cutoff);
   const { revenue, operatingIncome, depreciation, operatingCash, capex, grossProfit, netIncome, shares, ...balance } =
-    readSeries(file, cutoff);
+    readSeries(file, cutoff, accounts);
+  const isDollars = accounts.currency === 'USD';
 
   const single = (rows: Period[]) => twelveMonthsTogether(cutoff, rows)?.[0] ?? null;
   // A shell that merged with a business reports zero for its last year as a shell.
@@ -365,7 +471,7 @@ export function readFundamentals(file: CompanyFacts, asOf: string): XbrlFundamen
 
   const cash = latest(balance.cash);
   const equity = latest(balance.equity);
-  const debt = totalDebt(file.facts?.['us-gaap'] ?? {}, cutoff);
+  const debt = totalDebt(accounts, cutoff);
   // The shortest period is the latest quarter; the year-to-date average lags it.
   const latestShares = shares.filter((s) => s.end === shares[0].end).pop() ?? null;
   const priorShares =
@@ -373,6 +479,7 @@ export function readFundamentals(file: CompanyFacts, asOf: string): XbrlFundamen
     shares.find((s) => near(s.end, shiftDays(latestShares.end, -365)) && Math.abs(s.days - latestShares.days) <= 10);
 
   return {
+    ...(!isDollars && { currency: accounts.currency }),
     revenueUsdM: revenueUsd === null ? null : toUsdM(revenueUsd),
     revenueGrowthYoyPct: growthYoyPct(revenue),
     grossMarginPct: marginPct(cutoff, grossProfit, revenue),
@@ -385,7 +492,8 @@ export function readFundamentals(file: CompanyFacts, asOf: string): XbrlFundamen
     totalDebtUsdM: debt === null ? null : toUsdM(debt),
     equityUsdM: equity && toUsdM(equity.val),
     // Foreign filers count ordinary shares while the US price is per ADS, so the two do not multiply.
-    dilutedShares: latestShares && !FOREIGN_FORM.test(latestShares.form) ? latestShares.val : null,
+    // Nor can a dollar price be set against profits in another currency.
+    dilutedShares: latestShares && isDollars && !FOREIGN_FORM.test(latestShares.form) ? latestShares.val : null,
     sharesChangeYoyPct:
       // A tenfold change is a merger or a change of unit, not dilution.
       latestShares && priorShares && latestShares.val < priorShares.val * 10 && priorShares.val < latestShares.val * 10

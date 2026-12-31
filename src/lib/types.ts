@@ -177,6 +177,8 @@ export interface Company {
   roicPct: number | null;
   netDebtEbitda: number | null;
   dilutedShares: number | null;
+  /** The currency of its reports when that is not the US dollar. The amounts below are then left out, the ratios are not. */
+  reportsIn?: string;
   ttmRevenueUsdM: number | null;
   ttmEbitdaUsdM: number | null;
   ttmFcfUsdM: number | null;

@@ -1,0 +1,96 @@
+h3.sub:not(:first-child) {
+  margin: 22px 0 8px;
+  font-size: 16px;
+}
+
+.quotes,
+.pairs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quotes li {
+  margin-bottom: 12px;
+  padding: 2px 0 2px 14px;
+  border-left: 3px solid var(--accent-emerald);
+}
+
+.quotes li.dropped {
+  border-left-color: var(--border-strong);
+}
+
+.quotes p,
+.pair p {
+  margin: 0 0 4px;
+  font-size: 14px;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.pairs > li {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.pair h4 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.flag {
+  width: fit-content;
+  margin: 0 0 10px;
+  padding: 3px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-amber-soft);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-amber);
+}
+
+.pair ins,
+.pair del {
+  padding: 1px 2px;
+  border-radius: 3px;
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.pair ins {
+  background: var(--accent-emerald-soft);
+}
+
+.pair del {
+  background: var(--accent-crimson-soft);
+}
+
+.more {
+  margin: 14px 0;
+}
+
+.more summary {
+  width: fit-content;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent-emerald);
+}
+
+.more ul {
+  margin-top: 12px;
+}
+
+@media (max-width: 720px) {
+  .pair {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}

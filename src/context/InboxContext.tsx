@@ -26,8 +26,8 @@ const UNREAD_DAYS = 30;
 const InboxContext = createContext<InboxValue | null>(null);
 
 /** Only what decides the answer. Shares, costs and notes never leave the browser from here. */
-function question(p: Portfolio): string | null {
-  if (![p.positions, p.follows, p.theses, p.priceAlerts, p.screens, p.notes].some((list) => list.length)) return null;
+export function question(p: Portfolio): string | null {
+  if (![p.positions, p.follows, p.theses, p.priceAlerts, p.screens, p.notes, p.cases].some((list) => list.length) && !p.marketInsiders) return null;
   return JSON.stringify({
     positions: p.positions.map(({ ticker, addedAt }) => ({ ticker, addedAt })),
     follows: p.follows,
@@ -35,6 +35,8 @@ function question(p: Portfolio): string | null {
     priceAlerts: p.priceAlerts,
     screens: p.screens,
     notes: p.notes.map((n) => ({ ...n, text: '' })),
+    cases: p.cases,
+    marketInsiders: p.marketInsiders,
   });
 }
 

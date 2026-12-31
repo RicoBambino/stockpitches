@@ -14,6 +14,8 @@ StockPitches collects public stock pitches, records the price at the next market
 | `/shorts`, `/insiders`, `/brief` | all | all |
 | `/stocks/[ticker]` dossier | summary, plus 3 full dossiers a month | all |
 | `/stocks/[ticker]` for a stock nobody pitched | its filings, warnings and reports | all |
+| `/check` how the public picks of any newsletter did | all | all |
+| `/dividends` whether each dividend is covered | all | all |
 | `/replay` a year of past alerts for any stocks | all | all |
 | `/map` every stock by result, price or signal | all | all |
 | `/valuation` what a price assumes about growth | all | all |
@@ -32,7 +34,8 @@ StockPitches collects public stock pitches, records the price at the next market
 | `/simulator` | four ready-made tests | any rules |
 | `/portfolio` holdings and followed authors | 5 stocks | 200, and read from a broker |
 | `/portfolio/inbox` | changes to a call are 7 days late | no delay, and by email |
-| `/portfolio/alerts` prices, own checks, saved screens | 3, 1 and 1 | 200, 200 and 20, and by email |
+| `/portfolio/alerts` prices, own checks, saved screens, followed cases | 3, 1, 1 and 1 | 200, 200, 20 and 100, and by email |
+| `/portfolio/month` what a month brought, and what the stock did after | all | also by email |
 | `/portfolio/checkup` | what stands out | also the past year of the mix |
 | `/portfolio/results` against the S&P 500, from the day you bought | all | all |
 | `/portfolio/journal` notes that come back for review | 10 notes | 500, and reminders by email |
@@ -68,6 +71,8 @@ The same action keeps the other files in `data/` up to date:
 | Command | Writes | What it is |
 | --- | --- | --- |
 | `npm run engine:wider` | `wider.json`, `listed.json` | filings of large companies nobody has pitched, and the list of US stocks |
+| `npm run engine:market` | `insider-buys.json` | two months of insider purchases in every US-listed company |
+| `npm run engine:deeper` | `owners.json`, `risks.json` | holders above 5%, and what changed in the risks of the annual report |
 | `npm run engine:lock` | `locks.json` | each week's screens, chained by a code so that an old list cannot be changed quietly |
 | `npm run engine:older` | `older.json` | prices for the older calls in `older-posts.json`, which was read by hand |
 
@@ -85,6 +90,11 @@ Everything a reader sees is computed from that file when the site loads it:
 | `financial-history.ts`, `reported.ts` | the figures for past quarters and years. `data/reported.json` is a first reading, used until the engine writes its own |
 | `author-words.ts`, `read-post.ts` | what an author claimed, with the quote, and whether it came true |
 | `filing-notes.ts`, `results-report.ts` | warnings in filings, and what each report said |
+| `foreign-notes.ts` | the same for companies from abroad, from their 6-K |
+| `market-scan.ts`, `insider-groups.ts` | insider purchases across the market, and when several belong together |
+| `dividend.ts`, `owners.ts`, `risk-factors.ts` | whether a dividend is covered, who owns a lot, and which risks are new |
+| `before-results.ts`, `case.ts` | the note before a report, and the claims of a case someone follows |
+| `newsletter.ts`, `feed-xml.ts`, `robots-txt.ts` | the calls in the posts of any newsletter |
 | `older.ts`, `locks.ts` | older calls, and the record of our own screens |
 | `valuation-base.ts` | the starting point of the price calculator |
 | `aging.ts`, `year-review.ts` | how calls do over time, and the year's results |
@@ -105,7 +115,7 @@ It lists what is waiting and prints the lines to add to `src/data/editorial-over
 
 Copy `.env.example` to `.env.local` for local work, and add the same names in Vercel under Settings, Environment Variables.
 
-1. **Price data.** Without a key the engine uses Yahoo, whose terms do not allow commercial use. Get a licensed feed before charging anyone. Tiingo and EODHD are supported: add `TIINGO_API_KEY` or `EODHD_API_KEY` as a repository secret on GitHub, because that is where prices are fetched.
+1. **Price data.** Without a key the engine uses Yahoo, whose terms do not allow commercial use. Get a licensed feed before charging anyone. Tiingo and EODHD are supported: add `TIINGO_API_KEY` or `EODHD_API_KEY` in two places: as a repository secret on GitHub, where the prices of every call are fetched, and in Vercel, because `/check` fetches prices when a visitor asks for them. Until Vercel has a key, `/check` stays closed on the live site and says so. It works in previews and locally. A check has no limit per visitor, only three at once, and each answer is kept for a day.
 2. **Vercel.** Move the project to a Pro plan. The free plan is for non-commercial use.
 3. **Supabase.** Run the three files in `supabase/migrations/` in the SQL editor, in order. They are safe to run twice and create no tables outside the `stockpitches` schema. Expose that schema under Settings, API, and add your domain to the redirect URLs under Authentication. A project of its own is best: if you share one with another app, both apps share the sign-in emails and the list of users, so keep the other app's Site URL, and delete a reader's rows in `stockpitches` and not their login.
 4. **Stripe.** Add the secret key and a webhook to `https://stockpitches.com/api/stripe/webhook` with these events: `checkout.session.completed`, `customer.updated`, `invoice.paid`, `invoice.payment_failed`, and `customer.subscription.` followed by `created`, `updated`, `deleted`, `paused`, `resumed` and `trial_will_end`. No products or prices need creating. In the customer portal settings, allow cancelling and updating the card. The site sends the trial reminder itself, so leave Stripe's own one off.

@@ -1,28 +1,31 @@
+import { claimsOf, isSettled } from '@/engine/case';
 import type { EnrichedStore } from '@/engine/enrich';
+import type { InsiderGroup } from '@/engine/insider-groups';
 import { eventPath, type EventType, type FeedEvent } from '@/engine/events';
 import {
   describeThesis,
   formatMetric,
   gradeUserThesis,
   THESIS_METRICS,
+  type FollowedCase,
   type Note,
   type Portfolio,
   type PriceAlert,
   type UserThesis,
 } from '@/lib/portfolio';
-import { formatDay } from '@/lib/format';
-import type { DailyBar } from '@/lib/types';
+import { formatDay, formatUsdCompact } from '@/lib/format';
+import type { DailyBar, ThesisClaim } from '@/lib/types';
 
 /**
  * What a reader should hear about. The inbox, the alert email and the weekly brief all build their
  * list here, so they can never disagree.
  */
-export type AlertStore = Pick<EnrichedStore, 'calls' | 'companies'>;
+export type AlertStore = Pick<EnrichedStore, 'calls' | 'companies'> & Partial<Pick<EnrichedStore, 'claims'>>;
 
 export interface AlertItem {
   /** Recorded once the email is accepted, so the same item is never sent twice. */
   key: string;
-  kind: 'check' | 'price' | 'screen' | 'note' | 'stock' | 'author';
+  kind: 'check' | 'price' | 'screen' | 'note' | 'stock' | 'case' | 'author' | 'market';
   type?: EventType;
   ticker: string;
   companySlug: string;
@@ -48,12 +51,26 @@ export interface AlertExtras {
   /** Price alert id to the day its price was first reached. */
   reached?: ReadonlyMap<string, string>;
   matches?: ScreenMatch[];
+  /** Groups of insiders across the market, newest first. Only used for readers who asked for them. */
+  groups?: MarketGroup[];
   /** Notes whose review day has come by this day are due. */
   today?: string;
+  /** Leaves out the figures behind our own checks, which come with Pro. */
+  freePlan?: boolean;
 }
 
+/** A group of insiders with the name of the company, which the raw filings do not carry. */
+export interface MarketGroup extends InsiderGroup {
+  companyName: string;
+  companySlug: string;
+}
+
+/** Groups this large are worth a message. Every group is on the page. */
+export const MARKET_ALERT_USD = 500_000;
+
 /** Where an item leads. A reminder opens the note, everything else the stock. */
-export const alertPath = (a: Pick<AlertItem, 'kind' | 'companySlug' | 'type'>) => (a.kind === 'note' ? '/portfolio/journal' : eventPath(a));
+export const alertPath = (a: Pick<AlertItem, 'kind' | 'companySlug' | 'type'>) =>
+  a.kind === 'note' ? '/portfolio/journal' : a.kind === 'market' ? `/stocks/${encodeURIComponent(a.companySlug)}#insiders` : eventPath(a);
 
 const lowerFirst = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
 
@@ -68,8 +85,10 @@ export const noteKey = (n: Pick<Note, 'id' | 'reviewOn'>) => `note:${n.id}:${n.r
 export const isDue = (n: Pick<Note, 'reviewOn'>, today: string) => n.reviewOn !== null && n.reviewOn <= today;
 export const screenKey = (m: Pick<ScreenMatch, 'screenId' | 'ticker'>) => `screen:${m.screenId}:${m.ticker}`;
 
+export const caseKey = (item: Pick<FollowedCase, 'id'>, claim: Pick<ThesisClaim, 'id' | 'status'>) => `case:${item.id}:${claim.id}:${claim.status}`;
+
 /** These keys describe something that stays true, so their delivery records must not expire. */
-export const LASTING_KEYS = ['thesis:', 'price:', 'screen:', 'note:'] as const;
+export const LASTING_KEYS = ['thesis:', 'price:', 'screen:', 'note:', 'case:'] as const;
 
 function observedSentence(t: UserThesis, observed: number): string {
   const value = formatMetric(t.metric, observed);
@@ -143,7 +162,7 @@ export function buildAlertsForUser(
   events: FeedEvent[],
   store: AlertStore,
   since: Date,
-  { reached = new Map(), matches = [], today = '' }: AlertExtras = {}
+  { reached = new Map(), matches = [], groups = [], today = '', freePlan = false }: AlertExtras = {}
 ): AlertItem[] {
   const companies = new Map(store.companies.map((c) => [c.ticker.toUpperCase(), c]));
   const firstDay = since.toISOString().slice(0, 10);
@@ -213,19 +232,66 @@ export function buildAlertsForUser(
     });
   }
 
+  const callById = new Map(store.calls.map((c) => [c.id, c]));
+  for (const item of portfolio.cases) {
+    const call = callById.get(item.callId);
+    if (!call) continue;
+    const known = new Set(item.known);
+    for (const claim of claimsOf(call, store.claims ?? [])) {
+      if (!isSettled(claim) || known.has(claim.id)) continue;
+      const failed = claim.status === 'broken';
+      const isOpen = !freePlan || claim.origin === 'author';
+      alerts.push({
+        key: caseKey(item, claim),
+        kind: 'case',
+        ticker: call.ticker,
+        companySlug: call.companySlug,
+        title: `${call.authorFirm} on ${call.companyName}: “${claim.statement}” ${failed ? 'no longer holds' : 'came true'}`,
+        detail: isOpen ? (claim.latestEvidenceSummary ?? 'See the call for what changed.') : 'Pro shows the figure and the filing behind it.',
+        date: null,
+        tone: failed ? 'negative' : 'positive',
+        sourceUrl: isOpen ? claim.latestFilingUrl : null,
+      });
+    }
+  }
+
   const held = new Set(portfolio.positions.map((p) => p.ticker.toUpperCase()));
+  if (portfolio.marketInsiders) {
+    for (const { alert, ...g } of groups) {
+      // For a stock on the list the same purchases already arrive as news about that stock.
+      if (!alert || alert.known < firstDay || held.has(g.ticker)) continue;
+      const [first, second] = alert.people;
+      alerts.push({
+        key: g.id,
+        kind: 'market',
+        type: 'insider_buying',
+        ticker: g.ticker,
+        companySlug: g.companySlug,
+        title: `${alert.people.length} insiders bought ${formatUsdCompact(alert.usd)} of ${g.companyName}`,
+        detail: `${first.who} (${first.role}) bought ${formatUsdCompact(first.usd)} and ${second.who} (${second.role}) ${formatUsdCompact(second.usd)}, ${alert.from === alert.to ? `all on ${formatDay(alert.to)}` : `all between ${formatDay(alert.from)} and ${formatDay(alert.to)}`}.`,
+        date: alert.known,
+        tone: 'positive',
+        sourceUrl: first.url,
+      });
+    }
+  }
+
   const follows = new Set(portfolio.follows);
   const authorOf = authorsByCall(store);
+  const cases = new Map(portfolio.cases.map((c) => [c.callId, c.createdAt.slice(0, 10)]));
   const seen = new Set<string>();
   for (const e of events) {
     if (e.date < firstDay || seen.has(e.id)) continue;
     const isHeld = held.has(e.ticker.toUpperCase());
-    const author = authorOf.get(callIdOf(e.id));
-    if (!isHeld && !(author && follows.has(author))) continue;
+    const about = callIdOf(e.id);
+    const author = authorOf.get(about);
+    // The call itself is not news to someone who chose to follow it.
+    const isCase = cases.has(about) && e.type !== 'new_call' && e.type !== 'short_report' && e.date >= cases.get(about)!;
+    if (!isHeld && !isCase && !(author && follows.has(author))) continue;
     seen.add(e.id);
     alerts.push({
       key: e.id,
-      kind: isHeld ? 'stock' : 'author',
+      kind: isHeld ? 'stock' : isCase ? 'case' : 'author',
       type: e.type,
       ticker: e.ticker,
       companySlug: e.companySlug,
@@ -258,6 +324,10 @@ export function settledKeys(
     ...portfolio.priceAlerts.map(priceKey),
     ...portfolio.notes.map(noteKey),
     ...matches.map(screenKey),
+    ...portfolio.cases.flatMap((item) => {
+      const call = store.calls.find((c) => c.id === item.callId);
+      return call ? claimsOf(call, store.claims ?? []).map((claim) => caseKey(item, claim)) : [];
+    }),
   ]);
   return [...delivered].filter((key) => LASTING_KEYS.some((p) => key.startsWith(p)) && !open.has(key));
 }

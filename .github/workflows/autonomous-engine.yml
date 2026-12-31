@@ -15,7 +15,7 @@ concurrency:
 jobs:
   run-engine:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -50,6 +50,22 @@ jobs:
           SEC_USER_AGENT: "StockPitches.com Research Engine (research@stockpitches.com)"
         run: npm run engine:wider
 
+      # Every purchase that insiders of US-listed companies reported since the last run.
+      - name: Read insider purchases across the market
+        continue-on-error: true
+        env:
+          MARKET_MINUTES: '8'
+          SEC_USER_AGENT: "StockPitches.com Research Engine (research@stockpitches.com)"
+        run: npm run engine:market
+
+      # Who owns more than 5%, and what changed in the risks of the annual report. The oldest readings go first.
+      - name: Read big owners and risk factors
+        continue-on-error: true
+        env:
+          DEEPER_MINUTES: '12'
+          SEC_USER_AGENT: "StockPitches.com Research Engine (research@stockpitches.com)"
+        run: npm run engine:deeper
+
       # Once a week the screens are saved for good, so they can be scored later. Older weeks are never edited.
       - name: Lock this week's screens
         continue-on-error: true
@@ -61,10 +77,10 @@ jobs:
 
       - name: Commit refreshed engine snapshot if changed
         run: |
-          if [ -n "$(git status --porcelain data/engine-store.json data/wider.json data/listed.json data/locks.json data/older.json)" ]; then
+          if [ -n "$(git status --porcelain data/engine-store.json data/wider.json data/listed.json data/locks.json data/older.json data/insider-buys.json data/owners.json data/risks.json)" ]; then
             git config user.name "StockPitches Engine Bot"
             git config user.email "engine@stockpitches.com"
-            git add data/engine-store.json data/wider.json data/listed.json data/locks.json data/older.json
+            git add data/engine-store.json data/wider.json data/listed.json data/locks.json data/older.json data/insider-buys.json data/owners.json data/risks.json
             git commit -m "chore(engine): autonomous stock pitches & conviction score refresh"
             git push
           fi

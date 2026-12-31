@@ -1,3 +1,4 @@
+import type { CoverStatus } from '@/engine/dividend';
 import { z } from 'zod';
 import { PRO_LIMITS } from '@/lib/plans';
 import type { Call, Company } from '@/lib/types';
@@ -86,6 +87,15 @@ export const SavedScreenSchema = z.object({
   createdAt: z.string().max(40),
 });
 
+/** One author's call that the reader watches: every claim behind it, without writing the checks themselves. */
+export const FollowedCaseSchema = z.object({
+  id: z.string().min(1).max(40),
+  callId: z.string().min(1).max(200),
+  /** Claims that had already failed or come true on the day it was followed. Those are not news. */
+  known: z.array(z.string().max(200)).max(60).default([]),
+  createdAt: z.string().max(40),
+});
+
 export const MAX_READ = 600;
 
 /**
@@ -101,13 +111,16 @@ export const PortfolioSchema = z.object({
   calls: z.array(OwnCallSchema).max(PRO_LIMITS.calls).default([]),
   screens: z.array(SavedScreenSchema).max(PRO_LIMITS.screens).default([]),
   notes: z.array(NoteSchema).max(PRO_LIMITS.notes).default([]),
+  cases: z.array(FollowedCaseSchema).max(PRO_LIMITS.cases).default([]),
+  /** Wants to hear when several insiders buy the same stock, whether it is on the list or not. */
+  marketInsiders: z.boolean().default(false),
   /** The secret half of the reader's private calendar and feed addresses. */
   feedKey: z.uuid().nullable().default(null),
   /** Keys of inbox items already read. */
   read: z.array(z.string().max(160)).max(MAX_READ).default([]),
 });
 
-export const ADDED_LATER = ['priceAlerts', 'calls', 'screens', 'notes', 'feedKey', 'read'] as const;
+export const ADDED_LATER = ['priceAlerts', 'calls', 'screens', 'notes', 'cases', 'marketInsiders', 'feedKey', 'read'] as const;
 
 /**
  * What a tab sends, completed with what it may not know about. Lists and purchase dates added after it
@@ -132,6 +145,7 @@ export type PriceAlert = z.infer<typeof PriceAlertSchema>;
 export type OwnCall = z.infer<typeof OwnCallSchema>;
 export type Note = z.infer<typeof NoteSchema>;
 export type SavedScreen = z.infer<typeof SavedScreenSchema>;
+export type FollowedCase = z.infer<typeof FollowedCaseSchema>;
 export type Portfolio = z.infer<typeof PortfolioSchema>;
 
 export const EMPTY_PORTFOLIO: Portfolio = {
@@ -142,6 +156,8 @@ export const EMPTY_PORTFOLIO: Portfolio = {
   calls: [],
   screens: [],
   notes: [],
+  cases: [],
+  marketInsiders: false,
   feedKey: null,
   read: [],
 };
@@ -198,6 +214,8 @@ export interface CoverageCard extends Pick<Company, ThesisMetric> {
   /** When we expect the next quarterly or annual report, estimated from earlier ones. */
   nextReport: string | null;
   calls: CoverageCall[];
+  /** Null for a company that pays none, or whose filings do not show it. */
+  dividend: { status: CoverStatus; words: string; cut: boolean } | null;
   /** Nobody we follow has pitched it: we have its filings, but no price. */
   outside?: true;
 }

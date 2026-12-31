@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { measureCall, MIN_SESSIONS_TO_SCORE } from '@/engine/calls';
-import type { ListedRow } from '@/engine/listed';
+import { LARGE_COMPANIES, type ListedRow } from '@/engine/listed';
 import { getActiveMarketProvider } from '@/engine/market-provider';
 import { firstPosts, olderId, type OlderCall, type OlderPost } from '@/engine/older';
 import { getLiveStore, STORE_PATH } from '@/lib/repository';
@@ -13,8 +13,6 @@ import type { DailyBar } from '@/lib/types';
  * call. Only the results are kept: the site needs no price history for them.
  */
 const AT_ONCE = 6;
-/** The list of companies is ordered by size. About this many are above $5 billion, where we compare with the S&P 500. */
-const LARGE = 2200;
 
 async function main() {
   const store = getLiveStore();
@@ -56,7 +54,7 @@ async function main() {
   if (!bars.SPY?.length || !bars.IWM?.length) throw new Error('No prices for the index, so nothing was changed');
 
   const older: OlderCall[] = posts.map((p) => {
-    const benchmark = known.get(p.ticker)?.benchmarkTicker ?? ((rank.get(p.ticker) ?? Infinity) < LARGE ? 'SPY' : 'IWM');
+    const benchmark = known.get(p.ticker)?.benchmarkTicker ?? ((rank.get(p.ticker) ?? Infinity) < LARGE_COMPANIES ? 'SPY' : 'IWM');
     const perf = measureCall(p.at, p.side, bars[p.ticker] ?? [], bars[benchmark] ?? bars.SPY);
     const id = olderId(p);
     const result =

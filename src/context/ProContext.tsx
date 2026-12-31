@@ -6,6 +6,7 @@ import {
   EMPTY_PORTFOLIO,
   MAX_READ,
   PortfolioSchema,
+  type FollowedCase,
   type Note,
   type OwnCall,
   type Portfolio,
@@ -53,6 +54,9 @@ interface ProContextValue {
   addNote: (note: New<Note>) => AddResult;
   updateNote: (id: string, patch: Partial<Note>) => void;
   removeNote: (id: string) => void;
+  addCase: (item: New<FollowedCase>) => AddResult;
+  removeCase: (id: string) => void;
+  setMarketInsiders: (on: boolean) => void;
   /** Makes new private links, which switches the old ones off, or only switches them off. False when it failed. */
   switchLinks: (on: boolean) => Promise<boolean>;
   /** Replaces the list of read inbox items. */
@@ -96,7 +100,7 @@ function readLocal(): Portfolio {
 }
 
 const hasContent = (p: Portfolio) =>
-  [p.positions, p.theses, p.follows, p.priceAlerts, p.calls, p.screens, p.notes].some((list) => list.length > 0);
+  [p.positions, p.theses, p.follows, p.priceAlerts, p.calls, p.screens, p.notes, p.cases].some((list) => list.length > 0) || p.marketInsiders;
 
 /**
  * Subscription state always comes from the server. Portfolio data lives in this browser until the
@@ -297,6 +301,9 @@ export function ProProvider({ children }: { children: React.ReactNode }) {
     addNote: (note) => append('notes', note, (n) => n.ticker === note.ticker && n.text === note.text),
     updateNote: (id, patch) => save({ notes: patched(latest.current.notes, id, patch) }),
     removeNote: (id) => save({ notes: without(latest.current.notes, id) }),
+    addCase: (item) => append('cases', item, (c) => c.callId === item.callId),
+    removeCase: (id) => save({ cases: without(latest.current.cases, id) }),
+    setMarketInsiders: (marketInsiders) => save({ marketInsiders }),
     switchLinks: async (on) => {
       try {
         const res = await fetch('/api/portfolio/links', {

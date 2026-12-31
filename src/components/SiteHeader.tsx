@@ -31,14 +31,16 @@ const TOOLS: { title: string; items: Item[] }[] = [
       { href: '/map', label: 'Market map', note: 'Every stock on one page' },
       { href: '/screener', label: 'Screener', note: 'Filter stocks your way' },
       { href: '/shorts', label: 'Short reports', note: 'The case against' },
-      { href: '/insiders', label: 'Insider buying', note: 'Executives using their own money' },
+      { href: '/insiders', label: 'Insider buying', note: 'Across every US stock' },
       { href: '/calendar', label: 'Calendar', note: 'Reports and milestones ahead' },
       { href: '/results', label: 'Results', note: 'What the latest reports changed' },
+      { href: '/dividends', label: 'Dividends', note: 'Who can pay, and who cannot' },
     ],
   },
   {
     title: 'Test an idea',
     items: [
+      { href: '/check', label: 'Check a newsletter', note: 'Before you pay for one' },
       { href: '/valuation', label: 'What has to be true', note: 'The growth a price needs' },
       { href: '/compare', label: 'Compare stocks', note: 'Up to four side by side' },
       { href: '/timing', label: 'Is it too late?', note: 'How calls do as they age' },

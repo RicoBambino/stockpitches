@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { MIN_SESSIONS_TO_SCORE } from '@/engine/calls';
+import { THIN_PCT } from '@/engine/dividend';
+import { GROUP_DAYS } from '@/engine/insider-groups';
 import { INSIDER_WINDOW_DAYS, MIN_COVERAGE_PCT } from '@/engine/signal-score';
 import { COST_PCT_PER_SIDE } from '@/engine/simulator';
 import { MIN_CALLS_TO_RANK } from '@/engine/track-record';
@@ -108,6 +110,46 @@ export default function MethodologyPage() {
         Companies have to report some events within days, such as a change of auditor, figures that can no longer be relied on, a
         missed listing rule or a late report. We read these notices for every stock we follow, and we link the filing each time.
         A notice says that something happened. It does not say how bad it is.
+      </p>
+
+      <h2>Insiders across the market</h2>
+      <p>
+        Every day the SEC lists the trades that executives, directors and large shareholders report. We read every open-market
+        purchase in a US-listed company. Three or more executives or directors within {GROUP_DAYS} days count as a group. Purchases
+        under a fixed plan, offerings where everybody paid the same price, and trades reported more than {GROUP_DAYS} days late do
+        not count. Some filers type a price that cannot be right, and we leave those out.
+      </p>
+
+      <h2 id="dividends">Is the dividend covered</h2>
+      <p>
+        We compare the dividends a company paid over its latest twelve months with the free cash flow of the same months. Banks,
+        insurers and utilities are measured by net profit, and property companies by operating cash flow, because free cash flow
+        misleads there. Above 100% the dividend is not covered. Above {THIN_PCT}% there is little to spare. One poor year can be
+        paid from savings, so this is a reason to look and not a forecast of a cut.
+      </p>
+
+      <h2>Owners and annual reports</h2>
+      <p>
+        Anyone who holds more than 5% of a company has to file, and we show the latest filing of each. Index funds are listed but
+        cause no alert. For annual reports we compare the risk section with the one from the year before, paragraph by paragraph.
+        We show wording that is new, gone or changed. New wording can be a lawyer being careful, so read it in the filing.
+      </p>
+
+      <h2>Companies from abroad</h2>
+      <p>
+        They report to the SEC on other forms, often twice a year and in their own currency. We show their figures in that currency
+        and do not mix them with a share price in dollars. Some countries let them report insider trades at home, so an empty
+        list there does not mean that nobody traded.
+      </p>
+
+      <h2>Checking a newsletter</h2>
+      <p>
+        <Link href="/check" className="text-link">
+          Our newsletter check
+        </Link>{' '}
+        reads the posts a site offers to everyone and counts the ones that name one US stock and take a side, or are a write-up of a
+        single stock. Only the first post on a stock counts. A program does this without anyone looking over it, so the results stay
+        off our scoreboard. If a site asks programs to stay away, we do.
       </p>
 
       <h2>Stocks nobody has pitched</h2>

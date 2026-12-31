@@ -4,12 +4,14 @@ import { notFound } from 'next/navigation';
 import { HORIZONS, MIN_SESSIONS_TO_SCORE } from '@/engine/calls';
 import { formatCurrency, formatDay, formatSignedPct, SITE_URL, withReferralUtm } from '@/lib/format';
 import { receiptSummary, receiptTitle, verdict } from '@/lib/receipt';
-import { getCallById, getCalls, getSaid, getTrackRecord } from '@/lib/repository';
+import { claimsOf, isSettled } from '@/engine/case';
+import { getCallById, getCalls, getLiveStore, getSaid, getTrackRecord } from '@/lib/repository';
 import { chartRange } from '@/lib/series';
 import { SaidByAuthor } from '@/components/AuthorSaid';
 import { AuthorWord } from '@/components/AuthorWord';
 import { notesFor } from '@/lib/author-desk';
 import { getAuthorVoice } from '@/lib/author-voice';
+import { FollowCase } from '@/components/FollowCase';
 import { LineChart } from '@/components/LineChart';
 import { ShareCard } from '@/components/ShareCard';
 import { Health, HitRate, Pct, Side } from '@/components/ui';
@@ -45,6 +47,7 @@ export default async function CallPage({ params }: { params: Promise<{ id: strin
   const record = getTrackRecord(call.authorId);
   const others = getCalls().filter((c) => c.companyId === call.companyId && c.id !== call.id);
   const said = getSaid(call);
+  const claims = claimsOf(call, getLiveStore().claims);
   const notes = notesFor(await getAuthorVoice(call.authorSlug), call.id);
   const reached = HORIZONS.filter((h) => call.horizons[h.key]);
 
@@ -225,6 +228,12 @@ export default async function CallPage({ params }: { params: Promise<{ id: strin
         </div>
 
         <aside className={styles.side}>
+          {claims.length > 0 && (
+            <section className="card">
+              <h2>Follow this case</h2>
+              <FollowCase callId={call.id} count={claims.length} settled={claims.filter(isSettled).map((c) => c.id)} />
+            </section>
+          )}
           <ShareCard
             heading="Share this receipt"
             card={`/calls/${call.id}/card`}

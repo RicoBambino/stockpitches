@@ -1,16 +1,19 @@
 import { UNCLASSIFIED_SECTOR } from '@/engine/reported';
-import type { SecIssuer } from '@/engine/sec-universe';
+import { tidyName, type SecIssuer } from '@/engine/sec-universe';
 import { slugify } from '@/lib/format';
 import type { Company } from '@/lib/types';
 
+/** The part of the address that stands for a stock nobody has pitched. */
+export const slugOf = (ticker: string) => ticker.toLowerCase().replace(/[^a-z0-9-]/g, '-');
+
 /** A listed company before anything has been read about it. */
 export function blankCompany(issuer: SecIssuer, now: string): Company {
-  const slug = issuer.ticker.toLowerCase().replace(/[^a-z0-9-]/g, '-');
+  const slug = slugOf(issuer.ticker);
   return {
     id: `co-${slug}`,
     ticker: issuer.ticker,
     slug,
-    name: issuer.name,
+    name: tidyName(issuer.name),
     exchange: 'US Listed',
     country: 'United States',
     countrySlug: 'united-states',

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowDownRight, ArrowUpRight, Building2, FileText, FileWarning, PenLine, Target, TriangleAlert, UserCheck } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, Building2, CalendarClock, Coins, FileDiff, FileText, FileWarning, PenLine, PieChart, Target, TriangleAlert, UserCheck } from 'lucide-react';
 import { EVENT_LABELS, eventPath, type EventType, type FeedEvent } from '@/engine/events';
 import { formatDay } from '@/lib/format';
 import styles from './EventFeed.module.css';
@@ -12,6 +12,10 @@ export const EVENT_ICONS: Record<EventType, typeof PenLine> = {
   short_report: PenLine,
   checks_failing: FileWarning,
   insider_buying: UserCheck,
+  big_owner: PieChart,
+  dividend: Coins,
+  risk_change: FileDiff,
+  before_results: CalendarClock,
   big_move: ArrowUpRight,
   target_reached: Target,
 };

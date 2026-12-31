@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { ArrowDownRight, Bell, Check, FileWarning, Filter, NotebookPen } from 'lucide-react';
+import { ArrowDownRight, Bell, Check, ClipboardCheck, FileWarning, Filter, NotebookPen } from 'lucide-react';
 import { useInbox } from '@/context/InboxContext';
 import { usePro } from '@/context/ProContext';
 import { formatDay } from '@/lib/format';
@@ -17,16 +17,19 @@ const KINDS: { value: AlertItem['kind'] | 'all'; label: string }[] = [
   { value: 'all', label: 'Everything' },
   { value: 'stock', label: 'Your stocks' },
   { value: 'author', label: 'Authors you follow' },
+  { value: 'case', label: 'Cases you follow' },
   { value: 'check', label: 'Your checks' },
   { value: 'price', label: 'Your prices' },
   { value: 'screen', label: 'Your screens' },
   { value: 'note', label: 'Your journal' },
+  { value: 'market', label: 'Insiders buying together' },
 ];
 
 function iconFor(item: AlertItem) {
   if (item.kind === 'price') return Bell;
   if (item.kind === 'screen') return Filter;
   if (item.kind === 'note') return NotebookPen;
+  if (item.kind === 'case' && !item.type) return ClipboardCheck;
   if (!item.type) return FileWarning;
   return item.type === 'big_move' && item.tone === 'negative' ? ArrowDownRight : EVENT_ICONS[item.type];
 }
@@ -136,7 +139,7 @@ export function InboxList() {
       {!isPro && (
         <UpgradeNote>
           {hidden > 0
-            ? `${hidden} newer ${hidden === 1 ? 'change' : 'changes'} on your list. Pro shows them the day they happen and emails you.`
+            ? `${hidden} newer ${hidden === 1 ? 'change' : 'changes'} on your list. Pro shows ${hidden === 1 ? 'it the day it happens' : 'them the day they happen'} and emails you.`
             : 'Pro shows changes the day they happen and emails you.'}
         </UpgradeNote>
       )}
@@ -159,6 +162,7 @@ export function InboxList() {
                     <div>
                       <Link
                         href={item.kind === 'screen' ? '/portfolio/alerts#screens' : alertPath(item)}
+                        prefetch={false}
                         className={styles.title}
                         onClick={() => !read && markRead([item.key])}
                       >

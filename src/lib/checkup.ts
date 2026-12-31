@@ -106,6 +106,24 @@ export function runCheckup(portfolio: Portfolio, cards: ReadonlyMap<string, Cove
     });
   }
 
+  const strained = holdings.filter((h) => h.card.dividend && (h.card.dividend.status === 'short' || h.card.dividend.cut));
+  if (strained.length) {
+    const [only] = strained;
+    findings.push({
+      id: 'dividend',
+      tone: 'negative',
+      title:
+        strained.length > 1
+          ? `${strained.length} stocks cut their dividend or paid more than came in`
+          : only.card.dividend!.cut
+            ? `${only.name} cut its dividend`
+            : `${only.name} paid out more than came in`,
+      detail: strained.length > 1 ? 'A dividend that is not earned is often the next to be cut.' : `${only.card.dividend!.words} over the latest twelve months.`,
+      stocks: links(strained),
+      link: { href: '/dividends', label: 'See every dividend we check' },
+    });
+  }
+
   const today = asOf.slice(0, 10);
   const until = new Date(Date.parse(today) + REPORT_WINDOW_DAYS * 86_400_000).toISOString().slice(0, 10);
   const reporting = holdings.filter((h) => h.card.nextReport && h.card.nextReport >= today && h.card.nextReport <= until);

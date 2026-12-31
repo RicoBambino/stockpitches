@@ -1,0 +1,76 @@
+.groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.name {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 700;
+}
+
+.name:hover {
+  text-decoration: underline;
+}
+
+.sum {
+  margin: 10px 0;
+}
+
+.sum span {
+  display: block;
+}
+
+.people {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--border-hairline);
+  list-style: none;
+  font-size: 14px;
+}
+
+.people li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.people li > span:first-child {
+  min-width: 0;
+}
+
+.people li > span:first-child > span {
+  display: block;
+}
+
+.people a:hover {
+  text-decoration: underline;
+}
+
+.groups li > p:last-child {
+  margin: 10px 0 0;
+}
+
+.more {
+  margin-top: 16px;
+}
+
+.more summary {
+  width: fit-content;
+  margin-bottom: 14px;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--accent-emerald);
+}
+
+/* On a phone the table scrolls sideways rather than breaking names into single words. */
+.wide {
+  min-width: 720px;
+}

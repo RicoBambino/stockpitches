@@ -1,6 +1,7 @@
 import { alertsSince } from '@/lib/alerts';
 import type { AdminDb } from '@/lib/billing';
 import { buildAlertsForUser, LASTING_KEYS, reachedPriceAlerts, settledKeys, type AlertItem } from '@/lib/inbox';
+import { groupsFor } from '@/lib/market-groups';
 import { storeFor } from '@/lib/outside';
 import { must, type Reader } from '@/lib/readers';
 import { getCoverageCards } from '@/lib/repository';
@@ -31,9 +32,17 @@ export async function dueAlerts(
   }
   const reached = reachedPriceAlerts(portfolio.priceAlerts, store.dailyPrices);
   const today = now.toISOString().slice(0, 10);
-  return buildAlertsForUser(portfolio, events, store, alertsSince(now, switchedOnAt), { reached, matches, today }).filter(
+  return buildAlertsForUser(portfolio, events, store, alertsSince(now, switchedOnAt), { reached, matches, groups: groupsFor(portfolio), today }).filter(
     (a) => !delivered.has(a.key)
   );
+}
+
+/** Leaves out followed cases that an earlier email told this reader about, because a settled claim stays settled. */
+export async function untoldCases(db: AdminDb, userId: string, alerts: AlertItem[]): Promise<AlertItem[]> {
+  if (!alerts.some((a) => a.kind === 'case')) return alerts;
+  const rows = must(await db.from('alert_deliveries').select('event_key').eq('user_id', userId).like('event_key', 'case:%'));
+  const told = new Set(rows.map((r) => r.event_key as string));
+  return alerts.filter((a) => a.kind !== 'case' || !told.has(a.key));
 }
 
 export async function recordDelivered(db: AdminDb, table: DeliveryTable, sent: { userId: string; keys: string[] }[]) {

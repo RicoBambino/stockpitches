@@ -9,6 +9,7 @@ import { blankCompany } from '@/engine/blank-company';
 import { PUBLIC_RESEARCH_FEEDS, type FeedSource } from '@/engine/sources';
 import { matchCompanySafely } from '@/engine/ticker-resolver';
 import { slugify } from '@/lib/format';
+import { extractLink, extractRawTag, extractTag, feedItems } from '@/engine/feed-xml';
 import { stripHtml } from '@/lib/html';
 import {
   extractIssuerFromPost,
@@ -38,25 +39,6 @@ export interface RssIngestionResult {
   texts: Map<string, string>;
   telemetry: FeedHarvestTelemetry[];
   logs: string[];
-}
-
-function extractTag(block: string, tag: string): string {
-  const regex = new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, 'i');
-  const match = block.match(regex);
-  return match ? stripHtml(match[1]) : '';
-}
-
-function extractRawTag(block: string, tag: string): string {
-  const regex = new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, 'i');
-  const match = block.match(regex);
-  return match ? match[1] : '';
-}
-
-function extractLink(block: string): string {
-  const textLink = extractTag(block, 'link');
-  if (textLink.startsWith('http')) return textLink;
-  const hrefMatch = block.match(/<link[^>]+href=["'](https?:\/\/[^"']+)["']/i);
-  return hrefMatch ? hrefMatch[1] : '';
 }
 
 function detectPostPaywall(rawItemXml: string, feed: FeedSource, cleanSummary: string): boolean {
@@ -192,7 +174,7 @@ async function fetchSingleFeed(
     }
 
     const xml = await res.text();
-    const itemBlocks = xml.match(/<(item|entry)\b[\s\S]*?<\/\1>/gi) ?? [];
+    const itemBlocks = feedItems(xml);
     telemetry.postsScanned = itemBlocks.length;
     const matched: Pitch[] = [];
 

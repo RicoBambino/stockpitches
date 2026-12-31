@@ -31,8 +31,10 @@ const SECTIONS: { kind: AlertItem['kind']; title: string }[] = [
   { kind: 'note', title: 'From your journal' },
   { kind: 'check', title: 'Your checks' },
   { kind: 'stock', title: 'Your stocks' },
+  { kind: 'case', title: 'Cases you follow' },
   { kind: 'author', title: 'Authors you follow' },
   { kind: 'screen', title: 'Your screens' },
+  { kind: 'market', title: 'Insiders buying together' },
 ];
 
 export function alertRow(a: AlertItem): EmailRow {

@@ -96,6 +96,12 @@ export function parseForm4Xml(
   return trades;
 }
 
+/** The SEC files a trade under its owner too, so Berkshire's list also holds what Berkshire bought elsewhere. */
+export function isAboutCompany(xml: string, cik: string | number): boolean {
+  const issuer = extractTag(xml, 'issuerCik');
+  return !issuer || Number(issuer) === Number(cik);
+}
+
 /**
  * Fetches recent open-market SEC Form 4 insider buys & sells directly from SEC EDGAR.
  * Free, public-domain, commercially cleared.
@@ -142,8 +148,7 @@ export async function fetchRecentForm4Trades(
         continue;
       }
       const xml = await res.text();
-      const parsed = parseForm4Xml(xml, companyId, cand.accRaw, cand.htmlUrl);
-      allTrades.push(...parsed);
+      if (isAboutCompany(xml, cikNum)) allTrades.push(...parseForm4Xml(xml, companyId, cand.accRaw, cand.htmlUrl));
       read.add(cand.accRaw);
     } catch {
       // Skip a malformed filing. Asking again would bring the same one.

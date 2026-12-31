@@ -12,11 +12,13 @@ const RESEARCH = [
   ['/valuation', 'What has to be true'],
   ['/calendar', 'Calendar'],
   ['/results', 'Latest results'],
+  ['/dividends', 'Dividends'],
   ['/replay', 'A year of alerts'],
   ['/timing', 'Is it too late?'],
   ['/simulator', 'Strategy simulator'],
   ['/shorts', 'Short reports'],
   ['/insiders', 'Insider buying'],
+  ['/check', 'Check a newsletter'],
   ['/brief', 'Weekly brief'],
   ['/review', 'Year in review'],
 ];

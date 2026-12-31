@@ -10,6 +10,8 @@
     "test": "vitest run",
     "engine:run": "tsx src/engine/cli.ts",
     "engine:wider": "tsx src/engine/wider-run.ts",
+    "engine:market": "tsx src/engine/market-run.ts",
+    "engine:deeper": "tsx src/engine/deeper-run.ts",
     "engine:lock": "tsx src/engine/lock-run.ts",
     "engine:older": "tsx src/engine/older-run.ts",
     "engine:harvest": "tsx src/engine/cli.ts",

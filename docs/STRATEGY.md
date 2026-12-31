@@ -39,6 +39,13 @@ Pages were read on 29 December 2026. **[V]** means the vendor's own page. **[2H]
 | Nobody grades what the author actually said | Each claim is kept with its exact words, and graded once a filing can settle it |
 | Services stop at the stocks they cover | Almost any US stock works: its filings, warnings and next report |
 | Nobody can say what an alert service would have been worth | `/replay` lists a year of past alerts for the reader's stocks, with what came after, good or bad |
+| Nobody can check a newsletter before paying for it | `/check` reads the public posts of any newsletter and shows how each pick did against the index |
+| Insider alerts cost $49.99 a month elsewhere, without context | `/insiders` covers every US-listed company, for free. Pro tells you the day a group forms |
+| Annual reports are too long to compare | The new, dropped and reworded risks, side by side, each linked to the filing |
+| A dividend looks safe until it is cut | `/dividends` compares what is paid with what comes in, and owners hear when it stops being covered |
+| Alerts come after the results, never before | A short note when a stock you own is about to report: what it said last time and what the author expected |
+| A pitch is read once and forgotten | One tap follows an author’s case, and the reader hears when a claim fails |
+| A subscriber cannot see what they paid for | `/portfolio/month` lists what we caught, and what the stock did afterwards, right or wrong |
 | Stock screens are never held to account | `/setups/record` saves our own lists each week and scores them in public |
 | The author has no say | Authors can prove a publication is theirs, reply, and report a sale. It never changes a score |
 | Trackers start empty | Connect a broker, or paste your holdings or open a broker file at `/start` and see who is long, who is short and which checks fail |

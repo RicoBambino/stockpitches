@@ -2,6 +2,9 @@ import type { Call, Company, DailyBar, ThesisClaim } from '@/lib/types';
 import { signed } from '@/engine/calls';
 import { WARNING_KINDS, type FilingNote, type NoteKind } from '@/engine/filing-notes';
 import type { FinancialHistory } from '@/engine/financial-history';
+import { coverWords, dividendChange, paidPct, readDividend } from '@/engine/dividend';
+import { INDEX_FUNDS, sameHolder, type StakeFile } from '@/engine/owners';
+import type { RiskRecord } from '@/engine/risk-factors';
 import { isFinancialCompany } from '@/engine/plausibility';
 import { describeFlips, reportsSince } from '@/engine/results-report';
 
@@ -13,6 +16,10 @@ export type EventType =
   | 'short_report'
   | 'checks_failing'
   | 'insider_buying'
+  | 'big_owner'
+  | 'dividend'
+  | 'risk_change'
+  | 'before_results'
   | 'big_move'
   | 'target_reached';
 
@@ -40,6 +47,10 @@ export const EVENT_LABELS: Record<EventType, string> = {
   short_report: 'Short report',
   checks_failing: 'Checks failing',
   insider_buying: 'Insider buying',
+  big_owner: 'Big owners',
+  dividend: 'Dividends',
+  risk_change: 'Annual reports',
+  before_results: 'Before results',
   big_move: 'Big move',
   target_reached: 'Target reached',
 };
@@ -54,8 +65,17 @@ const buyerName = (role: string) =>
   !role ? 'An insider' : /10%/.test(role) ? 'A 10% owner' : /^director$/i.test(role) ? 'A director' : role;
 
 /** The part of the stock page that an event is about. */
+const PARTS: Partial<Record<EventType, string>> = {
+  results: '#results',
+  warning: '#news',
+  company_news: '#news',
+  big_owner: '#owners',
+  dividend: '#dividend',
+  risk_change: '#risks',
+  before_results: '#before',
+};
 export const eventPath = (e: Pick<FeedEvent, 'companySlug'> & { type?: EventType }) =>
-  `/stocks/${encodeURIComponent(e.companySlug)}${e.type === 'results' ? '#results' : e.type === 'warning' || e.type === 'company_news' ? '#news' : ''}`;
+  `/stocks/${encodeURIComponent(e.companySlug)}${(e.type && PARTS[e.type]) ?? ''}`;
 
 /** Notes that can turn into shares fall under the same heading, but not one share has been issued yet. */
 const isDebt = (says: string | null) =>
@@ -79,8 +99,34 @@ export const NOTE_TITLES: Record<NoteKind, (name: string, note: Pick<FilingNote,
   leadership: (n) => `${n} reports a change among its top executives`,
   board: (n) => `${n} reports a change on its board`,
   deal: (n) => `${n} completed a purchase or a sale`,
+  dividend: (n) => `${n} announced a dividend`,
+  outlook: (n) => `${n} changed its forecast`,
   big_holder: (n) => `A large holder of ${n} may push for change`,
   results: (n) => `${n} announced its results`,
+};
+
+/** A foreign company gives its news a headline, not a legal heading, so we only say what it is about. */
+const FOREIGN_NEWS: Partial<Record<NoteKind, string>> = {
+  bankruptcy: 'an insolvency',
+  restated: 'restating its accounts',
+  debt: 'its debt',
+  delisting: 'its stock listing',
+  auditor: 'its auditor',
+  share_sale: 'selling shares',
+  impairment: 'the value of its assets',
+  merger: 'a takeover or a merger',
+  deal: 'a purchase or a sale',
+  layoffs: 'a restructuring',
+  leadership: 'its top executives',
+  board: 'its board',
+  dividend: 'its dividend',
+  outlook: 'its forecast',
+};
+export const noteTitle = (name: string, note: Pick<FilingNote, 'kind' | 'form' | 'amount' | 'says'>): string => {
+  // Many report their sales every month, which is not the same as results.
+  if (note.form === '6-K' && note.kind === 'results') return `${name} published new figures`;
+  const about = note.form === '6-K' && FOREIGN_NEWS[note.kind];
+  return about ? `${name} published news about ${about}` : NOTE_TITLES[note.kind](name, note);
 };
 
 /** A month of results without the report itself yet. After that the report says it better. */
@@ -112,7 +158,7 @@ export function buildFilingEvents(company: Company, history: FinancialHistory | 
       id: `filing:${n.id}`,
       type: n.kind === 'results' ? 'results' : isWarning ? 'warning' : 'company_news',
       date: n.filedAt,
-      title: NOTE_TITLES[n.kind](company.name, n),
+      title: noteTitle(company.name, n),
       detail: n.says ?? (n.kind === 'results' ? 'The press release is attached to the filing. The full figures follow in the quarterly report.' : 'The filing has the details.'),
       // Companies change auditors and issue shares for ordinary reasons too.
       tone: isWarning && n.kind !== 'auditor' && n.kind !== 'private_sale' ? 'negative' : 'neutral',
@@ -120,6 +166,106 @@ export function buildFilingEvents(company: Company, history: FinancialHistory | 
     });
   }
   return events;
+}
+
+/** A report that shows a dividend was cut, is no longer paid for, or is paid for again. */
+export function buildDividendEvents(company: Company, history: FinancialHistory | null, since: string): FeedEvent[] {
+  if (!history) return [];
+  return history.periods.flatMap((p, i): FeedEvent[] => {
+    if (!p.filed || p.filed < since) return [];
+    const view = readDividend(company, { ...history, periods: history.periods.slice(0, i + 1) });
+    const change = view && dividendChange(view);
+    if (!view || !change) return [];
+    const { now, before, perShare } = view;
+    const last = before && paidPct(before);
+    return [
+      {
+        ticker: company.ticker,
+        companySlug: company.slug,
+        companyName: company.name,
+        id: `dividend:${company.ticker}:${p.end}`,
+        type: 'dividend',
+        date: p.filed,
+        title:
+          change === 'cut'
+            ? `${company.name} cut its dividend`
+            : change === 'uncovered'
+              ? `${company.name} no longer earns its dividend`
+              : `${company.name} earns its dividend again`,
+        detail:
+          change === 'cut'
+            ? `It paid ${perShare!.now} a share, down from ${perShare!.yearAgo} a year earlier.`
+            : `${coverWords(view, now)} over twelve months${last !== null ? `, against ${last}% a report earlier` : ''}.`,
+        tone: change === 'covered_again' ? 'positive' : 'negative',
+        sourceUrl: null,
+      },
+    ];
+  });
+}
+
+/** Holders of more than 5% who came, left or moved by a point or more. Index funds move with the index, so they are left out. */
+export function buildOwnerEvents(company: Company, file: StakeFile | undefined, since: string): FeedEvent[] {
+  const stakes = file?.stakes ?? [];
+  return stakes.flatMap((s, i): FeedEvent[] => {
+    if (s.filed < since || INDEX_FUNDS.test(s.who)) return [];
+    const before = stakes.slice(i + 1).find((x) => sameHolder(x, s));
+    const name = company.name;
+    let title: string | null = null;
+    let detail = '';
+    // A holder can file a first notice twice, for two of its companies or on two days.
+    if (s.first && s.pct >= 5 && !(before && before.pct >= 5)) {
+      // The first filing of someone who wants a say is already among the company news.
+      if (s.active) return [];
+      title = `${s.who} now owns ${s.pct}% of ${name}`;
+      detail = 'Anyone who passes 5% has to say so. This holder says it does not want to run the company.';
+    } else if (before && before.pct >= 5 && s.pct < 5) {
+      title = `${s.who} cut its stake in ${name} below 5%`;
+      detail = `It went from ${before.pct}% to ${s.pct}%, and no longer has to report every change.`;
+    } else if (before && Math.abs(s.pct - before.pct) >= 1) {
+      title = `${s.who} ${s.pct > before.pct ? 'raised' : 'cut'} its stake in ${name} to ${s.pct}%`;
+      detail = `It was ${before.pct}% before.`;
+    } else if (s.asks && s.asks !== before?.asks) {
+      title = `${s.who}, who owns ${s.pct}% of ${name}, has made a move`;
+    }
+    if (!title) return [];
+    return [
+      {
+        ticker: company.ticker,
+        companySlug: company.slug,
+        companyName: name,
+        id: `owner:${s.id}`,
+        type: 'big_owner',
+        date: s.filed,
+        title,
+        detail: s.asks ? `${detail ? `${detail} ` : ''}In its own words: “${s.asks}”` : detail,
+        tone: 'neutral',
+        sourceUrl: s.url,
+      },
+    ];
+  });
+}
+
+/** Rewriting a few sentences is routine. A tenth of the section is not. */
+const MUCH_NEW_PCT = 10;
+
+export function buildRiskEvents(company: Company, record: RiskRecord | undefined, since: string): FeedEvent[] {
+  const change = record?.change;
+  if (!change || change.now.filed < since || !change.counts.added || change.newPct < MUCH_NEW_PCT) return [];
+  const n = change.counts.added;
+  return [
+    {
+      ticker: company.ticker,
+      companySlug: company.slug,
+      companyName: company.name,
+      id: `risks:${record.id}`,
+      type: 'risk_change',
+      date: change.now.filed,
+      title: `${company.name} added ${n === 1 ? 'a new risk' : `${n} new risks`} to its annual report`,
+      detail: `${change.newPct}% of the wording is new. The longest addition: “${change.added[0]}”`,
+      tone: 'neutral',
+      sourceUrl: change.now.url,
+    },
+  ];
 }
 
 /** Open-market buying large enough to matter, one event per fortnight. */
@@ -162,14 +308,28 @@ export function buildEvents(
   companies: Company[],
   claims: ThesisClaim[],
   dailyPrices: Record<string, DailyBar[]>,
-  filed: { historyOf: (ticker: string) => FinancialHistory | null; notesOf: (ticker: string) => FilingNote[]; since: string } = {
+  filed: {
+    historyOf: (ticker: string) => FinancialHistory | null;
+    notesOf: (ticker: string) => FilingNote[];
+    stakesOf?: (ticker: string) => StakeFile | undefined;
+    risksOf?: (ticker: string) => RiskRecord | undefined;
+    since: string;
+  } = {
     historyOf: () => null,
     notesOf: () => [],
     since: '',
   }
 ): FeedEvent[] {
   const events: FeedEvent[] = [];
-  for (const co of companies) events.push(...buildFilingEvents(co, filed.historyOf(co.ticker), filed.notesOf(co.ticker), filed.since));
+  for (const co of companies) {
+    const history = filed.historyOf(co.ticker);
+    events.push(
+      ...buildFilingEvents(co, history, filed.notesOf(co.ticker), filed.since),
+      ...buildDividendEvents(co, history, filed.since),
+      ...buildOwnerEvents(co, filed.stakesOf?.(co.ticker), filed.since),
+      ...buildRiskEvents(co, filed.risksOf?.(co.ticker), filed.since)
+    );
+  }
 
   for (const c of calls) {
     const base = { ticker: c.ticker, companySlug: c.companySlug, companyName: c.companyName };

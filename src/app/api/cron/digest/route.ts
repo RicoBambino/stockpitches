@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { AdminDb } from '@/lib/billing';
 import { buildDigest, digestHasNews, renderDigest } from '@/lib/digest';
+import { recordDelivered, untoldCases } from '@/lib/due-alerts';
 import { emailConfigured, postalAddress, sendBatch, type OutgoingEmail } from '@/lib/email/send';
 import { unsubscribeUrl } from '@/lib/email/unsubscribe';
 import { buildAlertsForUser, reachedPriceAlerts } from '@/lib/inbox';
@@ -23,7 +24,7 @@ interface Subscriber {
   last_digest_on: string | null;
 }
 
-type Ref = { table: 'alert_preferences' | 'newsletter_subscribers'; id: string };
+type Ref = { table: 'alert_preferences' | 'newsletter_subscribers'; id: string; told?: { userId: string; keys: string[] } };
 
 async function* subscribers(db: AdminDb): AsyncGenerator<Subscriber[]> {
   let after = '00000000-0000-0000-0000-000000000000';
@@ -58,18 +59,20 @@ async function run(db: AdminDb, address: string, now: Date) {
     if (seen.has(to)) return;
     seen.add(to);
     const own = reader?.isPro ? await storeFor(reader.portfolio, true) : null;
-    const personal = reader && own
+    const all = reader && own
       ? buildAlertsForUser(reader.portfolio, own.events, own.store, new Date(content.from), {
           reached: reachedPriceAlerts(reader.portfolio.priceAlerts, own.store.dailyPrices),
           today,
         })
       : [];
+    const personal = reader ? await untoldCases(db, reader.userId, all) : all;
     if ((last && last > recent) || !digestHasNews(content, personal)) {
       skipped += 1;
       return;
     }
     const message = renderDigest(content, { unsubscribeUrl: leave, postalAddress: address, personal, reason, lock });
-    pending.push({ email: { to, unsubscribeUrl: leave, ...message }, ref });
+    const keys = personal.filter((a) => a.kind === 'case').map((a) => a.key);
+    pending.push({ email: { to, unsubscribeUrl: leave, ...message }, ref: { ...ref, ...(reader && { told: { userId: reader.userId, keys } }) } });
   };
 
   for await (const page of optedIn(db, 'weekly_digest')) {
@@ -109,6 +112,7 @@ async function run(db: AdminDb, address: string, now: Date) {
         .in(table === 'alert_preferences' ? 'user_id' : 'id', ids);
       if (error) throw new Error(`Emails went out but were not recorded: ${error.message}`);
     }
+    await recordDelivered(db, 'alert_deliveries', accepted.flatMap((r) => (r.told ? [r.told] : [])));
   });
   return { from: content.from, to: content.to, events: content.events.length, recipients: seen.size, skipped, ...result };
 }

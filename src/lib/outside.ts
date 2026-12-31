@@ -1,11 +1,17 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { buildPreview, previewEvent, type Preview } from '@/engine/before-results';
+import { readDividend } from '@/engine/dividend';
+import { isFinancialCompany } from '@/engine/plausibility';
+import { announcedOn, reportsSince } from '@/engine/results-report';
+import { slugOf } from '@/engine/blank-company';
 import { FILING_DAYS, type EnrichedStore } from '@/engine/enrich';
-import { buildFilingEvents, buildInsiderEvents, type FeedEvent } from '@/engine/events';
-import { dropRepeats, noticeGap, type FilingNote, type NoticeGap } from '@/engine/filing-notes';
+import { buildDividendEvents, buildFilingEvents, buildInsiderEvents, buildOwnerEvents, buildRiskEvents, type FeedEvent } from '@/engine/events';
+import { dropRepeats, isForeign, noticeGap, type FilingNote, type NoticeGap } from '@/engine/filing-notes';
+import { getDeeper } from '@/lib/deeper';
 import type { FinancialHistory } from '@/engine/financial-history';
 import { toIssuer, type ListedRow } from '@/engine/listed';
-import { secWaitMs } from '@/engine/sec-universe';
+import { secWaitMs, tidyName } from '@/engine/sec-universe';
 import { widerCompany, type Wider, type WiderRecord } from '@/engine/wider';
 import type { AlertStore } from '@/lib/inbox';
 import type { CoverageCard, Portfolio } from '@/lib/portfolio';
@@ -23,6 +29,10 @@ export interface OutsideStock {
   notes: FilingNote[];
   /** What we could not look at, so the page never says "no warnings" about it. */
   gap: NoticeGap;
+  /** What to know before the next report, once that is near. */
+  preview: Preview | null;
+  /** Reports to the SEC under the rules for foreign companies. */
+  foreign: boolean;
   events: FeedEvent[];
   readAt: string;
 }
@@ -39,7 +49,7 @@ let wider: Wider | null = null;
 const getWider = () => (wider ??= readData<Wider>('wider.json', {}));
 
 let listed: Map<string, ListedRow> | null = null;
-export const getListed = () => (listed ??= new Map(readData<ListedRow[]>('listed.json', []).map((r) => [r[0], r])));
+export const getListed = () => (listed ??= new Map(readData<ListedRow[]>('listed.json', []).map(([ticker, name, cik]) => [ticker, [ticker, tidyName(name), cik]])));
 
 const built = new WeakMap<WiderRecord, OutsideStock>();
 
@@ -50,7 +60,27 @@ function toStock(record: WiderRecord): OutsideStock {
   const history = record.reported?.history ?? null;
   const notes = dropRepeats(record.notes.notes);
   const since = new Date(Date.parse(record.readAt) - FILING_DAYS * 86_400_000).toISOString().slice(0, 10);
-  const stock = { company, history, notes, gap: noticeGap(record.notes, record.reported?.filings.reports[0]?.form), events: [...buildFilingEvents(company, history, notes, since), ...buildInsiderEvents(company).filter((e) => e.date >= since)], readAt: record.readAt };
+  const { owners, risks } = getDeeper();
+  const today = getLiveStore().lastUpdatedAt.slice(0, 10);
+  const entries = reportsSince(history, since, isFinancialCompany(company)).map((report) => ({ report, announced: announcedOn(report, notes), reaction: null }));
+  const preview = buildPreview({ company, entries, claims: [], calls: [], notes, dividend: readDividend(company, history), today });
+  const stock: OutsideStock = {
+    company,
+    history,
+    notes,
+    gap: noticeGap(record.notes),
+    preview,
+    foreign: isForeign(company.reports?.[0]?.form ?? record.reported?.filings.reports[0]?.form),
+    events: [
+      ...buildFilingEvents(company, history, notes, since),
+      ...buildDividendEvents(company, history, since),
+      ...buildOwnerEvents(company, owners[company.ticker], since),
+      ...buildRiskEvents(company, risks[company.ticker], since),
+      ...buildInsiderEvents(company).filter((e) => e.date >= since),
+      ...previewEvent(company, preview, today),
+    ],
+    readAt: record.readAt,
+  };
   built.set(record, stock);
   return stock;
 }
@@ -67,10 +97,21 @@ export function getOutside(ticker: string): OutsideStock | null {
   return record ? toStock(record) : null;
 }
 
+/** Every company the engine reads ahead of time besides the pitched ones. */
+export const getWiderRecords = (): WiderRecord[] => Object.values(getWider()).filter((r) => !isCovered(r.ticker));
+
 /** Whether `/stocks/` has a page for it. */
 export const hasPage = (ticker: string) => isCovered(ticker) || getListed().has(normal(ticker));
 
 export const nameOfListed = (ticker: string): string | null => getListed().get(normal(ticker))?.[1] ?? null;
+
+/** The name and address of any listed stock, pitched or not. */
+export function pageOf(ticker: string): { name: string; slug: string } | null {
+  const own = getLiveStore().companies.find((c) => c.ticker === ticker);
+  if (own) return { name: own.name, slug: own.slug };
+  const name = nameOfListed(ticker);
+  return name ? { name, slug: slugOf(normal(ticker)) } : null;
+}
 
 /** With this much already in line, one more company would only make everyone wait. */
 const LINE_IS_LONG_MS = 6_000;
@@ -121,7 +162,7 @@ export async function openMany(tickers: string[]): Promise<{ stocks: Map<string,
 
 /** `ticker` is what the reader typed, so "BRK.B" on their list finds its card. */
 export const outsideCard = (stock: OutsideStock, ticker = stock.company.ticker): CoverageCard => ({
-  ...toCard(stock.company, getLiveStore().lastUpdatedAt),
+  ...toCard(stock.company, getLiveStore().lastUpdatedAt, stock.history),
   ticker,
   outside: true,
 });

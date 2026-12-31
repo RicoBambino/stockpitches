@@ -2,6 +2,7 @@ import { SITE_URL } from '@/lib/format';
 import { calendarEvent, noteEvent, toIcs } from '@/lib/ics';
 import { alertPath, buildAlertsForUser, reachedPriceAlerts } from '@/lib/inbox';
 import { openPrivateFile } from '@/lib/private-feed';
+import { groupsFor } from '@/lib/market-groups';
 import { storeFor } from '@/lib/outside';
 import { getCalendar, getCoverageCards, getLiveStore } from '@/lib/repository';
 import { rssResponse, toRss } from '@/lib/rss';
@@ -31,6 +32,7 @@ async function inboxOf(portfolio: Portfolio, file: string, now: Date): Promise<s
   const alerts = buildAlertsForUser(portfolio, events, store, since, {
     reached: reachedPriceAlerts(portfolio.priceAlerts, store.dailyPrices),
     matches: newScreenMatches(portfolio.screens, getCoverageCards()),
+    groups: groupsFor(portfolio),
     today: now.toISOString().slice(0, 10),
   });
   return toRss({

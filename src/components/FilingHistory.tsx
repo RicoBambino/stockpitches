@@ -19,7 +19,7 @@ export function FilingHistory({
   metrics: MetricKey[];
   since: string | null;
 }) {
-  const { periods, basis } = history;
+  const { periods, basis, currency } = history;
   const last = periods.length - 1;
   const [active, setActive] = useState<number | null>(null);
   const shown = active ?? last;
@@ -73,8 +73,8 @@ export function FilingHistory({
             <figure key={key} className={styles.chart}>
               <figcaption>
                 {label}
-                <strong>{value === null ? 'Not reported' : format(value)}</strong>
-                {changeWords(key, value, earlier && read(earlier))}
+                <strong>{value === null ? 'Not reported' : format(value, currency)}</strong>
+                {changeWords(key, value, earlier && read(earlier), currency)}
               </figcaption>
               <div className={styles.bars} aria-hidden="true">
                 <span className={styles.zero} style={{ top: `${zero}%` }} />
@@ -133,7 +133,7 @@ export function FilingHistory({
                       const v = METRICS[key].read(p);
                       return (
                         <td key={key} className="num mono">
-                          {v === null ? 'n/a' : METRICS[key].format(v)}
+                          {v === null ? 'n/a' : METRICS[key].format(v, currency)}
                         </td>
                       );
                     })}

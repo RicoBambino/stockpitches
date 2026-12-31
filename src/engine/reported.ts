@@ -49,6 +49,7 @@ export function withReported(raw: Company, reported: ReportedFigures | undefined
     ...company,
     secHighlights: filings.secHighlights.length ? filings.secHighlights : company.secHighlights,
     reports: filings.reports.length ? filings.reports : company.reports,
+    ...(figures.currency && { reportsIn: figures.currency }),
     marketCapUsdM: ratios.marketCapUsdM,
     enterpriseValueUsdM: ratios.enterpriseValueUsdM,
     cashUsdM: figures.cashUsdM,
