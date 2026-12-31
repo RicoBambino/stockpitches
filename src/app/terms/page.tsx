@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <TextPage title="Terms" intro="In effect from December 30, 2026.">
+    <TextPage title="Terms" intro="In effect from December 31, 2026.">
       <h2>What we provide</h2>
       <p>
         StockPitches tracks public stock pitches, measures what happened next and compares them with SEC filings. It is
@@ -62,6 +62,15 @@ export default function TermsPage() {
           editorial@stockpitches.com
         </a>{' '}
         with the links concerned. We act on verified removal and copyright requests within 24 hours.
+      </p>
+      <p>
+        You can also show that a publication is yours at the{' '}
+        <Link href="/authors/desk" className="text-link">
+          author desk
+        </Link>
+        . Then you can reply under your own calls, say when you sold, and say whether a claim of yours came true. What you write is
+        shown as yours and never changes a score. You are responsible for it, and we may hide a reply that is unlawful, abusive or
+        not about the call.
       </p>
     </TextPage>
   );

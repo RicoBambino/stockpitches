@@ -250,8 +250,9 @@ function CloseAccount({ email }: { email: string | null }) {
     <section className={`card ${styles.block}`}>
       <h2>Delete your account</h2>
       <p className={styles.text}>
-        Write to us from {email ?? 'your account address'}. We cancel any subscription, then delete your portfolio, your
-        alerts, screens and calls, your email settings and your API keys, and we write back when it is done. This cannot be undone.
+        Write to us from {email ?? 'your account address'}. We cancel any subscription and end any connection to
+        your broker. Then we delete your portfolio, alerts, screens and calls, what you wrote as an author, your email and phone
+        settings and your API keys, and we write back when it is done. This cannot be undone.
       </p>
       <div className={styles.actions}>
         <a href={`mailto:${PRIVACY_EMAIL}?subject=${subject}&body=${body}`} className="btn btn-secondary">

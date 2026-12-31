@@ -95,6 +95,16 @@ export function formatDay(iso: string): string {
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 }
 
+/** The SEC prints many names in capitals. "KILMER HENRY W" reads better as "Kilmer Henry W". */
+export function formatPerson(name: string): string {
+  if (name !== name.toUpperCase()) return name;
+  return name
+    .toLowerCase()
+    .replace(/(^|[^a-z])([a-z])/g, (_, before: string, letter: string) => before + letter.toUpperCase())
+    .replace(/\bMc([a-z])/g, (_, letter: string) => `Mc${letter.toUpperCase()}`)
+    .replace(/\b(?:Llc|Lp|Llp|Ii|Iii|Iv)\b/g, (word) => word.toUpperCase());
+}
+
 export function formatUsdCompact(value: number): string {
   const abs = Math.abs(value);
   if (abs >= 1e9) return `$${(value / 1e9).toFixed(1)}B`;

@@ -1,10 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { brokerKeys } from '@/lib/broker';
 import { SITE_URL } from '@/lib/format';
 import { FREE_LIMITS, FOUNDING_SEATS, PRICES_USD, PRO_LIMITS, REFUND_DAYS, TRIAL_DAYS } from '@/lib/plans';
 import { pushKeys } from '@/lib/push';
-import { getCalls, getEvents, getSetups } from '@/lib/repository';
+import { getAllAuthors, getCalls, getEvents, getSetups, getTrackRecord } from '@/lib/repository';
+import { MIN_CALLS_TO_RANK } from '@/engine/track-record';
 import { PricingCards } from '@/components/PricingCards';
+import { ReplayInvite } from '@/components/ReplayInvite';
 import styles from './page.module.css';
 
 export const metadata: Metadata = {
@@ -18,9 +21,12 @@ const COMPARE: [string, string, string][] = [
   ['Author scoreboard and track records', 'Yes', 'Yes'],
   ['Short reports and insider buying', 'Yes', 'Yes'],
   ['Full dossiers: filings behind each check, signal parts, insider trades', `${FREE_LIMITS.dossiers} a month`, 'All of them'],
+  ['Any US stock you own: its filings, warnings and next report', 'Yes', 'Yes'],
+  ['What each report said, compared with a year earlier', 'Yes', 'Yes'],
+  ['A year of past alerts for your stocks', 'Yes', 'Yes'],
   ['Setups', 'Top result of each', 'Full lists'],
   ['How our own setups turned out', 'Yes, each list after four weeks', 'Yes, from the first day'],
-  ['Failed checks, insider buying and big moves', `${FREE_LIMITS.signalDelayDays} days late`, 'As soon as we have them'],
+  ['New alerts: failed checks, warnings in filings, insider buying, big moves', `${FREE_LIMITS.signalDelayDays} days late`, 'As soon as we have them'],
   ['Strategy simulator', 'Four ready-made tests', 'Any rules you like'],
   ['Results from each company’s filings, up to four years back', 'Yes', 'Yes'],
   ['What a price assumes, with your own numbers', 'Yes', 'Yes'],
@@ -31,6 +37,7 @@ const COMPARE: [string, string, string][] = [
   ['Calendar of reports and milestones', 'Yes', 'Yes, and your calendar app keeps itself up to date'],
   ['Your inbox in a feed reader', 'No', 'Yes'],
   ['Portfolio', `${FREE_LIMITS.positions} stocks`, `${PRO_LIMITS.positions} stocks`],
+  ...(brokerKeys() ? ([['Stocks read from your broker', 'No', 'Yes']] as [string, string, string][]) : []),
   ['Inbox', `${FREE_LIMITS.signalDelayDays} days late`, 'As soon as we have it'],
   ['Portfolio checkup', 'What stands out', 'Also against the index, and what moves together'],
   ['Your results against the index', 'Yes', 'Yes'],
@@ -52,7 +59,7 @@ const QUESTIONS: [string, React.ReactNode][] = [
   ],
   [
     'How long is the track record?',
-    'Short. Most calls are less than a year old, and few authors have more than five. We show how uncertain that makes each number, and we would rather you knew before you paid.',
+    `It goes back to January 2024 for the authors whose older posts are public. ${getAllAuthors().filter((a) => getTrackRecord(a.id).scoredCalls >= MIN_CALLS_TO_RANK).length} authors have enough calls to rank, and most have fewer than twenty. We show how uncertain that makes each number, and we would rather you knew before you paid.`,
   ],
   [
     'What happens when the trial ends?',
@@ -86,7 +93,7 @@ export default function PricingPage() {
       <header className={`page-head ${styles.head}`}>
         <h1>Know when the story changes on a stock you own.</h1>
         <p>
-          Reading is free. Pro watches for you: {getCalls().length} calls, {getEvents().length} signals and {waiting} more
+          Reading is free. Pro watches for you: {getCalls().length} calls, {getEvents().length.toLocaleString('en-US')} signals and {waiting} more
           setups on the board today.
         </p>
       </header>
@@ -123,6 +130,8 @@ export default function PricingPage() {
           </table>
         </div>
       </section>
+
+      <ReplayInvite />
 
       <section className="section">
         <div className="section-head">

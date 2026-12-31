@@ -50,7 +50,7 @@ function StocksStep({ coverage, popular }: { coverage: CoverageCard[]; popular: 
         onSubmit={(e) => {
           e.preventDefault();
           const items = parseHoldings(text);
-          if (!items.length) return setNote('We could not find a ticker in that. Try TPB, MELI, RBLX.');
+          if (!items.length) return setNote('We could not find a ticker in that. Try LKQ, MELI, RBLX.');
           add(items);
           setText('');
         }}
@@ -62,7 +62,7 @@ function StocksStep({ coverage, popular }: { coverage: CoverageCard[]; popular: 
             rows={2}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="TPB, MELI, RBLX"
+            placeholder="LKQ, MELI, RBLX"
           />
         </label>
         <button type="submit" className="btn btn-primary" disabled={!text.trim()}>
@@ -164,7 +164,7 @@ function ResultStep({ coverage }: { coverage: CoverageCard[] }) {
   const { cards, looking } = useCards(coverage, portfolio.positions.map((p) => p.ticker));
   const mine = portfolio.positions.flatMap((p) => cards.get(p.ticker) ?? []);
   const none = portfolio.positions.filter((p) => !cards.has(p.ticker)).map((p) => p.ticker);
-  const read = mine.filter((c) => c.outside);
+  const read = mine.filter((c) => c.outside || !c.calls.length);
   const lines = [
     { hit: mine.filter((c) => c.calls.some((k) => k.direction === 'long')), one: 'has been pitched', many: 'have been pitched', tone: '' },
     { hit: mine.filter((c) => c.calls.some((k) => k.direction === 'short')), one: 'has someone betting against it', many: 'have someone betting against them', tone: 'down' },
@@ -208,7 +208,7 @@ function ResultStep({ coverage }: { coverage: CoverageCard[] }) {
       )}
       {none.length > 0 && lines.length > 0 && (
         <p className="muted small">
-          {looking ? `Still reading the filings of ${none.join(', ')}.` : `We could not find ${none.join(', ')} on a US exchange. They stay on your list.`}
+          {looking ? `Still reading the filings of ${none.join(', ')}.` : `We could not find ${none.join(', ')} on a US exchange. ${none.length === 1 ? 'It stays' : 'They stay'} on your list.`}
         </p>
       )}
 
@@ -230,6 +230,14 @@ function ResultStep({ coverage }: { coverage: CoverageCard[] }) {
         <Link href="/portfolio/inbox" className="btn btn-primary">
           {unread ? `Open my inbox (${unread})` : 'Open my inbox'}
         </Link>
+        {portfolio.positions.length > 0 && (
+          <Link
+            href={`/replay?stocks=${encodeURIComponent(portfolio.positions.slice(0, 40).map((p) => p.ticker).join(','))}`}
+            className="btn btn-secondary"
+          >
+            See the past year
+          </Link>
+        )}
         <Link href="/portfolio/checkup" className="btn btn-secondary">
           Check my mix
         </Link>

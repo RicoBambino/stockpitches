@@ -162,6 +162,12 @@ const POINTER = /incorporated\s+(?:herein\s+|into\s+this\s+[^.]{0,30})?by\s+refe
 /** Sub-headings run into the sentence below them once the layout is gone. */
 const SUBHEADING =
   /^(?:Dismissal|Entry|Notice|Resignation|Appointment|Triggering|Voluntary|Agreement|Closing|Transaction|Departure|Election|Retirement|Engagement|Change)s?\b[^.]{0,220}?\s(?=(?:On (?:and )?(?:January|February|March|April|May|June|July|August|September|October|November|December|the)|Effective|As of|The (?:Audit Committee|Board|Company))\b)/;
+/** Any other title in front of a dated sentence: "Executive Transitions On April 7, 2026, ...". */
+const TITLE_WORD = "(?:[A-Z][\\w’'&.-]*|of|and|or|the|to|for|in|with|by|an?|[-–—])";
+export const GLUED_TITLE = new RegExp(
+  `^(?:${TITLE_WORD}\\s+){1,18}(?=On (?:and effective\\b|(?:January|February|March|April|May|June|July|August|September|October|November|December) \\d))`
+);
+const ONLY_A_TITLE = new RegExp(`^(?:${TITLE_WORD}\\s*)+$`);
 const MAX_SAYS = 300;
 
 /** Cut between words, never inside a number. */
@@ -174,9 +180,9 @@ export function shorten(text: string, max = MAX_SAYS): string {
 /** The first sentence that says something, without the lawyers' bracketed definitions. */
 export function firstStatement(text: string, wanted?: RegExp, unwanted?: RegExp): string | null {
   const list = sentences(tidy(text.replace(DEFINED_TERM, '')))
-    .map((s) => s.replace(/^\(?[a-e]\)\s*/, '').replace(SUBHEADING, '').replace(/^As previously (?:disclosed|announced|reported)[^,]{0,140}, /i, (m) => (m.length < 160 ? '' : m)))
+    .map((s) => s.replace(/^\(?[a-e]\)\s*/, '').replace(SUBHEADING, '').replace(GLUED_TITLE, '').replace(/(?<!\.)\.\.$/, '.').replace(/^As previously (?:disclosed|announced|reported)[^,]{0,140}, /i, (m) => (m.length < 160 ? '' : m)))
     .map((s) => s[0]?.toUpperCase() + s.slice(1))
-    .filter((s) => s.length > 40 && !/^\d/.test(s) && !unwanted?.test(s) && !POINTER.test(s) && !/forward-looking statements?/i.test(s));
+    .filter((s) => s.length > 40 && !/^\d/.test(s) && !ONLY_A_TITLE.test(s) && !unwanted?.test(s) && !POINTER.test(s) && !/forward-looking statements?/i.test(s));
   const best = (wanted && list.slice(0, 12).find((s) => wanted.test(s))) || list[0];
   return best ? shorten(best) : null;
 }

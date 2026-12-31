@@ -8,7 +8,7 @@ Pages were read on 29 December 2026. **[V]** means the vendor's own page. **[2H]
 - **What we did not find anyone selling:** a check of *other people's published pitches* against the filings that came after, with authors scored on the result. Not finding it is not proof that it does not exist, so the site never says "first" or "only".
 - **The line that is safe to use:** "We check published pitches against the filings that came after."
 - **The main threat is Yellowbrick.** It has far more pitches and already extracts the conditions an author says to watch. It could add outcomes. Our lead is the track record we build every day, so keeping the engine running matters more than adding features.
-- **We should not compete on volume.** We track 85 calls. Buzzberg lists about 228,000 ideas.
+- **We should not compete on volume.** We follow about 80 live calls and 340 older ones. Buzzberg lists about 228,000 ideas.
 
 ## Who else is out there
 
@@ -36,7 +36,12 @@ Pages were read on 29 December 2026. **[V]** means the vendor's own page. **[2H]
 | Records look better than they are | Hit rates with an uncertainty range. No ranking under three scored calls |
 | Losers disappear | They stay. The home page says that following everyone would have lagged the S&P 500 |
 | Ideas, filings and insider trades cost three subscriptions | One dossier, one portfolio page, one price |
-| Trackers start empty | Paste your holdings or open a broker file at `/start` and see who is long, who is short and which checks fail |
+| Nobody grades what the author actually said | Each claim is kept with its exact words, and graded once a filing can settle it |
+| Services stop at the stocks they cover | Almost any US stock works: its filings, warnings and next report |
+| Nobody can say what an alert service would have been worth | `/replay` lists a year of past alerts for the reader's stocks, with what came after, good or bad |
+| Stock screens are never held to account | `/setups/record` saves our own lists each week and scores them in public |
+| The author has no say | Authors can prove a publication is theirs, reply, and report a sale. It never changes a score |
+| Trackers start empty | Connect a broker, or paste your holdings or open a broker file at `/start` and see who is long, who is short and which checks fail |
 | Nothing brings you back | An inbox, price alerts, saved screens that report new matches, and a calendar of what comes next |
 | Brokers show a gain without the market | `/portfolio/results` puts the same dollars into the S&P 500 on the day of each purchase |
 | Readers forget why they bought | A journal that brings each note back on a chosen day and asks whether it held up |
@@ -54,7 +59,7 @@ Pages were read on 29 December 2026. **[V]** means the vendor's own page. **[2H]
 
 The old $7/mo plan is gone. At that price the card fee takes about 7% of each payment, and it sets an expectation that is hard to raise later. All prices live in `src/lib/plans.ts`. Checkout reads them from there, so there are no prices to create in Stripe.
 
-The line between free and Pro: **facts are free, attention is paid.** Free readers can look anything up. Pro watches for them, and gives them the working behind it.
+The line between free and Pro: **facts are free, attention is paid.** Free readers can look anything up. Pro watches for them, by email and on their phone, and gives them the working behind it.
 
 Search, the screener, comparing, the map, the calculator, the calendar, public feeds and receipts are free, because they bring people in and give them something to share. Saving more than a few alerts, screens and calls is paid, and so are email, downloads and the past year of a reader's mix.
 
@@ -62,6 +67,7 @@ Search, the screener, comparing, the map, the calculator, the calendar, public f
 
 - Investing newsletters convert a median of 0.84% of free readers to paid. The top tenth reach 18.7%.
 - About 72% of annual app subscribers cancel in the first year, and 35% of those do it in the first month. The first week has to deliver an alert about a stock the reader owns.
+- Broker connections are free for five readers. After that SnapTrade costs $100 a month plus $1 to $2 for each connected reader, which takes 8% to 17% of a $12 plan before the fixed fee. Switch it on once it wins subscribers, not before. (snaptrade.com/pricing, read 31 December 2026)
 - A licensed price feed at $199/mo needs about 25 annual subscribers to pay for itself.
 
 At the median rate, 25 subscribers takes about 3,000 engaged free readers. That is the first real goal.
@@ -80,12 +86,12 @@ Later, once there is an audience: a paid tool for authors (verified corrections 
 1. **License the price data.** The engine uses Yahoo when no other key is set, and Yahoo's terms do not allow commercial use. Databento Standard ($199/mo) allows redistribution. Confirm that it covers splits, dividends and enough history. Twelve Data Venture ($499/mo, or $414 billed yearly) is the simpler and more expensive option. Tiingo and EODHD are already supported in the code but need a commercial agreement.
 2. **Move Vercel to Pro.** The Hobby plan is for non-commercial use.
 3. **Have a lawyer read the site.** The model relies on being a publisher: the same information for everyone, no personal advice. Portfolio alerts filter that information and do not recommend anything. Points to raise: the publisher's exclusion (*Lowe v. SEC*), automatic-renewal laws (federal, California, New York and others), and how much of an author's text may be quoted.
-4. **Grow the record.** Most calls are under a year old. Add sources slowly and keep the review queue strict. One wrongly credited call costs more trust than ten missing ones.
+4. **Grow the record.** Older public posts now take some authors back to January 2024, but most records are still small. Add sources slowly and keep the review queue strict. One wrongly credited call costs more trust than ten missing ones.
 
 ## What would prove this wrong
 
 - Free readers look at the scoreboard but few add a portfolio. Then the paid product is not the one people want.
-- Alerts are rare. With five stocks and 126 companies covered, many readers will wait weeks for one. Price alerts and saved screens help, because the reader picks what sets them off. Watch the share of members who get an alert in their first 14 days, and add sources around the stocks readers paste in that we do not cover.
+- Alerts are rare. Reading the filings of any US stock helps, but with five stocks a reader may still wait weeks for one. Price alerts and saved screens help, because the reader picks what sets them off. Watch the share of members who get an alert in their first 14 days.
 - The calendar is wrong too often. Dates are our estimates, and the page says so. Against 332 past reports from 50 companies, an estimate based on last year's date was off by 1 day at the median and within 8 days 95% of the time. With only the latest report to go on, the median was 6 days and 95% fell within 35. The site relies on the weaker method until the engine has run once with report dates stored.
 - Yellowbrick adds outcomes. Then compete on the filing checks and on trust, not on returns.
 

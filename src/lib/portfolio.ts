@@ -20,7 +20,7 @@ const ticker = z
   .string()
   .trim()
   .toUpperCase()
-  .regex(/^[A-Z0-9.-]{1,10}$/, 'Use a ticker such as TPB');
+  .regex(/^[A-Z0-9.-]{1,10}$/, 'Use a ticker such as LKQ');
 
 export const PositionSchema = z.object({
   ticker,

@@ -65,6 +65,15 @@ describe('reading filings between reports', () => {
     expect(readOffering(top('10,000,000 Shares Common Stock', 'The selling stockholders are offering these shares.'))).toBeNull();
   });
 
+  it('drops a title that ran into the sentence, and a title on its own', () => {
+    expect(firstStatement('Executive Transitions On April 7, 2026, Acme Corp. announced that its finance chief will step down.')).toBe(
+      'On April 7, 2026, Acme Corp. announced that its finance chief will step down.'
+    );
+    expect(firstStatement('On April 7, 2026, The Acme Company of America announced that its finance chief will step down.')).toMatch(/^On April 7/);
+    expect(firstStatement('Dismissal of Previous Independent Registered Public Accounting Firm.')).toBeNull();
+    expect(firstStatement('On May 1, 2026, two directors left the board of directors of Acme Holdings, Inc..')).toMatch(/Inc\.$/);
+  });
+
   it('does not split names or cut numbers in half', () => {
     expect(sentences('Warner Bros. Discovery and Acme Inc. agreed. It closes in U.S. markets soon.')).toHaveLength(2);
     expect(shorten(`${'word '.repeat(70)}end`).endsWith('…')).toBe(true);

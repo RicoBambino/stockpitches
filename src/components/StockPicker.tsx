@@ -28,7 +28,7 @@ export function StockPicker({
         autoComplete="off"
         autoCapitalize="characters"
         spellCheck={false}
-        placeholder="Ticker, such as TPB"
+        placeholder="Ticker, such as LKQ"
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />

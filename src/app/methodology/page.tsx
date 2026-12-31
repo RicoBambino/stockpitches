@@ -103,6 +103,19 @@ export default function MethodologyPage() {
         P/E when the profit behind it did not come from running the business, such as the sale of a building.
       </p>
 
+      <h2>Warnings in filings</h2>
+      <p>
+        Companies have to report some events within days, such as a change of auditor, figures that can no longer be relied on, a
+        missed listing rule or a late report. We read these notices for every stock we follow, and we link the filing each time.
+        A notice says that something happened. It does not say how bad it is.
+      </p>
+
+      <h2>Stocks nobody has pitched</h2>
+      <p>
+        You can look up almost any stock on a US exchange. If no author we follow has written about it, the page comes from its SEC
+        filings and its price alone, and it says so. There is no signal, because there is no call to weigh.
+      </p>
+
       <h2>The signal</h2>
       <p>
         The signal runs from 0 to 100, with 50 as neutral. It measures how much separate evidence lines up behind a call: how
@@ -130,6 +143,16 @@ export default function MethodologyPage() {
         It puts the same amount into each matching call and compares it with the same dollars in the S&amp;P 500 on the same
         days. It charges {COST_PCT_PER_SIDE}% each way and leaves out taxes and the cost of borrowing shares to short. These
         are hypothetical results. Nobody traded them.
+      </p>
+
+      <h2>What we would have told you</h2>
+      <p>
+        <Link href="/replay" className="text-link">
+          This page
+        </Link>{' '}
+        goes back over the past year of filings, insider trades and calls with today’s rules, using the date each one became public.
+        It then measures the stock against the index from the first close after that date. The site is newer than most of those
+        alerts, so nobody received them at the time.
       </p>
 
       <h2>Your own results</h2>

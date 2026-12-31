@@ -1,5 +1,5 @@
 import { INSIDER_WINDOW_DAYS, summarizeInsiders } from '@/engine/signal-score';
-import { formatDay, formatUsdCompact } from '@/lib/format';
+import { formatDay, formatPerson, formatUsdCompact } from '@/lib/format';
 import type { InsiderTrade } from '@/lib/types';
 
 export function InsiderTrades({ trades, asOf }: { trades: InsiderTrade[]; asOf: string }) {
@@ -29,7 +29,7 @@ export function InsiderTrades({ trades, asOf }: { trades: InsiderTrade[]; asOf: 
               <tr key={t.id}>
                 <td>{formatDay(t.transactionDate)}</td>
                 <td>
-                  {t.insiderName}
+                  {formatPerson(t.insiderName)}
                   <div className="muted small">{t.insiderRole}</div>
                 </td>
                 <td className={t.transactionType === 'buy' ? 'up' : ''}>

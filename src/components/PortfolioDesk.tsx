@@ -13,7 +13,7 @@ import { DateCell, NumberCell } from '@/components/PositionCells';
 import { Health, Pct, Side, SignalMeter } from '@/components/ui';
 import styles from './PortfolioDesk.module.css';
 
-const EXAMPLE = ['TPB', 'SNDA', 'RBLX', 'MELI', 'PANW'];
+const EXAMPLE = ['LKQ', 'SNDA', 'RBLX', 'MELI', 'SYM'];
 
 const money = (v: number) => v.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 
@@ -48,7 +48,7 @@ export function PortfolioDesk({ coverage }: { coverage: CoverageCard[] }) {
 
   function add(items: { ticker: string; shares?: number | null; costBasis?: number | null }[]) {
     if (!items.length) {
-      setNote('We could not find a ticker in that. Try TPB, MELI, RBLX.');
+      setNote('We could not find a ticker in that. Try LKQ, MELI, RBLX.');
       return;
     }
     const { added, skipped } = pro.addPositions(items);
@@ -83,7 +83,7 @@ export function PortfolioDesk({ coverage }: { coverage: CoverageCard[] }) {
             rows={3}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder={'TPB, MELI, RBLX\nor paste rows from your broker: ticker, shares, average cost'}
+            placeholder={'LKQ, MELI, RBLX\nor paste rows from your broker: ticker, shares, average cost'}
           />
           <button type="submit" className="btn btn-primary" disabled={!text.trim()}>
             Add

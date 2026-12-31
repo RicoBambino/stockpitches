@@ -21,6 +21,7 @@ import { IdeaExplorer } from '@/components/IdeaExplorer';
 import { Ledger } from '@/components/Ledger';
 import { LineChart } from '@/components/LineChart';
 import { NewsletterBox } from '@/components/NewsletterBox';
+import { ReplayInvite } from '@/components/ReplayInvite';
 import { SetupLine } from '@/components/SetupCard';
 import { HitRate, Pct } from '@/components/ui';
 import styles from './page.module.css';
@@ -134,6 +135,8 @@ export default function HomePage() {
             </div>
           </div>
         </section>
+
+        <ReplayInvite />
 
         <section className="section">
           <div className="section-head">
