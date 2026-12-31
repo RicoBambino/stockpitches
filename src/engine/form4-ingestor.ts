@@ -10,6 +10,8 @@ export interface RecentSubmissions {
   primaryDocument?: string[];
   primaryDocDescription?: string[];
   isXBRL?: number[];
+  /** The numbered headings of each 8-K, such as "2.02,9.01". */
+  items?: string[];
 }
 
 function decodeXmlEntities(s: string): string {
@@ -105,14 +107,15 @@ export async function fetchRecentForm4Trades(
   companyId: string,
   recent: RecentSubmissions,
   known: InsiderTrade[] = [],
-  maxFilingsToInspect = 6
+  maxFilingsToInspect = 6,
+  since = ''
 ): Promise<InsiderTrade[]> {
   const cikNum = Number(cik);
   if (!recent.form?.length || !recent.accessionNumber || !recent.primaryDocument) return known;
 
   const form4Candidates: { accRaw: string; accClean: string; xmlFile: string; htmlUrl: string }[] = [];
   for (let i = 0; i < Math.min(80, recent.form.length) && form4Candidates.length < maxFilingsToInspect; i++) {
-    if (recent.form[i] !== '4') continue;
+    if (recent.form[i] !== '4' || String(recent.filingDate?.[i] ?? '9') < since) continue;
     const accRaw = String(recent.accessionNumber[i]);
     const accClean = accRaw.replace(/-/g, '');
     const primaryDoc = String(recent.primaryDocument[i] || '');

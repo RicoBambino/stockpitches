@@ -15,7 +15,7 @@ concurrency:
 jobs:
   run-engine:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -38,12 +38,21 @@ jobs:
           SEC_USER_AGENT: "StockPitches.com Research Engine (research@stockpitches.com)"
         run: npm run engine:run
 
+      # Filings of large companies nobody has pitched. The oldest readings are refreshed first,
+      # and a failure here never holds back the main snapshot.
+      - name: Read the filings of other large companies
+        continue-on-error: true
+        env:
+          WIDER_MINUTES: '12'
+          SEC_USER_AGENT: "StockPitches.com Research Engine (research@stockpitches.com)"
+        run: npm run engine:wider
+
       - name: Commit refreshed engine snapshot if changed
         run: |
-          if [ -n "$(git status --porcelain data/engine-store.json)" ]; then
+          if [ -n "$(git status --porcelain data/engine-store.json data/wider.json data/listed.json)" ]; then
             git config user.name "StockPitches Engine Bot"
             git config user.email "engine@stockpitches.com"
-            git add data/engine-store.json
+            git add data/engine-store.json data/wider.json data/listed.json
             git commit -m "chore(engine): autonomous stock pitches & conviction score refresh"
             git push
           fi

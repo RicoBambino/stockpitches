@@ -1,0 +1,57 @@
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+
+.desk > * {
+  margin: 0;
+}
+
+.desk > button {
+  justify-self: start;
+}
+
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+}
+
+.quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.summary dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 40px;
+  margin: 14px 0;
+}
+
+.summary dt {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.summary dd {
+  margin: 2px 0 0;
+}
+
+.summary dt + dd {
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.since {
+  font-weight: 600;
+}
+
+@media (max-width: 720px) {
+  .form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -202,8 +202,23 @@
   color: var(--text-secondary);
 }
 
-.insiderLine {
-  margin: 0 0 14px;
+.holds {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.holds li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.holds a {
+  font-weight: 600;
 }
 
 .mentions li {

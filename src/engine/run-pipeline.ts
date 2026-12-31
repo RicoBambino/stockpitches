@@ -268,6 +268,7 @@ export async function runAutonomousEngine(
     const secUnavailable: string[] = [];
     // Companies EDGAR does not answer for keep what was read last time.
     const reported: Reported = { ...store.reported };
+    const filingNotes = { ...store.filings };
     const reportedByCompany = new Map<
       string,
       { metrics: Record<string, number | null>; report: SecHighlight | null }
@@ -289,7 +290,8 @@ export async function runAutonomousEngine(
       };
 
       if (co.cik) {
-        const sec = await fetchSecSnapshot(co.cik, co.id, co.insiderTrades);
+        const sec = await fetchSecSnapshot(co.cik, co.id, { trades: co.insiderTrades, notes: store.filings?.[co.ticker] });
+        if (sec.notes) filingNotes[co.ticker] = sec.notes;
         if (sec.fundamentals && sec.filings) secUpdated += 1;
         else secUnavailable.push(co.ticker);
         totalForm4Trades += (sec.insiderTrades ?? co.insiderTrades ?? []).length;
@@ -391,6 +393,7 @@ export async function runAutonomousEngine(
       claims: updatedClaims,
       dailyPrices,
       reported,
+      filings: filingNotes,
       lastUpdatedAt: completedAt.toISOString(),
     };
     const top3 = enrichStore({ ...refreshed, engineRuns: [] })

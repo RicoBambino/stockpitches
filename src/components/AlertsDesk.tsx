@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Trash2 } from 'lucide-react';
 import { usePro } from '@/context/ProContext';
 import { describeThesis, formatMetric, gradeUserThesis, type CoverageCard } from '@/lib/portfolio';
+import { useCards } from '@/lib/use-cards';
 import { describeFilter, parseScreen, runScreen } from '@/lib/screener';
 import { PriceAlertForm, PriceAlertRow } from '@/components/PriceAlertForm';
 import { findStock, StockPicker } from '@/components/StockPicker';
@@ -16,7 +17,7 @@ const STATUS_TEXT = { holds: 'Holds', fails: 'Fails', no_data: 'No data' } as co
 export function AlertsDesk({ coverage }: { coverage: CoverageCard[] }) {
   const { portfolio, ready, isPro, limits, removeThesis, removeScreen } = usePro();
   const [text, setText] = useState('');
-  const byTicker = useMemo(() => new Map(coverage.map((c) => [c.ticker, c])), [coverage]);
+  const { cards: byTicker } = useCards(coverage, portfolio.theses.map((t) => t.ticker));
   const sectors = useMemo(() => new Map(coverage.map((c) => [c.sectorSlug, c.sector])), [coverage]);
   const stock = findStock(coverage, text);
 

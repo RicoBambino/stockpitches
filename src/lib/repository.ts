@@ -6,13 +6,16 @@ import {
   VERIFIED_PITCHES,
   VERIFIED_THESIS_CLAIMS,
 } from '@/data/verified-seed';
-import { enrichStore, type EnrichedStore } from '@/engine/enrich';
+import { enrichStore, FILING_DAYS, type EnrichedStore } from '@/engine/enrich';
 import { buildCalendar, estimateNextReport, type CalendarItem } from '@/engine/calendar';
 import type { CoverageCard, JournalStock, StockOption } from '@/lib/portfolio';
 import type { FinancialHistory } from '@/engine/financial-history';
 import type { Reported } from '@/engine/reported';
 import type { ValuationBase } from '@/lib/valuation';
 import { callPath, type CallPath } from '@/engine/aging';
+import { dropRepeats, type FilingNote } from '@/engine/filing-notes';
+import { isFinancialCompany } from '@/engine/plausibility';
+import { announcedOn, reaction, reportsSince, type ResultsEntry } from '@/engine/results-report';
 import { reviewYear, yearsWithCalls, type YearReview } from '@/engine/year-review';
 import { valuationBase } from '@/engine/valuation-base';
 import { summarizeInsiders } from '@/engine/signal-score';
@@ -45,9 +48,11 @@ export const STORE_PATH =
  */
 const FIRST_READING_PATH = path.join(path.dirname(STORE_PATH), 'reported.json');
 
-function readFirstReading(): Reported | undefined {
-  if (!fs.existsSync(/* turbopackIgnore: true */ FIRST_READING_PATH)) return undefined;
-  return JSON.parse(fs.readFileSync(/* turbopackIgnore: true */ FIRST_READING_PATH, 'utf-8')) as Reported;
+const FIRST_FILINGS_PATH = path.join(path.dirname(STORE_PATH), 'filings.json');
+
+function readJson<T>(file: string): T | undefined {
+  if (!fs.existsSync(/* turbopackIgnore: true */ file)) return undefined;
+  return JSON.parse(fs.readFileSync(/* turbopackIgnore: true */ file, 'utf-8')) as T;
 }
 
 let memoryStore: EngineStore | null = null;
@@ -88,7 +93,8 @@ export function loadEngineStore(): EngineStore {
     ...parsed,
     claims: parsed.claims ?? VERIFIED_THESIS_CLAIMS,
     dailyPrices: parsed.dailyPrices ?? {},
-    reported: parsed.reported ?? readFirstReading(),
+    reported: parsed.reported ?? readJson<Reported>(FIRST_READING_PATH),
+    filings: parsed.filings ?? readJson<NonNullable<EngineStore['filings']>>(FIRST_FILINGS_PATH),
   };
   return memoryStore;
 }
@@ -125,6 +131,65 @@ export function getCalls(): Call[] {
 /** What the company reported, quarter by quarter. */
 export function getHistory(ticker: string): FinancialHistory | null {
   return getLiveStore().reported?.[ticker]?.history ?? null;
+}
+
+export function getNotes(ticker: string): FilingNote[] {
+  return dropRepeats(getLiveStore().filings?.[ticker]?.notes ?? []);
+}
+
+/** The past year of reports, newest first, each with what the price did around the news. */
+export function getResults(company: Company): ResultsEntry[] {
+  const store = getLiveStore();
+  const since = new Date(Date.parse(store.lastUpdatedAt) - FILING_DAYS * 86_400_000).toISOString().slice(0, 10);
+  const notes = getNotes(company.ticker);
+  return reportsSince(getHistory(company.ticker), since, isFinancialCompany(company)).map((report) => {
+    const announced = announcedOn(report, notes);
+    return { report, announced, reaction: reaction(getDailyBars(company.ticker), getDailyBars('SPY'), announced) };
+  });
+}
+
+export interface ResultsRow {
+  ticker: string;
+  slug: string;
+  name: string;
+  end: string;
+  announced: string;
+  headline: string;
+  flipped: { label: string; passes: boolean }[];
+  stockPct: number | null;
+  indexPct: number | null;
+  calls: number;
+  failing: number;
+}
+
+const RESULTS_SHOWN_DAYS = 120;
+
+/** The newest report of every company, latest first. */
+export function getLatestResults(): ResultsRow[] {
+  const store = getLiveStore();
+  const from = new Date(Date.parse(store.lastUpdatedAt) - RESULTS_SHOWN_DAYS * 86_400_000).toISOString().slice(0, 10);
+  return store.companies
+    .flatMap((c): ResultsRow[] => {
+      const latest = getResults(c)[0];
+      if (!latest || latest.announced < from) return [];
+      const calls = getCallsForCompany(c.id);
+      return [
+        {
+          ticker: c.ticker,
+          slug: c.slug,
+          name: c.name,
+          end: latest.report.end,
+          announced: latest.announced,
+          headline: latest.report.headline,
+          flipped: latest.report.flipped.map((f) => ({ label: f.label, passes: f.after === 'pass' })),
+          stockPct: latest.reaction?.stockPct ?? null,
+          indexPct: latest.reaction?.indexPct ?? null,
+          calls: calls.length,
+          failing: calls.filter((k) => k.health === 'broken').length,
+        },
+      ];
+    })
+    .sort((a, b) => b.announced.localeCompare(a.announced) || a.ticker.localeCompare(b.ticker));
 }
 
 /** Years with at least one scored call, newest first. */
@@ -187,8 +252,10 @@ export function getCoverageCards(): CoverageCard[] {
   return coverage!.cards;
 }
 
-function buildCoverageCards({ companies, lastUpdatedAt }: EnrichedStore): CoverageCard[] {
-  return companies.map((c) => {
+const buildCoverageCards = ({ companies, lastUpdatedAt }: EnrichedStore): CoverageCard[] => companies.map((c) => toCard(c, lastUpdatedAt));
+
+/** Works for any company. One that nobody has pitched simply has no calls. */
+export function toCard(c: Company, lastUpdatedAt: string): CoverageCard {
     const insiders = summarizeInsiders(c.insiderTrades ?? [], lastUpdatedAt);
     return {
     ticker: c.ticker,
@@ -222,7 +289,6 @@ function buildCoverageCards({ companies, lastUpdatedAt }: EnrichedStore): Covera
       health: k.health,
     })),
     };
-  });
 }
 
 export function getStockOptions(): StockOption[] {

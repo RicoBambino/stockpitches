@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { Trash2 } from 'lucide-react';
 import { useInbox } from '@/context/InboxContext';
@@ -8,6 +8,7 @@ import { usePro } from '@/context/ProContext';
 import { formatUsdCompact } from '@/lib/format';
 import { parseHoldings } from '@/lib/holdings';
 import type { CoverageCard } from '@/lib/portfolio';
+import { useCards } from '@/lib/use-cards';
 import { DateCell, NumberCell } from '@/components/PositionCells';
 import { Health, Pct, Side, SignalMeter } from '@/components/ui';
 import styles from './PortfolioDesk.module.css';
@@ -22,15 +23,17 @@ export function PortfolioDesk({ coverage }: { coverage: CoverageCard[] }) {
   const { portfolio, ready, isPro, authenticated, limits, saveState } = pro;
   const [text, setText] = useState('');
   const [note, setNote] = useState<string | null>(null);
-  const byTicker = useMemo(() => new Map(coverage.map((c) => [c.ticker, c])), [coverage]);
+  const { cards: byTicker, looking } = useCards(coverage, portfolio.positions.map((p) => p.ticker));
 
   const rows = portfolio.positions.map((position) => {
     const card = byTicker.get(position.ticker) ?? null;
-    const value = card && position.shares ? position.shares * card.currentPrice : null;
+    const value = card && !card.outside && position.shares ? position.shares * card.currentPrice : null;
     const cost = position.shares && position.costBasis ? position.shares * position.costBasis : null;
     return { position, card, value, gain: value !== null && cost ? (value / cost - 1) * 100 : null };
   });
-  const covered = rows.filter((r) => r.card);
+  // The shares below need someone's call or a price, so stocks we only know from filings stay out.
+  const covered = rows.filter((r) => r.card && !r.card.outside);
+  const unpriced = rows.filter((r) => r.card?.outside).length;
   const total = rows.reduce((s, r) => s + (r.value ?? 0), 0);
   // Weight by money when we have it for every covered stock, otherwise count each stock equally.
   const useMoney = covered.length > 0 && covered.every((r) => r.value !== null);
@@ -112,7 +115,10 @@ export function PortfolioDesk({ coverage }: { coverage: CoverageCard[] }) {
             {total > 0 && (
               <div>
                 <dt>Value</dt>
-                <dd>{money(total)}</dd>
+                <dd>
+                  {money(total)}
+                  {unpriced > 0 && <small>without {unpriced} we have no price for</small>}
+                </dd>
               </div>
             )}
             <div>
@@ -193,7 +199,7 @@ export function PortfolioDesk({ coverage }: { coverage: CoverageCard[] }) {
                       ) : (
                         <span className={styles.name}>
                           <span className="ticker-badge">{position.ticker}</span>
-                          Not covered yet
+                          {looking ? 'Reading its filings' : 'Not a US-listed stock we know'}
                         </span>
                       )}
                     </div>
@@ -218,11 +224,15 @@ export function PortfolioDesk({ coverage }: { coverage: CoverageCard[] }) {
                         </label>
                         <div>
                           Price
-                          <strong className="mono">
-                            ${card.currentPrice.toFixed(2)} <Pct value={card.priceChange1dPct} />
-                          </strong>
+                          {card.outside ? (
+                            <strong className="muted">No price yet</strong>
+                          ) : (
+                            <strong className="mono">
+                              ${card.currentPrice.toFixed(2)} <Pct value={card.priceChange1dPct} />
+                            </strong>
+                          )}
                         </div>
-                        <div>
+                        <div hidden={card.outside}>
                           Your result
                           <strong>{gain === null ? <span className="muted">Add shares and cost</span> : <><Pct value={gain} /> <span className="mono muted">{money(value!)}</span></>}</strong>
                         </div>
@@ -240,20 +250,26 @@ export function PortfolioDesk({ coverage }: { coverage: CoverageCard[] }) {
                             <Health value={k.health} />
                           </li>
                         ))}
-                        {!card.calls.length && <li className="muted">Discussed, but nobody has made a clear call.</li>}
+                        {!card.calls.length && (
+                          <li className="muted">{card.outside ? 'Nobody we follow has pitched it. We read its filings for you.' : 'Discussed, but nobody has made a clear call.'}</li>
+                        )}
+                        {card.outside && card.revenueGrowthYoyPct !== null && <li>Revenue {card.revenueGrowthYoyPct < 0 ? 'fell' : 'grew'} {Math.abs(card.revenueGrowthYoyPct)}%</li>}
+                        {card.outside && card.operatingMarginPct !== null && <li>Operating margin {card.operatingMarginPct}%</li>}
                         {card.insiderBuyers > 0 && (
                           <li>
                             {card.insiderBuyers} {card.insiderBuyers === 1 ? 'insider' : 'insiders'} bought {formatUsdCompact(card.insiderBuyUsd)}
                           </li>
                         )}
-                        <li>
-                          <span className="muted small">Signal</span> <SignalMeter score={card.signal} />
-                        </li>
+                        {!card.outside && (
+                          <li>
+                            <span className="muted small">Signal</span> <SignalMeter score={card.signal} />
+                          </li>
+                        )}
                       </ul>
                     </>
                   ) : (
                     <p className="muted small" style={{ margin: '8px 0 0' }}>
-                      No author we track has written about it. It will light up here when one does.
+                      {looking ? 'This takes a few seconds the first time.' : 'It stays on your list. If one of our authors writes about it, you will hear from us.'}
                     </p>
                   )}
                 </li>

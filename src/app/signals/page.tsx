@@ -10,13 +10,18 @@ import { UpgradeNote } from '@/components/ui';
 
 export const metadata: Metadata = {
   title: 'Signals',
-  description: 'A running log of new stock pitches, short reports, insider buying, failing SEC checks and big moves.',
+  description: 'A running log of new stock pitches, short reports, warnings from SEC filings, results, insider buying and big moves.',
   alternates: { canonical: `${SITE_URL}/signals` },
 };
 
+/** A year of filings is on each stock page. A log of every company only needs the recent part. */
+const LOG_DAYS = 90;
+
 function Feed({ isPro }: { isPro: boolean }) {
-  const events = getEvents();
-  const cutoff = freeCutoff(getLiveStore().lastUpdatedAt);
+  const { lastUpdatedAt } = getLiveStore();
+  const from = new Date(Date.parse(lastUpdatedAt) - LOG_DAYS * 86_400_000).toISOString().slice(0, 10);
+  const events = getEvents().filter((e) => e.date >= from);
+  const cutoff = freeCutoff(lastUpdatedAt);
   const visible = visibleEvents(events, isPro, cutoff);
   const hidden = events.length - visible.length;
   return (
@@ -24,7 +29,7 @@ function Feed({ isPro }: { isPro: boolean }) {
       {hidden > 0 && (
         <div style={{ marginBottom: 20 }}>
           <UpgradeNote>
-            {hidden} newer {hidden === 1 ? 'signal' : 'signals'} since {formatDay(cutoff)}. Free readers see failed checks,
+            {hidden} newer {hidden === 1 ? 'signal' : 'signals'} since {formatDay(cutoff)}. Free readers see warnings, results,
             insider buying and big moves {FREE_LIMITS.signalDelayDays} days late, or once a week in the brief.
           </UpgradeNote>
         </div>
@@ -45,7 +50,7 @@ export default function SignalsPage() {
       <header className="page-head">
         <h1>Signals</h1>
         <p>
-          Everything that changed for the stocks we track, dated by when it happened. Add stocks to your portfolio to get
+          Everything that changed for the stocks we track in the last {LOG_DAYS} days, dated by when it happened. Add stocks to your portfolio to get
           only the ones that concern you.
         </p>
       </header>

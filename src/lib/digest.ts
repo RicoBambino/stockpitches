@@ -36,9 +36,11 @@ export interface DigestContent {
 }
 
 const GROUPS: { title: string; types: EventType[] }[] = [
+  { title: 'Warnings from filings', types: ['warning'] },
   { title: 'New pitches', types: ['new_call'] },
   { title: 'Short reports', types: ['short_report'] },
   { title: 'Failing checks', types: ['checks_failing'] },
+  { title: 'Results', types: ['results'] },
   { title: 'Insider buying', types: ['insider_buying'] },
   { title: 'Milestones', types: ['big_move', 'target_reached'] },
 ];

@@ -33,6 +33,7 @@ const TOOLS: { title: string; items: Item[] }[] = [
       { href: '/shorts', label: 'Short reports', note: 'The case against' },
       { href: '/insiders', label: 'Insider buying', note: 'Executives using their own money' },
       { href: '/calendar', label: 'Calendar', note: 'Reports and milestones ahead' },
+      { href: '/results', label: 'Results', note: 'What the latest reports changed' },
     ],
   },
   {
@@ -47,6 +48,7 @@ const TOOLS: { title: string; items: Item[] }[] = [
   {
     title: 'Look back',
     items: [
+      { href: '/replay', label: 'What we would have told you', note: 'A year of alerts for your stocks' },
       { href: '/review', label: 'Year in review', note: 'The best and worst calls' },
       { href: '/authors/compare', label: 'Compare authors', note: 'Records side by side' },
       { href: '/brief', label: 'Weekly brief', note: 'The week in one page' },

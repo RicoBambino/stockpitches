@@ -5,7 +5,7 @@ import {
   COMMENTARY_FIRST_AUTHOR_IDS,
   type PostClassification,
 } from '@/engine/call-classifier';
-import { UNCLASSIFIED_SECTOR } from '@/engine/reported';
+import { blankCompany } from '@/engine/blank-company';
 import { PUBLIC_RESEARCH_FEEDS, type FeedSource } from '@/engine/sources';
 import { matchCompanySafely } from '@/engine/ticker-resolver';
 import { slugify } from '@/lib/format';
@@ -107,67 +107,12 @@ export function reviewStatus(post: {
 }
 
 function buildCompanyFromSecIssuer(issuer: SecIssuer, feed: FeedSource): Company {
-  const ticker = issuer.ticker;
-  const slug = ticker.toLowerCase().replace(/[^a-z0-9-]/g, '-');
   const themes: string[] = [];
   if (feed.defaultStyle.toLowerCase().includes('special')) themes.push('special-situations');
   if (feed.defaultStyle.toLowerCase().includes('compound')) themes.push('compounders');
   if (feed.defaultStyle.toLowerCase().includes('value')) themes.push('deep-value');
   if (feed.defaultStyle.toLowerCase().includes('small')) themes.push('microcaps');
-
-  return {
-    id: `co-${slug}`,
-    ticker,
-    slug,
-    name: issuer.name,
-    exchange: 'US Listed',
-    country: 'United States',
-    countrySlug: 'united-states',
-    countryCode: 'US',
-    sector: UNCLASSIFIED_SECTOR,
-    sectorSlug: slugify(UNCLASSIFIED_SECTOR),
-    industry: 'Not classified',
-    cik: issuer.cik,
-    currency: 'USD',
-    benchmarkTicker: 'IWM',
-    currentPrice: 0,
-    priceChange1dPct: 0,
-    marketCapUsdM: 0,
-    peRatio: null,
-    evEbitda: null,
-    fcfYieldPct: null,
-    revenueGrowthYoyPct: null,
-    operatingMarginPct: null,
-    roicPct: null,
-    netDebtEbitda: null,
-    dilutedShares: null,
-    ttmRevenueUsdM: null,
-    ttmEbitdaUsdM: null,
-    ttmFcfUsdM: null,
-    upsideTargetPct: null,
-    description: `${issuer.name} (${ticker}) files with the US Securities and Exchange Commission under CIK ${issuer.cik}.`,
-    convictionScore: 0,
-    consensusScore: 0,
-    authorAlphaScore: 0,
-    qualityScore: 0,
-    valuationScore: 0,
-    verdict: 'Watchlist',
-    themes,
-    aiSummary: '',
-    aiBullCase: [],
-    aiBearCase: [],
-    aiCatalysts: [],
-    aiRisks: [],
-    secHighlights: [],
-    insiderTrades: [],
-    sparkline: [],
-    pitchCount: 0,
-    longCount: 0,
-    shortCount: 0,
-    avgAlphaPct: 0,
-    latestPitchAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  };
+  return { ...blankCompany(issuer, new Date().toISOString()), themes };
 }
 
 function buildAuthorFromFeed(feed: FeedSource): Author {

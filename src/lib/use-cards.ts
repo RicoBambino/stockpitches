@@ -1,0 +1,42 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import type { StocksAnswer } from '@/app/api/stocks/route';
+import type { CoverageCard } from '@/lib/portfolio';
+
+const TRIES = 3;
+
+/**
+ * The cards sent with the page, plus those of the reader's own stocks that nobody has pitched. These
+ * are fetched, because no page can carry every listed company.
+ */
+export function useCards(coverage: CoverageCard[], tickers: string[]): { cards: Map<string, CoverageCard>; looking: boolean } {
+  const known = useMemo(() => new Map(coverage.map((c) => [c.ticker, c])), [coverage]);
+  const asked = [...new Set(tickers.filter((t) => !known.has(t)))].sort().join(',');
+  const [answer, setAnswer] = useState<{ to: string; cards: CoverageCard[]; done: boolean }>({ to: '', cards: [], done: true });
+
+  useEffect(() => {
+    if (!asked) return;
+    const controller = new AbortController();
+    (async () => {
+      for (let i = 0; i < TRIES; i++) {
+        try {
+          const res = await fetch(`/api/stocks?tickers=${asked}`, { signal: controller.signal });
+          if (!res.ok) break;
+          const { cards, waiting }: StocksAnswer = await res.json();
+          const done = !waiting.length || i === TRIES - 1;
+          setAnswer({ to: asked, cards, done });
+          if (done) return;
+        } catch {
+          break;
+        }
+      }
+      if (!controller.signal.aborted) setAnswer((a) => ({ to: asked, cards: a.to === asked ? a.cards : [], done: true }));
+    })();
+    return () => controller.abort();
+  }, [asked]);
+
+  // While a longer list is on its way, the stocks we already have stay on the page.
+  const cards = useMemo(() => new Map([...known, ...answer.cards.map((c) => [c.ticker, c] as const)]), [known, answer]);
+  return { cards, looking: asked !== '' && !(answer.to === asked && answer.done) };
+}

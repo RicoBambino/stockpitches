@@ -1,7 +1,20 @@
 import type { Call, Company, DailyBar, ThesisClaim } from '@/lib/types';
 import { signed } from '@/engine/calls';
+import { WARNING_KINDS, type FilingNote, type NoteKind } from '@/engine/filing-notes';
+import type { FinancialHistory } from '@/engine/financial-history';
+import { isFinancialCompany } from '@/engine/plausibility';
+import { describeFlips, reportsSince } from '@/engine/results-report';
 
-export type EventType = 'new_call' | 'short_report' | 'checks_failing' | 'insider_buying' | 'big_move' | 'target_reached';
+export type EventType =
+  | 'warning'
+  | 'results'
+  | 'company_news'
+  | 'new_call'
+  | 'short_report'
+  | 'checks_failing'
+  | 'insider_buying'
+  | 'big_move'
+  | 'target_reached';
 
 export interface FeedEvent {
   id: string;
@@ -18,6 +31,9 @@ export interface FeedEvent {
 }
 
 export const EVENT_LABELS: Record<EventType, string> = {
+  warning: 'Warning',
+  results: 'Results',
+  company_news: 'Company news',
   new_call: 'New call',
   short_report: 'Short report',
   checks_failing: 'Checks failing',
@@ -35,14 +51,118 @@ const usd = (v: number) =>
 const buyerName = (role: string) =>
   !role ? 'An insider' : /10%/.test(role) ? 'A 10% owner' : /^director$/i.test(role) ? 'A director' : role;
 
+/** The part of the stock page that an event is about. */
+export const eventPath = (e: Pick<FeedEvent, 'companySlug'> & { type?: EventType }) =>
+  `/stocks/${encodeURIComponent(e.companySlug)}${e.type === 'results' ? '#results' : e.type === 'warning' || e.type === 'company_news' ? '#news' : ''}`;
+
+/** What a kind of filing means, in words that stay true whatever the details are. */
+export const NOTE_TITLES: Record<NoteKind, (name: string, note: Pick<FilingNote, 'form' | 'amount'>) => string> = {
+  bankruptcy: (n) => `${n} reports a bankruptcy filing`,
+  restated: (n) => `${n} says earlier financial reports can no longer be relied on`,
+  debt: (n) => `${n} reports a problem with its debt`,
+  late: (n, { form }) => `${n} is late with its ${form.includes('10-K') ? 'annual' : 'quarterly'} report`,
+  delisting: (n) => `${n} reports a problem with its stock listing`,
+  auditor: (n) => `${n} is changing its auditor`,
+  share_sale: (n, { amount }) => `${n} is selling ${amount?.endsWith('shares') ? `${amount.replace(/ shares$/, '')} new shares` : amount ? `${amount} of new shares` : 'new shares'}`,
+  private_sale: (n) => `${n} issued shares outside a public offering`,
+  impairment: (n) => `${n} is writing down the value of assets`,
+  merger: (n) => `${n} signed a merger agreement`,
+  control: (n) => `${n} reports a change of control`,
+  layoffs: (n) => `${n} is restructuring`,
+  leadership: (n) => `${n} reports a change among its top executives`,
+  board: (n) => `${n} reports a change on its board`,
+  deal: (n) => `${n} completed a purchase or a sale`,
+  big_holder: (n) => `A large holder of ${n} may push for change`,
+  results: (n) => `${n} announced its results`,
+};
+
+/** A month of results without the report itself yet. After that the report says it better. */
+const RELEASE_COVERS_DAYS = 45;
+
+/** One company's filings and reports of the past year. Works for any company, pitched or not. */
+export function buildFilingEvents(company: Company, history: FinancialHistory | null, notes: FilingNote[], since: string): FeedEvent[] {
+  const base = { ticker: company.ticker, companySlug: company.slug, companyName: company.name };
+  const reports = reportsSince(history, since, isFinancialCompany(company));
+  const events = reports.map(
+    (r): FeedEvent => ({
+      ...base,
+      id: `report:${company.ticker}:${r.end}`,
+      type: 'results',
+      date: r.filedAt,
+      title: `${company.name} reported: ${r.headline}`,
+      detail: describeFlips(r),
+      tone: r.flipped.some((c) => c.after === 'fail') ? 'negative' : r.flipped.length ? 'positive' : 'neutral',
+      sourceUrl: null,
+    })
+  );
+  const reportFollows = (day: string) =>
+    reports.some((r) => r.filedAt >= day && Date.parse(r.filedAt) - Date.parse(day) <= RELEASE_COVERS_DAYS * 86_400_000);
+  for (const n of notes) {
+    if (n.filedAt < since || (n.kind === 'results' && reportFollows(n.filedAt))) continue;
+    const isWarning = WARNING_KINDS.has(n.kind);
+    events.push({
+      ...base,
+      id: `filing:${n.id}`,
+      type: n.kind === 'results' ? 'results' : isWarning ? 'warning' : 'company_news',
+      date: n.filedAt,
+      title: NOTE_TITLES[n.kind](company.name, n),
+      detail: n.says ?? (n.kind === 'results' ? 'The press release is attached to the filing. The full figures follow in the quarterly report.' : 'The filing has the details.'),
+      // Companies change auditors and issue shares for ordinary reasons too.
+      tone: isWarning && n.kind !== 'auditor' && n.kind !== 'private_sale' ? 'negative' : 'neutral',
+      sourceUrl: n.url,
+    });
+  }
+  return events;
+}
+
+/** Open-market buying large enough to matter, one event per fortnight. */
+export function buildInsiderEvents(co: Company): FeedEvent[] {
+  const events: FeedEvent[] = [];
+  // Group purchases made within the same fortnight so a program shows up as one event.
+  const buys = (co.insiderTrades ?? [])
+    .filter((t) => t.transactionType === 'buy' && t.valueUsd > 0)
+    .sort((a, b) => b.transactionDate.localeCompare(a.transactionDate));
+  while (buys.length) {
+    const newest = buys[0];
+    const cutoff = new Date(Date.parse(newest.transactionDate) - 14 * 86_400_000).toISOString().slice(0, 10);
+    const group = buys.filter((t) => t.transactionDate >= cutoff);
+    buys.splice(0, group.length);
+    const total = group.reduce((s, t) => s + t.valueUsd, 0);
+    if (total < MIN_INSIDER_USD) continue;
+    const people = [...new Set(group.map((t) => t.insiderName))];
+    events.push({
+      ticker: co.ticker,
+      companySlug: co.slug,
+      companyName: co.name,
+      id: `insider:${co.id}:${newest.transactionDate}`,
+      type: 'insider_buying',
+      date: newest.transactionDate,
+      title:
+        people.length > 1
+          ? `${people.length} insiders bought ${usd(total)} of ${co.name}`
+          : `${buyerName(newest.insiderRole)} bought ${usd(total)} of ${co.name}`,
+      detail: `${people.slice(0, 3).join(', ')} on the open market, reported on SEC Form 4.`,
+      tone: 'positive',
+      sourceUrl: newest.filingUrl,
+    });
+  }
+  return events;
+}
+
 /** Everything that changed, dated by when it happened rather than when we noticed. */
 export function buildEvents(
   calls: Call[],
   companies: Company[],
   claims: ThesisClaim[],
-  dailyPrices: Record<string, DailyBar[]>
+  dailyPrices: Record<string, DailyBar[]>,
+  filed: { historyOf: (ticker: string) => FinancialHistory | null; notesOf: (ticker: string) => FilingNote[]; since: string } = {
+    historyOf: () => null,
+    notesOf: () => [],
+    since: '',
+  }
 ): FeedEvent[] {
   const events: FeedEvent[] = [];
+  for (const co of companies) events.push(...buildFilingEvents(co, filed.historyOf(co.ticker), filed.notesOf(co.ticker), filed.since));
 
   for (const c of calls) {
     const base = { ticker: c.ticker, companySlug: c.companySlug, companyName: c.companyName };
@@ -115,32 +235,7 @@ export function buildEvents(
       });
     }
 
-    // Group purchases made within the same fortnight so a program shows up as one event.
-    const buys = (co.insiderTrades ?? [])
-      .filter((t) => t.transactionType === 'buy' && t.valueUsd > 0)
-      .sort((a, b) => b.transactionDate.localeCompare(a.transactionDate));
-    while (buys.length) {
-      const newest = buys[0];
-      const cutoff = new Date(Date.parse(newest.transactionDate) - 14 * 86_400_000).toISOString().slice(0, 10);
-      const group = buys.filter((t) => t.transactionDate >= cutoff);
-      buys.splice(0, group.length);
-      const total = group.reduce((s, t) => s + t.valueUsd, 0);
-      if (total < MIN_INSIDER_USD) continue;
-      const people = [...new Set(group.map((t) => t.insiderName))];
-      events.push({
-        ...base,
-        id: `insider:${co.id}:${newest.transactionDate}`,
-        type: 'insider_buying',
-        date: newest.transactionDate,
-        title:
-          people.length > 1
-            ? `${people.length} insiders bought ${usd(total)} of ${co.name}`
-            : `${buyerName(newest.insiderRole)} bought ${usd(total)} of ${co.name}`,
-        detail: `${people.slice(0, 3).join(', ')} on the open market, reported on SEC Form 4.`,
-        tone: 'positive',
-        sourceUrl: newest.filingUrl,
-      });
-    }
+    events.push(...buildInsiderEvents(co));
   }
 
   return events.sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));

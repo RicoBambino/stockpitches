@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePro } from '@/context/ProContext';
 import { BIG_POSITION_PCT, BIG_SECTOR_PCT, runCheckup, type Holding } from '@/lib/checkup';
 import type { CoverageCard } from '@/lib/portfolio';
 import type { MixResult } from '@/lib/series';
+import { useCards } from '@/lib/use-cards';
 import { LineChart } from '@/components/LineChart';
 import { UpgradeNote } from '@/components/ui';
 import styles from './CheckupDesk.module.css';
@@ -99,7 +100,7 @@ function PastYear({ holdings, byMoney }: { holdings: Holding[]; byMoney: boolean
 export function CheckupDesk({ coverage, asOf }: { coverage: CoverageCard[]; asOf: string }) {
   const { portfolio, ready, isPro } = usePro();
   const [by, setBy] = useState<'stock' | 'sector'>('stock');
-  const cards = useMemo(() => new Map(coverage.map((c) => [c.ticker, c])), [coverage]);
+  const { cards } = useCards(coverage, portfolio.positions.map((p) => p.ticker));
 
   if (!ready) return <div className="card muted">Opening your portfolio</div>;
   if (!portfolio.positions.length) {

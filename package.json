@@ -9,6 +9,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "engine:run": "tsx src/engine/cli.ts",
+    "engine:wider": "tsx src/engine/wider-run.ts",
     "engine:harvest": "tsx src/engine/cli.ts",
     "review": "tsx src/engine/review.ts"
   },

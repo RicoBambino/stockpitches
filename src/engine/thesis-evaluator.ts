@@ -6,6 +6,7 @@ import type {
   ThesisHealth,
 } from '@/lib/types';
 import { COUNTRY_CODES, sectorFromSic, type SectorName } from '@/data/company-profiles';
+import { fetchFilingNotes, type FilingNotes } from '@/engine/filing-notes';
 import { fetchRecentForm4Trades, type RecentSubmissions } from '@/engine/form4-ingestor';
 import { secFetch } from '@/engine/sec-universe';
 
@@ -40,6 +41,7 @@ export interface SecSnapshot {
   filings: { recent: SecHighlight[]; periodic: SecHighlight | null; reports: { form: string; filedAt: string }[] } | null;
   issuer: IssuerProfile | null;
   insiderTrades: InsiderTrade[] | null;
+  notes: FilingNotes | null;
 }
 
 export interface ComputedValuationRatios {
@@ -550,10 +552,19 @@ export function readIssuer(submissions: {
 export async function fetchSecSnapshot(
   cik: string,
   companyId: string,
-  knownTrades: InsiderTrade[] = []
+  known: {
+    trades?: InsiderTrade[];
+    /** Insider filings from before this day were read already. */
+    tradesSince?: string;
+    notes?: FilingNotes;
+    /** The day of the newest report already read. Its figures are not downloaded again. */
+    reportedOn?: string;
+    /** The most filings to open in one go, for a page that somebody is waiting for. */
+    limit?: number;
+  } = {}
 ): Promise<SecSnapshot> {
   const padded = cik.replace(/^0+/, '').padStart(10, '0');
-  const snapshot: SecSnapshot = { facts: null, fundamentals: null, filings: null, issuer: null, insiderTrades: null };
+  const snapshot: SecSnapshot = { facts: null, fundamentals: null, filings: null, issuer: null, insiderTrades: null, notes: null };
 
   const readFacts = async () => {
     const res = await secFetch(`https://data.sec.gov/api/xbrl/companyfacts/CIK${padded}.json`);
@@ -569,9 +580,18 @@ export async function fetchSecSnapshot(
     const recent: RecentSubmissions = submissions?.filings?.recent ?? {};
     snapshot.filings = readFilings(padded, recent);
     snapshot.issuer = readIssuer(submissions);
-    snapshot.insiderTrades = await fetchRecentForm4Trades(padded, companyId, recent, knownTrades);
+    [snapshot.insiderTrades, snapshot.notes] = await Promise.all([
+      fetchRecentForm4Trades(padded, companyId, recent, known.trades, known.limit, known.tradesSince),
+      fetchFilingNotes(padded, recent, new Date().toISOString(), known.notes, known.limit),
+    ]);
   };
-  await Promise.allSettled([readFacts(), readSubmissions()]);
+  if (known.reportedOn) {
+    await Promise.allSettled([readSubmissions()]);
+    if (snapshot.filings?.reports[0]?.filedAt === known.reportedOn) return snapshot;
+    await Promise.allSettled([readFacts()]);
+  } else {
+    await Promise.allSettled([readFacts(), readSubmissions()]);
+  }
   return snapshot;
 }
 

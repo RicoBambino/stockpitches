@@ -35,8 +35,10 @@ const list = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : m
 export function runCheckup(portfolio: Portfolio, cards: ReadonlyMap<string, CoverageCard>, asOf: string): Checkup {
   const owned = portfolio.positions.map((position) => ({ position, card: cards.get(position.ticker) ?? null }));
   const covered = owned.flatMap(({ position, card }) => (card ? [{ position, card }] : []));
-  const byMoney = covered.length > 0 && covered.every(({ position, card }) => position.shares && card.currentPrice > 0);
-  const weights = covered.map(({ position, card }) => (byMoney ? position.shares! * card.currentPrice : 1));
+  // Without a price, what the reader paid is the best guess at what a share is worth.
+  const worth = ({ position, card }: (typeof covered)[number]) => (position.shares ?? 0) * (card.currentPrice > 0 ? card.currentPrice : (position.costBasis ?? 0));
+  const byMoney = covered.length > 0 && covered.every((o) => worth(o) > 0);
+  const weights = covered.map((o) => (byMoney ? worth(o) : 1));
   const total = weights.reduce((s, w) => s + w, 0);
   const holdings = covered
     .map(({ card }, i): Holding & { card: CoverageCard } => ({
@@ -135,8 +137,8 @@ export function runCheckup(portfolio: Portfolio, cards: ReadonlyMap<string, Cove
     findings.push({
       id: 'uncovered',
       tone: 'neutral',
-      title: `Nobody we track has written about ${list(uncovered.length, 'stock', 'stocks')}`,
-      detail: 'They are left out of the figures here. We tell you when that changes.',
+      title: `We could not read ${list(uncovered.length, 'stock', 'stocks')} on your list`,
+      detail: 'They are not listed in the US, or are still being read. They are left out of the figures here.',
       stocks: uncovered.map((o) => ({ ticker: o.position.ticker, slug: null })),
     });
   }

@@ -1,10 +1,13 @@
 import Link from 'next/link';
-import { ArrowDownRight, ArrowUpRight, FileWarning, PenLine, Target, UserCheck } from 'lucide-react';
-import { EVENT_LABELS, type EventType, type FeedEvent } from '@/engine/events';
+import { ArrowDownRight, ArrowUpRight, Building2, FileText, FileWarning, PenLine, Target, TriangleAlert, UserCheck } from 'lucide-react';
+import { EVENT_LABELS, eventPath, type EventType, type FeedEvent } from '@/engine/events';
 import { formatDay } from '@/lib/format';
 import styles from './EventFeed.module.css';
 
-const ICONS: Record<EventType, typeof PenLine> = {
+export const EVENT_ICONS: Record<EventType, typeof PenLine> = {
+  warning: TriangleAlert,
+  results: FileText,
+  company_news: Building2,
   new_call: PenLine,
   short_report: PenLine,
   checks_failing: FileWarning,
@@ -17,7 +20,7 @@ export function EventFeed({ events, compact = false }: { events: FeedEvent[]; co
   return (
     <ul className={`${styles.feed} ${compact ? styles.compact : ''}`}>
       {events.map((e) => {
-        const Icon = e.type === 'big_move' && e.tone === 'negative' ? ArrowDownRight : ICONS[e.type];
+        const Icon = e.type === 'big_move' && e.tone === 'negative' ? ArrowDownRight : EVENT_ICONS[e.type];
         return (
           <li key={e.id}>
             <span className={`${styles.icon} ${styles[e.tone]}`}>
@@ -25,7 +28,7 @@ export function EventFeed({ events, compact = false }: { events: FeedEvent[]; co
               <span className="visually-hidden">{EVENT_LABELS[e.type]}</span>
             </span>
             <div className={styles.body}>
-              <Link href={`/stocks/${e.companySlug}`} className={styles.title}>
+              <Link href={eventPath(e)} className={styles.title}>
                 {e.title}
               </Link>
               {!compact && <p>{e.detail}</p>}

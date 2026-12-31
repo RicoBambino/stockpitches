@@ -10,6 +10,8 @@ const RESEARCH = [
   ['/compare', 'Compare stocks'],
   ['/valuation', 'What has to be true'],
   ['/calendar', 'Calendar'],
+  ['/results', 'Latest results'],
+  ['/replay', 'A year of alerts'],
   ['/timing', 'Is it too late?'],
   ['/simulator', 'Strategy simulator'],
   ['/shorts', 'Short reports'],

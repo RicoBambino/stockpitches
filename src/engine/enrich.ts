@@ -3,6 +3,7 @@ import { EDITORIAL_OVERRIDES, REVIEWED_POSTS, STALE_FUNDAMENTALS } from '@/data/
 import { VERIFIED_THESIS_CLAIMS } from '@/data/verified-seed';
 import { buildCalls } from '@/engine/calls';
 import { classifyPost, COMMENTARY_FIRST_AUTHOR_IDS } from '@/engine/call-classifier';
+import { dropRepeats } from '@/engine/filing-notes';
 import { buildEvents, type FeedEvent } from '@/engine/events';
 import { isFinancialCompany, withholdImplausibleFundamentals } from '@/engine/plausibility';
 import { buildSetups, type Setup } from '@/engine/setups';
@@ -33,6 +34,8 @@ export interface EnrichedStore extends EngineStore {
 }
 
 const LARGE_CAP_USD_M = 5000;
+/** A year of filings and reports, so a reader can see what the past year would have brought. */
+export const FILING_DAYS = 365;
 const THESIS_CLAIM_IDS = new Set(VERIFIED_THESIS_CLAIMS.map((c) => c.id));
 
 function applyProfile(raw: Company): Company {
@@ -301,7 +304,11 @@ export function enrichStore(raw: EngineStore): EnrichedStore {
     calls,
     records,
     setups: buildSetups(calls, companyById, claimsByPitch, asOf),
-    events: buildEvents(calls, companies, claims, dailyPrices),
+    events: buildEvents(calls, companies, claims, dailyPrices, {
+      historyOf: (ticker) => raw.reported?.[ticker]?.history ?? null,
+      notesOf: (ticker) => dropRepeats(raw.filings?.[ticker]?.notes ?? []),
+      since: new Date(Date.parse(asOf) - FILING_DAYS * 86_400_000).toISOString().slice(0, 10),
+    }),
     companyById,
   };
 }

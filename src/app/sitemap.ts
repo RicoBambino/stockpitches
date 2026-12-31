@@ -16,9 +16,11 @@ const DAILY = [
   '/valuation',
   '/timing',
   '/calendar',
+  '/results',
 ];
 const STATIC = [
   '/start',
+  '/replay',
   '/compare',
   '/authors/compare',
   '/portfolio',

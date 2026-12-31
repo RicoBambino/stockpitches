@@ -2,7 +2,8 @@ import { SITE_URL } from '@/lib/format';
 import { calendarEvent, noteEvent, toIcs } from '@/lib/ics';
 import { alertPath, buildAlertsForUser, reachedPriceAlerts } from '@/lib/inbox';
 import { openPrivateFile } from '@/lib/private-feed';
-import { getCalendar, getCoverageCards, getEvents, getLiveStore } from '@/lib/repository';
+import { storeFor } from '@/lib/outside';
+import { getCalendar, getCoverageCards, getLiveStore } from '@/lib/repository';
 import { rssResponse, toRss } from '@/lib/rss';
 import { newScreenMatches } from '@/lib/screener';
 import type { Portfolio } from '@/lib/portfolio';
@@ -24,10 +25,10 @@ function calendarOf(portfolio: Portfolio, now: Date): string {
   );
 }
 
-function inboxOf(portfolio: Portfolio, file: string, now: Date): string {
-  const store = getLiveStore();
+async function inboxOf(portfolio: Portfolio, file: string, now: Date): Promise<string> {
+  const { store, events } = await storeFor(portfolio);
   const since = new Date(now.getTime() - FEED_DAYS * 86_400_000);
-  const alerts = buildAlertsForUser(portfolio, getEvents(), store, since, {
+  const alerts = buildAlertsForUser(portfolio, events, store, since, {
     reached: reachedPriceAlerts(portfolio.priceAlerts, store.dailyPrices),
     matches: newScreenMatches(portfolio.screens, getCoverageCards()),
     today: now.toISOString().slice(0, 10),
@@ -53,7 +54,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ file: s
       ? new Response(calendarOf(found.reader.portfolio, now), {
           headers: { 'Content-Type': 'text/calendar; charset=utf-8', ...PRIVATE },
         })
-      : rssResponse(inboxOf(found.reader.portfolio, file, now), PRIVATE);
+      : rssResponse(await inboxOf(found.reader.portfolio, file, now), PRIVATE);
   } catch (err) {
     return unexpected('private feed', err);
   }

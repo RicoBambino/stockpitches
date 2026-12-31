@@ -63,8 +63,8 @@ export default function MethodologyPage() {
       <h2>SEC checks</h2>
       <p>
         We turn a pitch into a few numbers that would have to hold for it to work, such as revenue growth or operating
-        margin, and compare them with the company’s latest filings. Checks taken from the write-up are labelled that way.
-        When a pitch gives no numbers we use a standard set, and we never present those as the author’s claims.
+        margin, and compare them with the company’s latest filings.
+        We choose these checks, and we never present them as the author’s claims.
       </p>
       <ul>
         <li>

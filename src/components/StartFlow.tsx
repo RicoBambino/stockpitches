@@ -9,6 +9,7 @@ import { usePro } from '@/context/ProContext';
 import { formatDay } from '@/lib/format';
 import { parseBrokerCsv, parseHoldings, type ParsedHolding } from '@/lib/holdings';
 import type { CoverageCard } from '@/lib/portfolio';
+import { useCards } from '@/lib/use-cards';
 import { Pct } from '@/components/ui';
 import styles from './StartFlow.module.css';
 
@@ -160,14 +161,16 @@ function AuthorsStep({ authors }: { authors: StartAuthor[] }) {
 function ResultStep({ coverage }: { coverage: CoverageCard[] }) {
   const { portfolio, authenticated } = usePro();
   const { status, items, unread } = useInbox();
-  const cards = new Map(coverage.map((c) => [c.ticker, c]));
+  const { cards, looking } = useCards(coverage, portfolio.positions.map((p) => p.ticker));
   const mine = portfolio.positions.flatMap((p) => cards.get(p.ticker) ?? []);
   const none = portfolio.positions.filter((p) => !cards.has(p.ticker)).map((p) => p.ticker);
+  const read = mine.filter((c) => c.outside);
   const lines = [
     { hit: mine.filter((c) => c.calls.some((k) => k.direction === 'long')), one: 'has been pitched', many: 'have been pitched', tone: '' },
     { hit: mine.filter((c) => c.calls.some((k) => k.direction === 'short')), one: 'has someone betting against it', many: 'have someone betting against them', tone: 'down' },
     { hit: mine.filter((c) => c.calls.some((k) => k.health === 'broken')), one: 'fails its SEC checks', many: 'fail their SEC checks', tone: 'down' },
     { hit: mine.filter((c) => c.insiderBuyers > 0), one: 'had insiders buying in the last 180 days', many: 'had insiders buying in the last 180 days', tone: 'up' },
+    { hit: read, one: 'is covered from its SEC filings alone', many: 'are covered from their SEC filings alone', tone: '' },
   ].filter((l) => l.hit.length);
   const next = mine
     .filter((c) => c.nextReport)
@@ -194,7 +197,7 @@ function ResultStep({ coverage }: { coverage: CoverageCard[] }) {
         {!lines.length && (
           <li>
             <strong>0</strong>
-            <span>Nobody we track has made a call on these yet. We tell you when that changes.</span>
+            <span>{looking ? 'Reading the filings of your stocks. This takes a few seconds.' : 'Nobody we track has made a call on these yet. We tell you when that changes.'}</span>
           </li>
         )}
       </ul>
@@ -204,7 +207,9 @@ function ResultStep({ coverage }: { coverage: CoverageCard[] }) {
         </p>
       )}
       {none.length > 0 && lines.length > 0 && (
-        <p className="muted small">Nobody we track has written about {none.join(', ')} yet. They stay on your list and we keep looking.</p>
+        <p className="muted small">
+          {looking ? `Still reading the filings of ${none.join(', ')}.` : `We could not find ${none.join(', ')} on a US exchange. They stay on your list.`}
+        </p>
       )}
 
       {status === 'ready' && items.length > 0 && (

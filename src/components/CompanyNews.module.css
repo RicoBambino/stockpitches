@@ -1,0 +1,82 @@
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.list li:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.list strong {
+  display: block;
+  padding-top: 4px;
+  line-height: 1.4;
+}
+
+.list p {
+  margin: 3px 0 4px;
+  font-size: 14px;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.list time {
+  padding-top: 5px;
+  font-size: 13px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+}
+
+.warning {
+  background: var(--accent-amber-soft);
+  color: var(--accent-amber);
+}
+
+.more {
+  margin-top: 14px;
+}
+
+.more summary {
+  width: fit-content;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent-emerald);
+}
+
+@media (max-width: 720px) {
+  .list li {
+    grid-template-columns: 34px minmax(0, 1fr);
+  }
+
+  .list time {
+    grid-column: 2;
+    grid-row: 1;
+    padding: 0;
+  }
+
+  .list li > div {
+    grid-column: 2;
+  }
+}

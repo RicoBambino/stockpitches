@@ -16,9 +16,12 @@ export const metadata: Metadata = {
 
 const SECTIONS: { title: string; types: EventType[] }[] = [
   { title: 'New calls', types: ['new_call', 'short_report'] },
+  { title: 'Warnings from filings', types: ['warning'] },
   { title: 'Trouble', types: ['checks_failing'] },
+  { title: 'Results', types: ['results'] },
   { title: 'Insiders', types: ['insider_buying'] },
   { title: 'Moves', types: ['big_move', 'target_reached'] },
+  { title: 'Company news', types: ['company_news'] },
 ];
 
 export default function BriefPage() {

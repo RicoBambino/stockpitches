@@ -1,3 +1,4 @@
+import type { FilingNotes } from '@/engine/filing-notes';
 import type { Reported } from '@/engine/reported';
 
 export type Stance = 'long' | 'short' | 'watch';
@@ -375,6 +376,8 @@ export interface EngineStore {
   dailyPrices: Record<string, DailyBar[]>;
   /** What the filings say, by ticker. Company ratios are always worked out from this. */
   reported?: Reported;
+  /** What each company told the SEC between its reports, by ticker. */
+  filings?: Record<string, FilingNotes>;
   engineRuns: EngineRun[];
   lastUpdatedAt: string;
 }

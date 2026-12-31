@@ -1,5 +1,5 @@
 import type { EnrichedStore } from '@/engine/enrich';
-import type { EventType, FeedEvent } from '@/engine/events';
+import { eventPath, type EventType, type FeedEvent } from '@/engine/events';
 import {
   describeThesis,
   formatMetric,
@@ -52,8 +52,7 @@ export interface AlertExtras {
 }
 
 /** Where an item leads. A reminder opens the note, everything else the stock. */
-export const alertPath = (a: Pick<AlertItem, 'kind' | 'companySlug'>) =>
-  a.kind === 'note' ? '/portfolio/journal' : `/stocks/${encodeURIComponent(a.companySlug)}`;
+export const alertPath = (a: Pick<AlertItem, 'kind' | 'companySlug' | 'type'>) => (a.kind === 'note' ? '/portfolio/journal' : eventPath(a));
 
 const lowerFirst = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
 

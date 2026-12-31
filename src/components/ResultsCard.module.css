@@ -1,0 +1,73 @@
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.lead {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 16px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.won {
+  color: var(--accent-emerald);
+}
+
+.lost {
+  color: var(--accent-crimson);
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 16px 20px;
+  margin: 0 0 18px;
+}
+
+.figures dt {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.figures dd {
+  margin: 2px 0 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.figures small {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.table {
+  margin: 0;
+}
+
+.table td > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .table td,
+  .table th {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .table td > span {
+    flex-wrap: wrap;
+  }
+}

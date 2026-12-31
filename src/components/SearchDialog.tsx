@@ -29,6 +29,31 @@ function writeRecent(entries: SearchEntry[]) {
   }
 }
 
+const FEW = 4;
+
+/** Other US-listed companies, asked for only when our own index has little to say. */
+function useListed(query: string, wanted: boolean): SearchEntry[] {
+  const q = query.trim();
+  const [answer, setAnswer] = useState<{ q: string; entries: SearchEntry[] }>({ q: '', entries: [] });
+  useEffect(() => {
+    if (!wanted || !q) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/search/listed?q=${encodeURIComponent(q)}`, { signal: controller.signal });
+        if (res.ok) setAnswer({ q, entries: await res.json() });
+      } catch {
+        // The main results are still there.
+      }
+    }, 150);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [q, wanted]);
+  return wanted && answer.q === q ? answer.entries : [];
+}
+
 /** Offered when nothing matches: the reader can still ask to hear about the stock. */
 function NotCovered({ query }: { query: string }) {
   const { isHeld, addPosition, limits } = usePro();
@@ -38,7 +63,7 @@ function NotCovered({ query }: { query: string }) {
   return (
     <div className={styles.none}>
       <p>
-        No author we track has written about <strong>{ticker}</strong> yet.
+        We do not know a US-listed stock called <strong>{ticker}</strong>, and no author we track has written about it.
       </p>
       {isHeld(ticker) ? (
         <p className="up">
@@ -98,8 +123,13 @@ export function SearchDialog() {
 
   const searching = query.trim() !== '';
   const entries = [...(Array.isArray(index) ? index : []), ...SITE_PAGES];
-  const groups = searching
-    ? [{ title: null, items: searchEntries(entries, query) }]
+  const matches = searching ? searchEntries(entries, query) : [];
+  const listed = useListed(query, searching && index !== null && matches.filter((m) => m.kind === 'stock').length < FEW);
+  const groups: { title: string | null; items: SearchEntry[] }[] = searching
+    ? [
+        { title: null, items: matches },
+        { title: 'Not pitched yet', items: listed },
+      ]
     : [
         { title: 'Recent', items: recent },
         { title: 'Go to', items: SITE_PAGES.filter((p) => FIRST_PAGES.includes(p.href)) },

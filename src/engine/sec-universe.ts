@@ -84,7 +84,7 @@ export async function loadSecTickerUniverse(): Promise<Map<string, SecIssuer>> {
   return map;
 }
 
-function toTitleCaseCompany(raw: string): string {
+export function toTitleCaseCompany(raw: string): string {
   const cleaned = raw.replace(/\s+/g, ' ').trim();
   if (cleaned !== cleaned.toUpperCase()) return cleaned;
   const keepUpper = new Set(['LLC', 'LP', 'L.P.', 'PLC', 'NV', 'N.V.', 'SA', 'S.A.', 'USA', 'US', 'UK', 'AI', 'IT', 'TCP', 'LKQ', 'BDC', 'REIT']);

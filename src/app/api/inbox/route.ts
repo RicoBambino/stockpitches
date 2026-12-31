@@ -1,7 +1,8 @@
 import { getServerEntitlement } from '@/lib/auth';
 import { buildAlertsForUser, changeSinceNotes, reachedPriceAlerts, type AlertItem } from '@/lib/inbox';
 import { EMPTY_PORTFOLIO, PortfolioSchema } from '@/lib/portfolio';
-import { getCoverageCards, getEvents, getLiveStore } from '@/lib/repository';
+import { storeFor } from '@/lib/outside';
+import { getCoverageCards } from '@/lib/repository';
 import { newScreenMatches } from '@/lib/screener';
 import { freeCutoff, visibleEvents } from '@/lib/signals';
 import { fail, json, unexpected } from '../respond';
@@ -26,9 +27,7 @@ export async function POST(req: Request) {
     const parsed = PortfolioSchema.safeParse(body && typeof body === 'object' ? { ...EMPTY_PORTFOLIO, ...body } : null);
     if (!parsed.success) return fail(400, 'We could not read that list.');
     const portfolio = parsed.data;
-    const { isPro } = await getServerEntitlement();
-    const store = getLiveStore();
-    const events = getEvents();
+    const [{ isPro }, { store, events }] = await Promise.all([getServerEntitlement(), storeFor(portfolio)]);
     const since = new Date(Date.parse(store.lastUpdatedAt) - INBOX_DAYS * 86_400_000);
     const reached = reachedPriceAlerts(portfolio.priceAlerts, store.dailyPrices);
     const matches = newScreenMatches(portfolio.screens, getCoverageCards());

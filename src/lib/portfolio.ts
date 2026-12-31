@@ -146,6 +146,12 @@ export const EMPTY_PORTFOLIO: Portfolio = {
   read: [],
 };
 
+/** A list that only names stocks, for questions that need nothing else about a reader. */
+export const portfolioOf = (tickers: string[]): Portfolio => ({
+  ...EMPTY_PORTFOLIO,
+  positions: tickers.map((ticker) => ({ ticker, shares: null, costBasis: null, boughtOn: null, note: '', addedAt: '' })),
+});
+
 export type UserThesisStatus = 'holds' | 'fails' | 'no_data';
 
 export function formatMetric(metric: ThesisMetric, value: number): string {
@@ -192,6 +198,8 @@ export interface CoverageCard extends Pick<Company, ThesisMetric> {
   /** When we expect the next quarterly or annual report, estimated from earlier ones. */
   nextReport: string | null;
   calls: CoverageCall[];
+  /** Nobody we follow has pitched it: we have its filings, but no price. */
+  outside?: true;
 }
 
 /** Enough to name a stock in a search box. */

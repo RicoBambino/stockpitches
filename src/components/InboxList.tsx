@@ -2,12 +2,12 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { ArrowDownRight, ArrowUpRight, Bell, Check, FileWarning, Filter, NotebookPen, PenLine, Target, UserCheck } from 'lucide-react';
-import type { EventType } from '@/engine/events';
+import { ArrowDownRight, Bell, Check, FileWarning, Filter, NotebookPen } from 'lucide-react';
 import { useInbox } from '@/context/InboxContext';
 import { usePro } from '@/context/ProContext';
 import { formatDay } from '@/lib/format';
 import { alertPath, type AlertItem } from '@/lib/inbox';
+import { EVENT_ICONS } from '@/components/EventFeed';
 import { UpgradeNote } from '@/components/ui';
 import styles from './InboxList.module.css';
 
@@ -22,15 +22,6 @@ const KINDS: { value: AlertItem['kind'] | 'all'; label: string }[] = [
   { value: 'screen', label: 'Your screens' },
   { value: 'note', label: 'Your journal' },
 ];
-
-const EVENT_ICONS: Record<EventType, typeof PenLine> = {
-  new_call: PenLine,
-  short_report: PenLine,
-  checks_failing: FileWarning,
-  insider_buying: UserCheck,
-  big_move: ArrowUpRight,
-  target_reached: Target,
-};
 
 function iconFor(item: AlertItem) {
   if (item.kind === 'price') return Bell;

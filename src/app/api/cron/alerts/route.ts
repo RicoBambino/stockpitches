@@ -4,7 +4,8 @@ import type { AdminDb } from '@/lib/billing';
 import { emailConfigured, postalAddress, sendBatch, type OutgoingEmail } from '@/lib/email/send';
 import { unsubscribeUrl } from '@/lib/email/unsubscribe';
 import { buildAlertsForUser, LASTING_KEYS, reachedPriceAlerts, settledKeys } from '@/lib/inbox';
-import { getCoverageCards, getEvents, getLiveStore } from '@/lib/repository';
+import { storeFor } from '@/lib/outside';
+import { getCoverageCards } from '@/lib/repository';
 import { newScreenMatches } from '@/lib/screener';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
 import { isAuthorizedCron, unauthorizedCron } from '../authorize';
@@ -22,8 +23,6 @@ interface Pending {
 }
 
 async function run(db: AdminDb, now: Date) {
-  const events = getEvents();
-  const store = getLiveStore();
   const cards = getCoverageCards();
   const today = now.toISOString().slice(0, 10);
   const pending: Pending[] = [];
@@ -35,6 +34,7 @@ async function run(db: AdminDb, now: Date) {
     for (let i = 0; i < readers.length; i += AT_ONCE) {
       await Promise.all(
         readers.slice(i, i + AT_ONCE).map(async ({ userId, email, portfolio, preference }) => {
+          const { store, events } = await storeFor(portfolio);
           const rows = must(await db.from('alert_deliveries').select('event_key').eq('user_id', userId));
           const delivered = new Set(rows.map((r) => r.event_key as string));
           const matches = newScreenMatches(portfolio.screens, cards);

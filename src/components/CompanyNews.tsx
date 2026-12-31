@@ -1,0 +1,71 @@
+import { Building2, TriangleAlert } from 'lucide-react';
+import { NOTE_TITLES } from '@/engine/events';
+import { WARNING_KINDS, type FilingNote } from '@/engine/filing-notes';
+import { formatDay } from '@/lib/format';
+import styles from './CompanyNews.module.css';
+
+const SHOWN = 6;
+
+function Item({ note, name }: { note: FilingNote; name: string }) {
+  const warning = WARNING_KINDS.has(note.kind);
+  const Icon = warning ? TriangleAlert : Building2;
+  return (
+    <li>
+      <span className={`${styles.icon} ${warning ? styles.warning : ''}`}>
+        <Icon size={16} aria-hidden="true" />
+        {warning && <span className="visually-hidden">Warning</span>}
+      </span>
+      <div>
+        <strong>{NOTE_TITLES[note.kind](name, note)}</strong>
+        {note.says && <p>{note.says}</p>}
+        <a href={note.url} target="_blank" rel="noopener" className="text-link small">
+          Read the filing<span className="visually-hidden"> from {formatDay(note.filedAt)}</span>
+        </a>
+      </div>
+      <time dateTime={note.filedAt}>{formatDay(note.filedAt)}</time>
+    </li>
+  );
+}
+
+/** What the company had to tell the SEC between its reports. Warnings first, then the rest by date. */
+export function CompanyNews({ name, notes }: { name: string; notes: FilingNote[] }) {
+  const list = notes.filter((n) => n.kind !== 'results');
+  const warnings = list.filter((n) => WARNING_KINDS.has(n.kind));
+  const others = list.filter((n) => !WARNING_KINDS.has(n.kind));
+  const sorted = [...warnings, ...others];
+  return (
+    <section className="card" id="news">
+      <h2>What it told the SEC between reports</h2>
+      {sorted.length === 0 ? (
+        <p className="muted" style={{ marginBottom: 0 }}>
+          Nothing in the past year that an owner needs to know. We look for share sales, late reports, restated accounts, auditor
+          changes, listing problems, debt trouble and changes at the top.
+        </p>
+      ) : (
+        <>
+          <p className="muted small">
+            {warnings.length
+              ? `${warnings.length} ${warnings.length === 1 ? 'warning' : 'warnings'} in the past year. A warning is a kind of filing, not a verdict: read what it says.`
+              : 'No warnings in the past year.'}{' '}
+            The words are the company’s own.
+          </p>
+          <ul className={styles.list}>
+            {sorted.slice(0, SHOWN).map((n) => (
+              <Item key={n.id} note={n} name={name} />
+            ))}
+          </ul>
+          {sorted.length > SHOWN && (
+            <details className={styles.more}>
+              <summary>Show {sorted.length - SHOWN} more</summary>
+              <ul className={styles.list}>
+                {sorted.slice(SHOWN).map((n) => (
+                  <Item key={n.id} note={n} name={name} />
+                ))}
+              </ul>
+            </details>
+          )}
+        </>
+      )}
+    </section>
+  );
+}

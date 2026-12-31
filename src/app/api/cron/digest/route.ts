@@ -4,7 +4,8 @@ import { buildDigest, digestHasNews, renderDigest } from '@/lib/digest';
 import { emailConfigured, postalAddress, sendBatch, type OutgoingEmail } from '@/lib/email/send';
 import { unsubscribeUrl } from '@/lib/email/unsubscribe';
 import { buildAlertsForUser, reachedPriceAlerts } from '@/lib/inbox';
-import { getEvents, getLiveStore, getSetups } from '@/lib/repository';
+import { storeFor } from '@/lib/outside';
+import { getEvents, getSetups } from '@/lib/repository';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
 import { isAuthorizedCron, unauthorizedCron } from '../authorize';
 import { loadReaders, must, optedIn, PAGE, type Reader } from '@/lib/readers';
@@ -43,21 +44,20 @@ async function* subscribers(db: AdminDb): AsyncGenerator<Subscriber[]> {
 }
 
 async function run(db: AdminDb, address: string, now: Date) {
-  const events = getEvents();
-  const store = getLiveStore();
-  const content = buildDigest(events, getSetups(), now);
+  const content = buildDigest(getEvents(), getSetups(), now);
   const today = now.toISOString().slice(0, 10);
   const recent = new Date(now.getTime() - MIN_DAYS_BETWEEN * 86_400_000).toISOString().slice(0, 10);
   const pending: { email: OutgoingEmail; ref: Ref }[] = [];
   const seen = new Set<string>();
   let skipped = 0;
 
-  const add = (to: string, reader: Reader | undefined, leave: string, reason: string, last: string | null, ref: Ref) => {
+  const add = async (to: string, reader: Reader | undefined, leave: string, reason: string, last: string | null, ref: Ref) => {
     if (seen.has(to)) return;
     seen.add(to);
-    const personal = reader?.isPro
-      ? buildAlertsForUser(reader.portfolio, events, store, new Date(content.from), {
-          reached: reachedPriceAlerts(reader.portfolio.priceAlerts, store.dailyPrices),
+    const own = reader?.isPro ? await storeFor(reader.portfolio, true) : null;
+    const personal = reader && own
+      ? buildAlertsForUser(reader.portfolio, own.events, own.store, new Date(content.from), {
+          reached: reachedPriceAlerts(reader.portfolio.priceAlerts, own.store.dailyPrices),
           today,
         })
       : [];
@@ -71,7 +71,7 @@ async function run(db: AdminDb, address: string, now: Date) {
 
   for await (const page of optedIn(db, 'weekly_digest')) {
     for (const { preference, ...reader } of page) {
-      add(
+      await add(
         reader.email,
         reader,
         unsubscribeUrl('digest', preference.unsubscribe_token),
@@ -85,7 +85,7 @@ async function run(db: AdminDb, address: string, now: Date) {
     // Pro readers get their own stocks first even if they only ever used the public sign-up box.
     const readers = new Map((await loadReaders(db, 'email', page.map((s) => s.email))).map((r) => [r.email, r]));
     for (const s of page) {
-      add(
+      await add(
         s.email,
         readers.get(s.email),
         unsubscribeUrl('weekly', s.unsubscribe_token),

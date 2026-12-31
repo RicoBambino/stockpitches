@@ -11,28 +11,34 @@ import {
   getCompanyBySlugOrTicker,
   getHistory,
   getLiveStore,
+  getNotes,
   getPitchesForCompany,
+  getResults,
   toJournalStock,
 } from '@/lib/repository';
 import { getServerEntitlement } from '@/lib/auth';
 import { evaluateDossierAccess, METER_COOKIE_NAME, verifyMeterCookie, type DossierAccessState } from '@/lib/meter';
-import { formatCurrency, formatDay, formatMarketCap, formatUsdCompact, SITE_NAME, SITE_URL, withReferralUtm } from '@/lib/format';
+import { formatCurrency, formatDay, formatMarketCap, SITE_NAME, SITE_URL, withReferralUtm } from '@/lib/format';
 import { toIdeaRow } from '@/lib/ideas';
 import { chartRange } from '@/lib/series';
 import { HORIZONS } from '@/engine/calls';
-import { INSIDER_WINDOW_DAYS, summarizeInsiders } from '@/engine/signal-score';
 import type { Call, ClaimStatus, Company, CoverageReason, ThesisClaim } from '@/lib/types';
 import { valuationBase } from '@/engine/valuation-base';
 import { growthNeeded, START_MULTIPLE, START_WANT, START_YEARS, startingPoint } from '@/lib/valuation';
 import { AddCheck } from '@/components/AddCheck';
 import { AddToPortfolio } from '@/components/AddToPortfolio';
+import { CompanyNews } from '@/components/CompanyNews';
 import { FilingProgress } from '@/components/FilingProgress';
+import { InsiderTrades } from '@/components/InsiderTrades';
 import { JournalCard } from '@/components/Journal';
 import { Ledger } from '@/components/Ledger';
 import { PriceAlertCard } from '@/components/PriceAlertForm';
+import { ResultsCard } from '@/components/ResultsCard';
 import { StockChart } from '@/components/StockChart';
 import { UnlockDossier } from '@/components/UnlockDossier';
 import { Health, Pct, Side, SignalMeter } from '@/components/ui';
+import { getOutside, nameOfListed } from '@/lib/outside';
+import { Outside, outsideHeadline } from './Outside';
 import styles from './page.module.css';
 
 // Every known page is built ahead of time, so there is no loading state to stream.
@@ -53,7 +59,17 @@ function headline(company: Company, calls: Call[]): string {
 
 export async function generateMetadata({ params }: { params: Promise<{ ticker: string }> }): Promise<Metadata> {
   const company = getCompanyBySlugOrTicker((await params).ticker);
-  if (!company) return { title: 'Stock not found' };
+  if (!company) {
+    const ticker = decodeURIComponent((await params).ticker);
+    const name = nameOfListed(ticker);
+    if (!name) return { title: 'Stock not found' };
+    const known = getOutside(ticker);
+    return {
+      title: `${name} (${ticker.toUpperCase()}): results, warnings and insider trades`,
+      description: known ? outsideHeadline(known) : `What ${name} told the SEC in the past year, in plain words.`,
+      alternates: { canonical: `${SITE_URL}/stocks/${ticker.toLowerCase()}` },
+    };
+  }
   const title = `${company.name} (${company.ticker}): the pitch, the result, the filings`;
   const description = headline(company, getCallsForCompany(company.id));
   const url = `${SITE_URL}/stocks/${company.slug}`;
@@ -179,7 +195,7 @@ function Checks({ claims, calls, full }: { claims: ThesisClaim[]; calls: Call[];
       <div key={call.id} className={styles.checkGroup}>
         <p className="muted small">
           {own
-            ? `Numbers this ${call.direction} case depends on, taken from the write-up.`
+            ? `Numbers this ${call.direction} case depends on, chosen by us to match the pitch.`
             : `Our standard checks for a ${call.direction}. They are not claims the author made.`}
         </p>
         <ul className={styles.checks}>
@@ -209,7 +225,6 @@ function Evidence({ company, access }: { company: Company; access: DossierAccess
   const trades = company.insiderTrades ?? [];
   const full = access.hasFullAccess;
   const asOf = getLiveStore().lastUpdatedAt;
-  const insiders = summarizeInsiders(trades, asOf);
 
   return (
     <>
@@ -252,46 +267,7 @@ function Evidence({ company, access }: { company: Company; access: DossierAccess
         </section>
       )}
 
-      {full && trades.length > 0 && (
-        <section className="card">
-          <h2>What insiders did</h2>
-          <p className={styles.insiderLine}>
-            {insiders.buyers
-              ? `${insiders.buyers} ${insiders.buyers === 1 ? 'person' : 'people'} bought ${formatUsdCompact(insiders.buyUsd)} on the open market in the last ${INSIDER_WINDOW_DAYS} days. `
-              : `No open-market buying in the last ${INSIDER_WINDOW_DAYS} days. `}
-            {insiders.sellUsd > 0 && `Sales came to ${formatUsdCompact(insiders.sellUsd)}, which is often routine.`}
-          </p>
-          <div className="table-card">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>Who</th>
-                  <th>Action</th>
-                  <th className="num">Value</th>
-                </tr>
-              </thead>
-              <tbody>
-                {trades.slice(0, 12).map((t) => (
-                  <tr key={t.id}>
-                    <td>{formatDay(t.transactionDate)}</td>
-                    <td>
-                      {t.insiderName}
-                      <div className="muted small">{t.insiderRole}</div>
-                    </td>
-                    <td className={t.transactionType === 'buy' ? 'up' : ''}>
-                      <a href={t.filingUrl} target="_blank" rel="noopener" className="text-link">
-                        {t.transactionType === 'buy' ? 'Bought' : 'Sold'}
-                      </a>
-                    </td>
-                    <td className="num mono">{formatUsdCompact(t.valueUsd)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
+      {full && <InsiderTrades trades={trades} asOf={asOf} />}
     </>
   );
 }
@@ -304,8 +280,18 @@ async function EntitledEvidence({ slug }: { slug: string }) {
 }
 
 export default async function StockPage({ params }: { params: Promise<{ ticker: string }> }) {
-  const company = getCompanyBySlugOrTicker((await params).ticker);
-  if (!company) notFound();
+  const { ticker } = await params;
+  const company = getCompanyBySlugOrTicker(ticker);
+  if (!company) {
+    if (!nameOfListed(decodeURIComponent(ticker))) notFound();
+    return (
+      <div className="container page-shell">
+        <Suspense fallback={<p className="card muted">Reading the SEC filings of {nameOfListed(decodeURIComponent(ticker))}. This takes a few seconds the first time.</p>}>
+          <Outside ticker={decodeURIComponent(ticker)} />
+        </Suspense>
+      </div>
+    );
+  }
 
   const calls = getCallsForCompany(company.id);
   const mentions = getPitchesForCompany(company.id).filter((p) => p.classification?.kind === 'coverage');
@@ -427,6 +413,20 @@ export default async function StockPage({ params }: { params: Promise<{ ticker: 
             </section>
           )}
 
+          <ResultsCard name={company.name} entries={getResults(company)}>
+            {calls.length > 0 && (
+              <ul className={styles.holds} aria-label="The calls after this report">
+                {calls.map((c) => (
+                  <li key={c.id}>
+                    <Side direction={c.direction} /> <Link href={`/calls/${c.id}`}>{c.authorFirm}</Link>
+                    <span className="muted small">{formatDay(c.publishedAt)}</span>
+                    <Health value={c.health} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </ResultsCard>
+
           {history && (
             <FilingProgress
               history={history}
@@ -434,6 +434,8 @@ export default async function StockPage({ params }: { params: Promise<{ ticker: 
               call={firstCall ? { date: firstCall.publishedAt.slice(0, 10), author: firstCall.authorFirm, first: calls.length > 1 } : null}
             />
           )}
+
+          <CompanyNews name={company.name} notes={getNotes(company.ticker)} />
 
           <Suspense fallback={<div className="card muted">Loading the evidence</div>}>
             <EntitledEvidence slug={company.slug} />
