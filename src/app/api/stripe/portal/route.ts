@@ -1,43 +1,44 @@
-import { NextResponse } from 'next/server';
-import Stripe from 'stripe';
 import { getServerEntitlement } from '@/lib/auth';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { getStripe } from '@/lib/billing';
 import { SITE_URL } from '@/lib/format';
+import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { fail, json, signInFirst } from '../../respond';
 
-export async function POST() {
-  const entitlement = await getServerEntitlement();
-  if (!entitlement.authenticated || !entitlement.userId) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-
-  const secretKey = process.env.STRIPE_SECRET_KEY;
-  if (!secretKey || secretKey.includes('...')) {
-    return NextResponse.json({ error: 'Stripe is not configured' }, { status: 503 });
-  }
-
+export async function POST(req: Request) {
+  const stripe = getStripe();
   const supabase = await createSupabaseServerClient();
-  if (!supabase) {
-    return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });
+  if (!stripe || !supabase) return fail(503, 'Billing is not connected on this site yet.');
+  try {
+    const { userId } = await getServerEntitlement();
+    if (!userId) return signInFirst();
+    const { action } = (await req.json().catch(() => null)) ?? {};
+
+    const { data: profile, error } = await supabase
+      .from('profiles')
+      .select('stripe_customer_id')
+      .eq('id', userId)
+      .maybeSingle<{ stripe_customer_id: string | null }>();
+    if (error) throw new Error(error.message);
+    if (!profile?.stripe_customer_id) {
+      return fail(404, 'There is no billing history on this account yet.');
+    }
+
+    const returnUrl = `${SITE_URL}/account`;
+    const portal = await stripe.billingPortal.sessions.create({
+      customer: profile.stripe_customer_id,
+      return_url: returnUrl,
+      ...(action === 'add_card'
+        ? {
+            flow_data: {
+              type: 'payment_method_update' as const,
+              after_completion: { type: 'redirect' as const, redirect: { return_url: returnUrl } },
+            },
+          }
+        : {}),
+    });
+    return json({ url: portal.url });
+  } catch (err) {
+    console.error('[billing portal]', err instanceof Error ? err.message : err);
+    return fail(502, 'We could not open the billing page. Please try again in a minute.');
   }
-
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('stripe_customer_id')
-    .eq('id', entitlement.userId)
-    .maybeSingle();
-
-  if (!profile?.stripe_customer_id) {
-    return NextResponse.json(
-      { error: 'No active Stripe customer record found for this account.' },
-      { status: 404 }
-    );
-  }
-
-  const stripe = new Stripe(secretKey);
-  const portal = await stripe.billingPortal.sessions.create({
-    customer: profile.stripe_customer_id,
-    return_url: `${SITE_URL}/pricing`,
-  });
-
-  return NextResponse.json({ url: portal.url });
 }

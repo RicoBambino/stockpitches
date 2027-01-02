@@ -1,0 +1,43 @@
+.links {
+  margin: 0 0 10px;
+  padding: 0;
+  border-top: 1px solid var(--border-hairline);
+  list-style: none;
+}
+
+.links li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 24px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.links p {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.links li > div:last-child {
+  display: flex;
+  gap: 8px;
+}
+
+.quiet {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+@media (max-width: 720px) {
+  .links li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

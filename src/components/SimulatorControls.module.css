@@ -1,0 +1,45 @@
+.form[aria-busy='true'] {
+  opacity: 0.6;
+}
+
+.form fieldset {
+  display: grid;
+  gap: 13px;
+  min-width: 0;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+
+.form fieldset:disabled select {
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+}
+
+.form legend {
+  margin-bottom: 12px;
+  padding: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.check input {
+  width: 17px;
+  height: 17px;
+  margin: 1px 0 0;
+  accent-color: var(--accent-emerald);
+}
+
+.locked {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}

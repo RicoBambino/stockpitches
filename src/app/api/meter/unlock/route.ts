@@ -42,7 +42,7 @@ export async function POST(request: Request) {
     if (currentSlugs.length >= FREE_METER_LIMIT) {
       return NextResponse.json(
         {
-          error: 'All 2 free dossier reads used this month. Upgrade to Reader Pass ($7/mo) for unlimited access.',
+          error: 'You have opened your free dossiers for this month. Pro opens all of them.',
           upgradeUrl: '/pricing',
           usedFreeReads: currentSlugs.length,
           remainingFreeReads: 0,

@@ -1,0 +1,13 @@
+.stock {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.date {
+  white-space: nowrap;
+}
+
+.more {
+  margin-top: 12px;
+}

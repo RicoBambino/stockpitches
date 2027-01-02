@@ -1,68 +1,61 @@
 import type { MetadataRoute } from 'next';
-import { getAllAuthors, getAllCompanies, getPlatformStats, getTaxonomyFacets } from '@/lib/repository';
-import { SITE_URL, THEME_DESCRIPTIONS } from '@/lib/format';
+import { getAllAuthors, getAllCompanies, getCalls, getLiveStore, getReviewYears, getTaxonomyFacets } from '@/lib/repository';
+import { SITE_URL } from '@/lib/format';
+
+const DAILY = [
+  '',
+  '/setups',
+  '/setups/record',
+  '/authors',
+  '/simulator',
+  '/signals',
+  '/shorts',
+  '/insiders',
+  '/dividends',
+  '/brief',
+  '/screener',
+  '/map',
+  '/valuation',
+  '/timing',
+  '/calendar',
+  '/results',
+];
+const STATIC = [
+  '/start',
+  '/check',
+  '/replay',
+  '/compare',
+  '/authors/compare',
+  '/authors/desk',
+  '/portfolio',
+  '/pricing',
+  '/methodology',
+  '/corrections',
+  '/engine',
+  '/disclaimer',
+  '/terms',
+  '/privacy',
+];
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const companies = getAllCompanies();
-  const authors = getAllAuthors();
+  const updated = new Date(getLiveStore().lastUpdatedAt);
   const facets = getTaxonomyFacets();
-  const stats = getPlatformStats();
-  const now = new Date(stats.lastUpdatedAt);
-
-  const staticRoutes: MetadataRoute.Sitemap = [
-    { url: SITE_URL, lastModified: now, changeFrequency: 'hourly', priority: 1.0 },
-    { url: `${SITE_URL}/best-stocks`, lastModified: now, changeFrequency: 'hourly', priority: 0.95 },
-    { url: `${SITE_URL}/authors`, lastModified: now, changeFrequency: 'daily', priority: 0.85 },
-    { url: `${SITE_URL}/methodology`, lastModified: now, changeFrequency: 'monthly', priority: 0.8 },
-    { url: `${SITE_URL}/corrections`, lastModified: now, changeFrequency: 'weekly', priority: 0.7 },
-    { url: `${SITE_URL}/engine`, lastModified: now, changeFrequency: 'daily', priority: 0.75 },
-    { url: `${SITE_URL}/pricing`, lastModified: now, changeFrequency: 'weekly', priority: 0.8 },
-    { url: `${SITE_URL}/terms`, lastModified: now, changeFrequency: 'yearly', priority: 0.3 },
-    { url: `${SITE_URL}/privacy`, lastModified: now, changeFrequency: 'yearly', priority: 0.3 },
-    { url: `${SITE_URL}/disclaimer`, lastModified: now, changeFrequency: 'yearly', priority: 0.3 },
-  ];
-
-  const stockRoutes: MetadataRoute.Sitemap = companies.map((co) => ({
-    url: `${SITE_URL}/stocks/${co.slug}`,
-    lastModified: new Date(co.updatedAt),
-    changeFrequency: 'daily',
-    priority: 0.9,
-  }));
-
-  const authorRoutes: MetadataRoute.Sitemap = authors.map((a) => ({
-    url: `${SITE_URL}/authors/${a.slug}`,
-    lastModified: now,
-    changeFrequency: 'weekly',
-    priority: 0.75,
-  }));
-
-  const sectorRoutes: MetadataRoute.Sitemap = facets.sectors.map((s) => ({
-    url: `${SITE_URL}/sectors/${s.slug}`,
-    lastModified: now,
-    changeFrequency: 'weekly',
-    priority: 0.8,
-  }));
-
-  const countryRoutes: MetadataRoute.Sitemap = facets.countries.map((c) => ({
-    url: `${SITE_URL}/countries/${c.slug}`,
-    lastModified: now,
-    changeFrequency: 'weekly',
-    priority: 0.8,
-  }));
-
-  const themeRoutes: MetadataRoute.Sitemap = Object.keys(THEME_DESCRIPTIONS).map((slug) => ({
-    url: `${SITE_URL}/themes/${slug}`,
-    lastModified: now,
-    changeFrequency: 'weekly',
-    priority: 0.8,
-  }));
-
+  const entry = (path: string, priority: number, changeFrequency: 'daily' | 'weekly' | 'monthly' = 'daily') => ({
+    url: `${SITE_URL}${path}`,
+    lastModified: updated,
+    changeFrequency,
+    priority,
+  });
   return [
-    ...staticRoutes,
-    ...stockRoutes,
-    ...authorRoutes,
-    ...sectorRoutes,
-    ...countryRoutes,
-    ...themeRoutes,
+    ...DAILY.map((p) => entry(p, p ? 0.9 : 1)),
+    ...STATIC.map((p) => entry(p, 0.5, 'monthly')),
+    ...getReviewYears().map((y) => entry(`/review/${y}`, 0.7, 'weekly')),
+    ...getAllCompanies().map((c) => entry(`/stocks/${c.slug}`, 0.8)),
+    ...getCalls().map((c) => entry(`/calls/${c.id}`, 0.5, 'weekly')),
+    ...getAllAuthors().map((a) => entry(`/authors/${a.slug}`, 0.7, 'weekly')),
+    ...facets.sectors.map((s) => entry(`/sectors/${s.slug}`, 0.6, 'weekly')),
+    ...facets.countries.map((c) => entry(`/countries/${c.slug}`, 0.4, 'weekly')),
+    // Only themes that have something on them.
+    ...facets.themes.map((t) => entry(`/themes/${t.slug}`, 0.5, 'weekly')),
   ];
 }

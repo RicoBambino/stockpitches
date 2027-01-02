@@ -1,0 +1,70 @@
+.cases,
+.claims {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cases header {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 12px;
+}
+
+.cases header p {
+  margin: 2px 0 0;
+}
+
+.name {
+  font-weight: 700;
+}
+
+.name:hover {
+  text-decoration: underline;
+}
+
+.claims {
+  gap: 0;
+  margin-top: 10px;
+}
+
+.claims li {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 2px 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border-hairline);
+  font-size: 14px;
+}
+
+.claims li > span > span {
+  display: block;
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.icon:hover {
+  background: var(--bg-subtle);
+  color: var(--accent-crimson);
+}
+
+@media (max-width: 560px) {
+  .claims li {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,54 @@
+.card {
+  border-color: var(--accent-emerald);
+}
+
+.list {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+}
+
+.list > div {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 4px 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.list dt {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.list dd {
+  margin: 0;
+}
+
+.list ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list li > span {
+  display: block;
+}
+
+.moves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+}
+
+.moves small {
+  display: block;
+}
+
+@media (max-width: 720px) {
+  .list > div {
+    grid-template-columns: 1fr;
+  }
+}

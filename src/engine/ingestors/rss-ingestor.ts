@@ -1,6 +1,16 @@
-import type { Author, Company, Pitch, Stance } from '@/lib/types';
+import type { Author, Company, Pitch, PitchStatus } from '@/lib/types';
+import { COMPANY_PROFILES } from '@/data/company-profiles';
+import {
+  classifyPost,
+  COMMENTARY_FIRST_AUTHOR_IDS,
+  type PostClassification,
+} from '@/engine/call-classifier';
+import { blankCompany } from '@/engine/blank-company';
 import { PUBLIC_RESEARCH_FEEDS, type FeedSource } from '@/engine/sources';
 import { matchCompanySafely } from '@/engine/ticker-resolver';
+import { slugify } from '@/lib/format';
+import { extractLink, extractRawTag, extractTag, feedItems } from '@/engine/feed-xml';
+import { stripHtml } from '@/lib/html';
 import {
   extractIssuerFromPost,
   loadSecTickerUniverse,
@@ -25,44 +35,10 @@ export interface RssIngestionResult {
   newPitches: Pitch[];
   newCompanies: Company[];
   newAuthors: Author[];
+  /** What the feed gave of each new post, by pitch id. Read once for claims and never stored. */
+  texts: Map<string, string>;
   telemetry: FeedHarvestTelemetry[];
   logs: string[];
-}
-
-function stripHtml(html: string): string {
-  return html
-    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;|&#x27;/g, "'")
-    .replace(/&#8217;|&#8216;/g, "'")
-    .replace(/&#8220;|&#8221;/g, '"')
-    .replace(/&#8211;|&#8212;/g, '—')
-    .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)))
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-function extractTag(block: string, tag: string): string {
-  const regex = new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, 'i');
-  const match = block.match(regex);
-  return match ? stripHtml(match[1]) : '';
-}
-
-function extractRawTag(block: string, tag: string): string {
-  const regex = new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, 'i');
-  const match = block.match(regex);
-  return match ? match[1] : '';
-}
-
-function extractLink(block: string): string {
-  const textLink = extractTag(block, 'link');
-  if (textLink.startsWith('http')) return textLink;
-  const hrefMatch = block.match(/<link[^>]+href=["'](https?:\/\/[^"']+)["']/i);
-  return hrefMatch ? hrefMatch[1] : '';
 }
 
 function detectPostPaywall(rawItemXml: string, feed: FeedSource, cleanSummary: string): boolean {
@@ -78,98 +54,52 @@ function detectPostPaywall(rawItemXml: string, feed: FeedSource, cleanSummary: s
   );
 }
 
-function detectStance(title: string, summary: string, defaultStance: Stance): Stance {
-  if (defaultStance === 'short') return 'short';
-  const t = title.toLowerCase();
-  if (
-    t.includes('short thesis') ||
-    t.includes('short case') ||
-    t.includes('short idea') ||
-    t.startsWith('short ') ||
-    t.includes('(short)') ||
-    t.includes('problems at ') ||
-    t.includes('bear case')
-  ) {
-    return 'short';
-  }
-  return defaultStance;
+/** Same reading as the site makes at load time, so a post keeps its classification. */
+function classifyFeedPost(
+  feed: FeedSource,
+  company: Company,
+  title: string,
+  excerpt: string
+): PostClassification {
+  const post = {
+    title,
+    excerpt,
+    ticker: company.ticker,
+    feedStance: feed.defaultStance,
+    requiresExplicitCue: COMMENTARY_FIRST_AUTHOR_IDS.has(feed.authorId),
+  };
+  const result = classifyPost({ ...post, companyName: company.name });
+  const curatedName = COMPANY_PROFILES.get(company.ticker)?.name;
+  return result.reason === 'subject_unverified' && curatedName
+    ? classifyPost({ ...post, companyName: curatedName })
+    : result;
 }
 
-function slugify(s: string): string {
-  return s
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 64);
+/**
+ * The auto-publish rule. A post goes live without a person looking at it only when the headline or
+ * an explicit ticker identifies the company, the classifier finds that company in the text as well,
+ * and the feed gives a usable date. Everything else waits for review.
+ */
+export function reviewStatus(post: {
+  matchConfidence: 'high' | 'medium';
+  classification: PostClassification;
+  isDated: boolean;
+}): PitchStatus {
+  const isAboutCompany =
+    post.matchConfidence === 'high' && post.classification.reason !== 'subject_unverified';
+  return isAboutCompany && post.isDated ? 'published' : 'pending_review';
 }
 
-function buildCompanyFromSecIssuer(issuer: SecIssuer, feed: FeedSource, stance: Stance): Company {
-  const ticker = issuer.ticker;
-  const slug = ticker.toLowerCase().replace(/[^a-z0-9-]/g, '-');
+function buildCompanyFromSecIssuer(issuer: SecIssuer, feed: FeedSource): Company {
   const themes: string[] = [];
-  if (stance === 'short') themes.push('short-ideas');
   if (feed.defaultStyle.toLowerCase().includes('special')) themes.push('special-situations');
   if (feed.defaultStyle.toLowerCase().includes('compound')) themes.push('compounders');
   if (feed.defaultStyle.toLowerCase().includes('value')) themes.push('deep-value');
   if (feed.defaultStyle.toLowerCase().includes('small')) themes.push('microcaps');
-  if (!themes.length) themes.push('deep-value');
-
-  return {
-    id: `co-${slug}`,
-    ticker,
-    slug,
-    name: issuer.name,
-    exchange: 'US Listed',
-    country: 'United States',
-    countrySlug: 'united-states',
-    countryCode: 'US',
-    sector: 'Equities',
-    sectorSlug: 'equities',
-    industry: 'Public Equity (SEC EDGAR Verified)',
-    cik: issuer.cik,
-    currency: 'USD',
-    benchmarkTicker: 'IWM',
-    currentPrice: 0,
-    priceChange1dPct: 0,
-    marketCapUsdM: 0,
-    peRatio: null,
-    evEbitda: null,
-    fcfYieldPct: null,
-    revenueGrowthYoyPct: null,
-    operatingMarginPct: null,
-    roicPct: null,
-    netDebtEbitda: null,
-    dilutedShares: null,
-    ttmRevenueUsdM: null,
-    ttmEbitdaUsdM: null,
-    ttmFcfUsdM: null,
-    upsideTargetPct: null,
-    description: `${issuer.name} (${ticker}) — public US issuer tracked via SEC EDGAR (CIK ${issuer.cik}) and verified independent equity research pitches.`,
-    convictionScore: 55,
-    consensusScore: 60,
-    authorAlphaScore: 55,
-    qualityScore: 50,
-    valuationScore: 50,
-    verdict: stance === 'short' ? 'Short Signal' : 'Watchlist',
-    themes,
-    aiSummary: `Harvested from verified public equity research covering ${issuer.name} (${ticker}); financials and Form 4 insider filings refreshed automatically via SEC EDGAR.`,
-    aiBullCase: [`Covered in verified public equity research by ${feed.authorFirm}.`],
-    aiBearCase: ['Review full primary research write-up and latest SEC 10-K/10-Q risk factors before acting.'],
-    aiCatalysts: ['Upcoming quarterly SEC 10-Q / 10-K filings and Form 4 insider activity.'],
-    aiRisks: ['Execution, balance-sheet leverage, and valuation re-rating risk.'],
-    secHighlights: [],
-    insiderTrades: [],
-    sparkline: [],
-    pitchCount: 0,
-    longCount: 0,
-    shortCount: 0,
-    avgAlphaPct: 0,
-    latestPitchAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  };
+  return { ...blankCompany(issuer, new Date().toISOString()), themes };
 }
 
-function buildAuthorFromFeed(feed: FeedSource): Author {
+export function buildAuthorFromFeed(feed: FeedSource): Author {
   const styles = [slugify(feed.defaultStyle)];
   return {
     id: feed.authorId,
@@ -192,6 +122,9 @@ function buildAuthorFromFeed(feed: FeedSource): Author {
   };
 }
 
+/** Every post needs price history back to its date, so old archive posts would bloat the snapshot. */
+const MAX_POST_AGE_MS = 3 * 365 * 86_400_000;
+
 async function fetchSingleFeed(
   feed: FeedSource,
   existingCompanies: Company[],
@@ -200,6 +133,7 @@ async function fetchSingleFeed(
   secUniverse: Map<string, SecIssuer>,
   discoveredCompanyByTicker: Map<string, Company>,
   discoveredAuthorsById: Map<string, Author>,
+  texts: Map<string, string>,
   maxNewPerFeed = 5
 ): Promise<{
   pitches: Pitch[];
@@ -240,7 +174,7 @@ async function fetchSingleFeed(
     }
 
     const xml = await res.text();
-    const itemBlocks = xml.match(/<(item|entry)\b[\s\S]*?<\/\1>/gi) ?? [];
+    const itemBlocks = feedItems(xml);
     telemetry.postsScanned = itemBlocks.length;
     const matched: Pitch[] = [];
 
@@ -261,45 +195,45 @@ async function fetchSingleFeed(
 
       if (!title || !link || !link.startsWith('http') || existingUrls.has(link)) continue;
 
+      const now = Date.now();
+      const publishedMs = Date.parse(pubDateRaw);
+      if (publishedMs < now - MAX_POST_AGE_MS) continue;
+      const isDated = publishedMs <= now;
+      const publishedAt = new Date(isDated ? publishedMs : now).toISOString();
+
       const isPostPaywalled = detectPostPaywall(block, feed, description);
       if (isPostPaywalled) telemetry.paywalledPostsFlagged += 1;
 
-      const stance = detectStance(title, description, feed.defaultStance);
+      // Tracked companies first, then the official 10,000+ SEC EDGAR US issuer universe
+      const tracked = matchCompanySafely(title, description, existingCompanies);
+      const sec =
+        tracked?.confidence === 'high' ? null : extractIssuerFromPost(title, description, secUniverse);
+      const match =
+        sec && (!tracked || sec.confidence === 'high')
+          ? {
+              company:
+                existingCompanies.find((c) => c.ticker === sec.issuer.ticker) ??
+                discoveredCompanyByTicker.get(sec.issuer.ticker) ??
+                buildCompanyFromSecIssuer(sec.issuer, feed),
+              confidence: sec.confidence,
+            }
+          : tracked;
+      if (!match) continue;
+      const { company, confidence: matchConfidence } = match;
 
-      // 1. Try matching existing tracked companies first (stopword-safe)
-      let company: Company | null = matchCompanySafely(title, description, existingCompanies);
-      let matchConfidence: 'high' | 'medium' = 'high';
-
-      // 2. Otherwise resolve against official 10,000+ SEC EDGAR US issuer universe
-      if (!company) {
-        const secMatch = extractIssuerFromPost(title, description, secUniverse);
-        if (!secMatch) continue;
-        matchConfidence = secMatch.confidence;
-        const sym = secMatch.issuer.ticker;
-        company =
-          existingCompanies.find((c) => c.ticker === sym) ??
-          discoveredCompanyByTicker.get(sym) ??
-          null;
-        if (!company) {
-          company = buildCompanyFromSecIssuer(secMatch.issuer, feed, stance);
-          discoveredCompanyByTicker.set(sym, company);
+      const supportingQuote = description.slice(0, 210).trim();
+      const classification = classifyFeedPost(feed, company, title, supportingQuote);
+      if (!existingCompanies.includes(company)) {
+        if (classification.direction === 'short' && !company.themes.includes('short-ideas')) {
+          company.themes.unshift('short-ideas');
         }
+        discoveredCompanyByTicker.set(company.ticker, company);
       }
 
       // Ensure author record exists for 1:1 attribution
       if (!existingAuthorIds.has(feed.authorId) && !discoveredAuthorsById.has(feed.authorId)) {
         discoveredAuthorsById.set(feed.authorId, buildAuthorFromFeed(feed));
       }
-
-      const publishedAt =
-        pubDateRaw && !Number.isNaN(Date.parse(pubDateRaw))
-          ? new Date(pubDateRaw).toISOString()
-          : new Date().toISOString();
-
-      const excerptQuote =
-        description.length > 25
-          ? description.slice(0, 210).trim()
-          : `${title} — published by ${feed.authorFirm}.`;
 
       const pitchSlug = `${company.slug}-${feed.authorSlug}-${publishedAt.slice(0, 7)}-${Math.abs(
         hashString(link)
@@ -308,12 +242,14 @@ async function fetchSingleFeed(
         .slice(0, 5)}`;
 
       existingUrls.add(link);
+      const id = `p-rss-${Math.abs(hashString(link)).toString(36)}`;
+      const body = stripHtml(extractRawTag(block, 'content:encoded') || extractRawTag(block, 'content'));
+      texts.set(id, body.length > description.length ? body : description);
 
       matched.push({
-        id: `p-rss-${Math.abs(hashString(link)).toString(36)}`,
+        id,
         slug: pitchSlug,
-        // High-confidence explicit ticker matches from verified feeds publish into PoC; medium-confidence queue for review
-        status: matchConfidence === 'high' ? 'published' : 'pending_review',
+        status: reviewStatus({ matchConfidence, classification, isDated }),
         companyId: company.id,
         companyTicker: company.ticker,
         companyName: company.name,
@@ -325,12 +261,12 @@ async function fetchSingleFeed(
         canonicalUrl: link,
         sourceName: feed.authorFirm,
         sourceType: feed.sourceType,
-        stance,
+        stance: classification.direction ?? 'watch',
         investmentStyle: feed.defaultStyle,
         publishedAt,
-        supportingQuote: excerptQuote,
+        supportingQuote,
         entryTradeDate: null,
-        priceAtPitch: company.currentPrice,
+        priceAtPitch: 0,
         targetPrice: null,
         benchmarkTicker: company.benchmarkTicker,
         sp500AtPitch: 0,
@@ -338,21 +274,13 @@ async function fetchSingleFeed(
         sp500ReturnPct: 0,
         alphaPct: 0,
         thesisHealth: 'pending_filings',
-        summary: isPostPaywalled
-          ? `Paywalled source excerpt (${feed.authorFirm}): ${excerptQuote}`
-          : description.slice(0, 320) || `${title} — independent equity research by ${feed.authorFirm}.`,
-        bullPoints:
-          stance === 'long'
-            ? [`Primary thesis from ${feed.authorFirm}: ${title}`]
-            : ['See original publication for counter-thesis considerations.'],
-        bearPoints:
-          stance === 'short'
-            ? [`Short thesis from ${feed.authorFirm}: ${title}`]
-            : ['Review full SEC 10-K/10-Q filings for balance-sheet and execution risks.'],
-        catalysts: ['Tracked automatically via SEC EDGAR XBRL & Form 4 filings.'],
+        summary: description.slice(0, 320).trim(),
+        bullPoints: [],
+        bearPoints: [],
+        catalysts: [],
         isPaywalledSource: isPostPaywalled,
         isAiGenerated: false,
-        qualityRating: isPostPaywalled ? 8.1 : 8.3,
+        qualityRating: 0,
       });
     }
 
@@ -394,6 +322,7 @@ export async function ingestPublicRssFeeds(
   const existingAuthorIds = new Set(existingAuthors.map((a) => a.id));
   const discoveredCompanyByTicker = new Map<string, Company>();
   const discoveredAuthorsById = new Map<string, Author>();
+  const texts = new Map<string, string>();
 
   const maxNewPerFeed = options.maxNewPerFeed ?? 4;
   const maxNewCompaniesTotal = options.maxNewCompaniesTotal ?? 35;
@@ -408,6 +337,7 @@ export async function ingestPublicRssFeeds(
         secUniverse,
         discoveredCompanyByTicker,
         discoveredAuthorsById,
+        texts,
         maxNewPerFeed
       )
     )
@@ -444,6 +374,7 @@ export async function ingestPublicRssFeeds(
     newPitches,
     newCompanies: allowedNewCompanies,
     newAuthors,
+    texts,
     telemetry,
     logs,
   };

@@ -1,0 +1,103 @@
+.top {
+  margin-bottom: 28px;
+}
+
+.top h1 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.headline {
+  max-width: 17ch;
+  margin: 10px 0 28px;
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: clamp(38px, 6.4vw, 72px);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.top > p:last-child {
+  margin: 18px 0 0;
+}
+
+.pair,
+.splits,
+.end {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 18px;
+}
+
+.pair h2 {
+  margin-bottom: 2px;
+}
+
+.pair p {
+  margin: 0 0 8px;
+}
+
+.calls {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.calls li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 0;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.calls a {
+  font-weight: 600;
+}
+
+.calls a > span {
+  margin-right: 5px;
+}
+
+.calls a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.calls small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 7px;
+  margin-top: 5px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.calls strong {
+  font-size: 18px;
+}
+
+.splits h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+.splits p {
+  margin: 8px 0 0;
+}
+
+.end h2 {
+  margin-bottom: 10px;
+}
+
+@media (max-width: 860px) {
+  .pair,
+  .splits,
+  .end {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -72,6 +72,7 @@ export function formatCurrency(
 }
 
 export function formatMarketCap(marketCapUsdM: number): string {
+  if (marketCapUsdM <= 1) return 'n/a';
   if (marketCapUsdM >= 1_000_000) {
     return `$${(marketCapUsdM / 1_000_000).toFixed(2)}T`;
   }
@@ -85,6 +86,31 @@ export function formatSignedPct(value: number | null | undefined, digits = 1): s
   if (value === null || value === undefined || Number.isNaN(value)) return '—';
   const sign = value > 0 ? '+' : '';
   return `${sign}${value.toFixed(digits)}%`;
+}
+
+/** "Nov 25, 2026" for a date or timestamp, always in UTC so server and browser agree. */
+export function formatDay(iso: string): string {
+  const date = new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+}
+
+/** The SEC prints many names in capitals. "KILMER HENRY W" reads better as "Kilmer Henry W". */
+export function formatPerson(name: string): string {
+  if (name !== name.toUpperCase()) return name;
+  return name
+    .toLowerCase()
+    .replace(/(^|[^a-z])([a-z])/g, (_, before: string, letter: string) => before + letter.toUpperCase())
+    .replace(/\bMc([a-z])/g, (_, letter: string) => `Mc${letter.toUpperCase()}`)
+    .replace(/\b(?:Llc|Lp|Llp|Ii|Iii|Iv)\b/g, (word) => word.toUpperCase());
+}
+
+export function formatUsdCompact(value: number): string {
+  const abs = Math.abs(value);
+  if (abs >= 1e9) return `$${(value / 1e9).toFixed(1)}B`;
+  if (abs >= 1e6) return `$${(value / 1e6).toFixed(1)}M`;
+  if (abs >= 1e3) return `$${Math.round(value / 1e3)}K`;
+  return `$${Math.round(value)}`;
 }
 
 export function formatDateShort(iso: string): string {
@@ -137,13 +163,33 @@ export const THEME_DESCRIPTIONS: Record<string, { label: string; description: st
       'Cross-border payment rails, digital banking platforms, and financial marketplaces taking share from legacy banks.',
   },
   'short-ideas': {
-    label: 'Short Ideas & Debate',
+    label: 'Short Ideas',
     description:
       'Contested theses, valuation disconnects, accounting red flags, and high-conviction short-seller research.',
   },
   microcaps: {
-    label: 'Small & Mid-Cap Gems',
+    label: 'Small Companies',
     description:
       'Under-followed niche leaders outside major index weights where fundamental research creates an information edge.',
   },
+};
+
+/** "deep-value, special-situations" as a reader would say it: "Deep value, special situations". */
+export function describeStyles(slugs: string[]): string {
+  const text = [...new Set(slugs.map((s) => ({ 'short-ideas-debate': 'short-ideas', 'small-mid-cap-gems': 'small-companies', microcaps: 'small-companies' })[s] ?? s))]
+    .slice(0, 2)
+    .map((s) => s.replace(/-/g, ' '))
+    .join(', ');
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** "1 point", "4.2 points". The sign is left to the words around it. */
+export const inPoints = (v: number) => `${Math.abs(v)} ${Math.abs(v) === 1 ? 'point' : 'points'}`;
+
+/** "euros" or "Chinese yuan", for a company that does not report in dollars. */
+export const currencyName = (code: string) => {
+  const name = new Intl.NumberFormat('en-US', { style: 'currency', currency: code, currencyDisplay: 'name' })
+    .formatToParts(2)
+    .find((p) => p.type === 'currency')?.value;
+  return name ?? code;
 };

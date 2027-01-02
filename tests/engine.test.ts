@@ -14,6 +14,7 @@ import {
 import { parseForm4Xml } from '@/engine/form4-ingestor';
 import {
   evaluateDossierAccess,
+  FREE_METER_LIMIT,
   signMeterSlugs,
   verifyMeterCookie,
 } from '@/lib/meter';
@@ -53,13 +54,13 @@ describe('Ticker disambiguation (stopword safety)', () => {
 
   it('matches ambiguous ticker when prefixed with $ or exchange or company name', () => {
     expect(
-      matchCompanySafely('Deep dive on $BE fuel cell margins', '', [bloomEnergy])?.ticker
+      matchCompanySafely('Deep dive on $BE fuel cell margins', '', [bloomEnergy])?.company.ticker
     ).toBe('BE');
     expect(
-      matchCompanySafely('Research note (NYSE: BE)', '', [bloomEnergy])?.ticker
+      matchCompanySafely('Research note (NYSE: BE)', '', [bloomEnergy])?.company.ticker
     ).toBe('BE');
     expect(
-      matchCompanySafely('Bloom Energy solid oxide backlog review', '', [bloomEnergy])?.ticker
+      matchCompanySafely('Bloom Energy solid oxide backlog review', '', [bloomEnergy])?.company.ticker
     ).toBe('BE');
   });
 
@@ -68,7 +69,7 @@ describe('Ticker disambiguation (stopword safety)', () => {
       matchCompanySafely('$TPB: Can Turning Point Brands Be the Third Player?', '', [
         bloomEnergy,
         tpb,
-      ])?.ticker
+      ])?.company.ticker
     ).toBe('TPB');
   });
 });
@@ -121,7 +122,9 @@ describe('Return & 1D math (T+1 next trading day open)', () => {
   it('inverts return sign for short pitches', () => {
     const res = computeNextOpenReturn('2026-10-01T14:00:00Z', 'short', stockBars, benchBars);
     expect(res!.returnSincePitchPct).toBe(-10);
-    expect(res!.alphaPct).toBe(-12);
+    // The stock beat the benchmark by 8 points (+10% against +2%), so the short lagged by those 8.
+    // Subtracting the benchmark from the short's own return (-10 - 2) would count its gain twice.
+    expect(res!.alphaPct).toBe(-8);
   });
 
   it('builds real aligned stock vs benchmark series without synthetic distortion', () => {
@@ -307,21 +310,14 @@ describe('HMAC-signed metered paywall', () => {
     expect(verifyMeterCookie(undefined)).toEqual([]);
   });
 
-  it('grants permanent showcase access to TPB/SNDA and enforces 2-read limit on other tickers', () => {
-    expect(
-      evaluateDossierAccess({ isPro: false, slug: 'tpb', unlockedSlugs: ['lkq', 'slgn'] })
-        .accessMode
-    ).toBe('showcase');
-    expect(
-      evaluateDossierAccess({ isPro: false, slug: 'whf', unlockedSlugs: ['lkq'] }).accessMode
-    ).toBe('metered_available');
-    expect(
-      evaluateDossierAccess({ isPro: false, slug: 'whf', unlockedSlugs: ['lkq', 'slgn'] })
-        .accessMode
-    ).toBe('paywalled');
-    expect(
-      evaluateDossierAccess({ isPro: true, slug: 'whf', unlockedSlugs: ['lkq', 'slgn'] }).accessMode
-    ).toBe('pro');
+  it('grants permanent showcase access to TPB/SNDA and enforces the free read limit on other tickers', () => {
+    const allReads = Array.from({ length: FREE_METER_LIMIT }, (_, i) => `read-${i}`);
+    const access = (slug: string, unlockedSlugs: string[], isPro = false) =>
+      evaluateDossierAccess({ isPro, slug, unlockedSlugs }).accessMode;
+    expect(access('tpb', allReads)).toBe('showcase');
+    expect(access('whf', allReads.slice(1))).toBe('metered_available');
+    expect(access('whf', allReads)).toBe('paywalled');
+    expect(access('whf', allReads, true)).toBe('pro');
   });
 });
 

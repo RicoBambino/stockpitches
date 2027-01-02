@@ -1,107 +1,40 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getAllCompanies, getTaxonomyFacets } from '@/lib/repository';
-import { formatCurrency, formatMarketCap, formatSignedPct, SITE_URL } from '@/lib/format';
-import { Sparkline } from '@/components/Sparkline';
+import { getTaxonomyFacets } from '@/lib/repository';
+import { getIdeaRows } from '@/lib/ideas';
+import { SITE_URL } from '@/lib/format';
+import { CompanyCollection } from '@/components/CompanyCollection';
+
+type Props = { params: Promise<{ slug: string }> };
+
+const find = (slug: string) => getTaxonomyFacets().sectors.find((s) => s.slug === slug);
+
+// Every known page is built ahead of time, so there is no loading state to stream.
+export const instant = false;
 
 export function generateStaticParams() {
   return getTaxonomyFacets().sectors.map((s) => ({ slug: s.slug }));
 }
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}): Promise<Metadata> {
-  const { slug } = await params;
-  const sector = getTaxonomyFacets().sectors.find((s) => s.slug === slug);
-  if (!sector) return { title: 'Sector Not Found' };
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const sector = find((await params).slug);
+  if (!sector) return { title: 'Sector not found' };
   return {
-    title: `Best ${sector.name} Stock Pitches & Investment Theses`,
-    description: `Explore ${sector.count} ${sector.name} stocks with ${sector.pitches} curated fund manager pitches, Conviction Scores, and live S&P 500 alpha on StockPitches.com.`,
+    title: `${sector.name} stock pitches`,
+    description: `Public pitches on ${sector.count} ${sector.name.toLowerCase()} stocks, each measured against the index and checked against SEC filings.`,
     alternates: { canonical: `${SITE_URL}/sectors/${sector.slug}` },
   };
 }
 
-export default async function SectorSeoPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
+export default async function SectorPage({ params }: Props) {
   const { slug } = await params;
-  const facets = getTaxonomyFacets();
-  const sector = facets.sectors.find((s) => s.slug === slug);
+  const sector = find(slug);
   if (!sector) notFound();
-
-  const companies = getAllCompanies({ sector: slug, sort: 'conviction' });
-
   return (
-    <div className="container page-shell">
-      <nav className="breadcrumb" aria-label="Breadcrumb">
-        <Link href="/">Database</Link>
-        <span>/</span>
-        <span>Sectors</span>
-        <span>/</span>
-        <strong style={{ color: 'var(--text-primary)' }}>{sector.name}</strong>
-      </nav>
-
-      <div style={{ marginBottom: 24 }}>
-        <div className="hero-eyebrow">Sector Research Collection</div>
-        <h1 className="dossier-title">{sector.name} Stock Pitches</h1>
-        <p style={{ color: 'var(--text-secondary)', maxWidth: 680 }}>
-          {sector.count} tracked {sector.name.toLowerCase()} equities backed by {sector.pitches}{' '}
-          institutional stock pitches, ranked by our autonomous 4-pillar Conviction Score.
-        </p>
-      </div>
-
-      <div className="table-card">
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>Company</th>
-              <th>Market</th>
-              <th>Verdict</th>
-              <th className="num">Conviction</th>
-              <th className="num">Avg Pitch α</th>
-              <th className="num">ROIC</th>
-              <th className="num">Trend</th>
-            </tr>
-          </thead>
-          <tbody>
-            {companies.map((co) => (
-              <tr key={co.id}>
-                <td>
-                  <Link href={`/stocks/${co.slug}`} style={{ fontWeight: 700, display: 'flex', gap: 8, alignItems: 'center' }}>
-                    <span className="ticker-badge">{co.ticker}</span>
-                    {co.name}
-                  </Link>
-                  <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
-                    {co.industry} · {formatMarketCap(co.marketCapUsdM)} ·{' '}
-                    <span className="mono">{formatCurrency(co.currentPrice, co.currency)}</span>
-                  </div>
-                </td>
-                <td>{co.country}</td>
-                <td>
-                  <span className="pill pill-emerald">{co.verdict}</span>
-                </td>
-                <td className="num">
-                  <span className="score-pill score-high">{co.convictionScore.toFixed(1)}</span>
-                </td>
-                <td className="num mono" style={{ fontWeight: 700, color: co.avgAlphaPct >= 0 ? 'var(--accent-emerald)' : 'var(--accent-crimson)' }}>
-                  {formatSignedPct(co.avgAlphaPct)}
-                </td>
-                <td className="num mono">{co.roicPct ? `${co.roicPct.toFixed(1)}%` : '—'}</td>
-                <td className="num">
-                  <div style={{ display: 'inline-block' }}>
-                    <Sparkline data={co.sparkline} positive={co.avgAlphaPct >= 0} width={70} height={22} />
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
+    <CompanyCollection
+      title={sector.name}
+      intro={`Independent authors have written about ${sector.count} ${sector.count === 1 ? 'company' : 'companies'} in this sector.`}
+      rows={getIdeaRows().filter((r) => r.sectorSlug === slug)}
+    />
   );
 }

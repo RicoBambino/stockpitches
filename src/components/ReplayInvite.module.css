@@ -1,0 +1,53 @@
+.invite {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 18px 48px;
+  margin-top: 56px;
+  padding: 26px 28px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+}
+
+.invite h2 {
+  margin: 0 0 6px;
+  font-size: 21px;
+}
+
+.invite p {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.ask {
+  display: flex;
+  gap: 8px;
+}
+
+.ask input {
+  flex: 1;
+  min-width: 0;
+}
+
+.ask button {
+  flex: none;
+}
+
+@media (max-width: 760px) {
+  .invite {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 44px;
+    padding: 20px;
+  }
+}
+
+@media (max-width: 460px) {
+  .ask {
+    flex-direction: column;
+  }
+
+  .ask input {
+    flex: none;
+  }
+}

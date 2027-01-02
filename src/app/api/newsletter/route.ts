@@ -1,50 +1,60 @@
 import crypto from 'node:crypto';
-import { NextResponse } from 'next/server';
+import { after } from 'next/server';
 import { z } from 'zod';
-import { createSupabasePublicClient } from '@/lib/supabase/server';
-import { sendNewsletterVerificationEmail } from '@/lib/email';
+import { emailConfigured, postalAddress, sendEmail } from '@/lib/email/send';
+import { renderConfirmation } from '@/lib/email/templates';
+import { SITE_URL } from '@/lib/format';
+import { createSupabaseAdminClient } from '@/lib/supabase/server';
+import { fail, json, unexpected } from '../respond';
 
-const SubscribeSchema = z.object({
-  email: z.string().email('Please enter a valid email address.'),
-  frequency: z.enum(['daily', 'weekly']).default('weekly'),
-});
+const SubscribeSchema = z.object({ email: z.email().max(254) });
+
+/** The same words for everyone, so nobody can use this form to find out who is subscribed. */
+const ANSWER =
+  'Please check your inbox. If this address is not on the list yet, a link to confirm it is on its way. It can take a few minutes.';
+
+/** Vercel sets these headers itself, so a visitor cannot choose their own. */
+function connectionHash(req: Request): string | null {
+  const ip = req.headers.get('x-real-ip') ?? req.headers.get('x-forwarded-for')?.split(',')[0].trim();
+  if (!ip) return null;
+  return crypto.createHmac('sha256', process.env.SUPABASE_SERVICE_ROLE_KEY!).update(ip).digest('hex');
+}
 
 export async function POST(req: Request) {
+  const parsed = SubscribeSchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return fail(400, 'Please enter a valid email address.');
+
+  const db = createSupabaseAdminClient();
+  if (!db || !emailConfigured()) {
+    return fail(503, 'The weekly brief is not open for sign-ups yet. Nothing was saved. Please try again later.');
+  }
   try {
-    const body = await req.json();
-    const parsed = SubscribeSchema.safeParse(body);
-    if (!parsed.success) {
-      return NextResponse.json(
-        { error: parsed.error.issues[0]?.message || 'Invalid email address' },
-        { status: 400 }
-      );
-    }
-
     const email = parsed.data.email.toLowerCase();
-    const token = crypto.randomBytes(24).toString('hex');
-    const pub = createSupabasePublicClient();
-
-    if (pub) {
-      const { error } = await pub.from('newsletter_subscribers').insert({
-        email,
-        frequency: parsed.data.frequency,
-        confirmed: false,
-        verification_token: token,
-      });
-      if (error && error.code !== '23505') {
-        return NextResponse.json({ error: error.message }, { status: 500 });
-      }
+    const { data, error } = await db
+      .rpc('request_newsletter_confirmation', { p_email: email, p_ip_hash: connectionHash(req) })
+      .single<{ outcome: 'send' | 'skip' | 'limited'; token: string | null }>();
+    if (error) throw new Error(error.message);
+    if (data.outcome === 'limited') {
+      return fail(429, 'There were several sign-ups from this connection. Please try again in an hour.');
     }
 
-    const emailRes = await sendNewsletterVerificationEmail(email, token);
-    return NextResponse.json({
-      ok: true,
-      pendingConfirmation: true,
-      message: emailRes.sent
-        ? 'Check your inbox to confirm your Weekly Thesis Check subscription.'
-        : 'Saved! Email verification will be sent once RESEND_API_KEY is enabled.',
-    });
-  } catch {
-    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
+    const token = data.token;
+    if (token) {
+      // Sent after the answer, so the response time gives nothing away either.
+      after(async () => {
+        const confirmUrl = `${SITE_URL}/api/newsletter/confirm?token=${encodeURIComponent(token)}`;
+        const result = await sendEmail(
+          { to: email, ...renderConfirmation({ confirmUrl, postalAddress: postalAddress() }) },
+          `confirm-${token}`
+        );
+        if (result.sent) return;
+        console.error('[newsletter] confirmation not sent:', result.reason);
+        // Lets the reader try again at once instead of waiting out the pause.
+        await db.from('newsletter_subscribers').update({ last_sent_at: null }).eq('email', email).eq('verification_token', token);
+      });
+    }
+    return json({ ok: true, pendingConfirmation: true, message: ANSWER });
+  } catch (err) {
+    return unexpected('newsletter', err);
   }
 }

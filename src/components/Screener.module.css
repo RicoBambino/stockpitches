@@ -1,0 +1,285 @@
+.screener {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.ready {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ready button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.ready button:hover {
+  border-color: var(--accent-emerald);
+  color: var(--accent-emerald);
+}
+
+.ready button[aria-pressed='true'] {
+  border-color: var(--accent-emerald);
+  background: var(--accent-emerald-soft);
+  color: var(--accent-emerald);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+}
+
+.filter,
+.add {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 40px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  font-size: 14px;
+}
+
+.filter {
+  padding-left: 12px;
+  background: var(--bg-elevated);
+}
+
+.label {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.filter select,
+.filter input {
+  height: 28px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.filter select {
+  max-width: 190px;
+  padding: 0 4px;
+}
+
+.filter input {
+  width: 68px;
+  padding: 0 8px;
+}
+
+.filter button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 38px;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.filter button:hover {
+  color: var(--accent-crimson);
+}
+
+/* The real select covers the label, so it opens the browser's own list on any device. */
+.add {
+  position: relative;
+  padding: 0 14px 0 10px;
+  border-style: dashed;
+  font-weight: 600;
+  color: var(--accent-emerald);
+}
+
+.add:hover,
+.add:focus-within {
+  border-color: var(--accent-emerald);
+}
+
+.add:focus-within {
+  outline: 2px solid var(--accent-emerald);
+  outline-offset: 2px;
+}
+
+.add select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+}
+
+.bar > p:first-child {
+  margin: 0 auto 0 0;
+  font-size: 16px;
+}
+
+.saved {
+  margin: 0;
+  font-size: 14px;
+}
+
+.saved svg {
+  vertical-align: -3px;
+  color: var(--accent-emerald);
+}
+
+.save {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.save input {
+  width: 220px;
+  height: 36px;
+}
+
+.wrap {
+  max-height: none;
+}
+
+.table th button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.table th button:hover,
+.table th[aria-sort] button {
+  color: var(--text-primary);
+}
+
+.table tbody th {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  padding: 11px 16px;
+  background: var(--bg-surface);
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.table tbody tr:last-child th {
+  border-bottom: 0;
+}
+
+.table tbody tr:hover th {
+  background: var(--bg-elevated);
+}
+
+.table tbody a {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.name {
+  display: inline-block;
+  max-width: 210px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.table a:hover .name {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.call {
+  display: block;
+  white-space: nowrap;
+}
+
+.table td {
+  padding-top: 11px;
+  padding-bottom: 11px;
+}
+
+.more {
+  justify-self: start;
+}
+
+@media (max-width: 720px) {
+  .name {
+    display: none;
+  }
+
+  .ready {
+    flex-wrap: nowrap;
+    margin: 0 -16px;
+    padding: 0 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .ready button {
+    flex: none;
+  }
+
+  .filter {
+    position: relative;
+    flex-wrap: wrap;
+    width: 100%;
+    height: auto;
+    padding: 9px 12px 11px;
+  }
+
+  .filter select {
+    max-width: none;
+    height: 36px;
+  }
+
+  .filter input {
+    width: 88px;
+    height: 36px;
+  }
+
+  .filter > button {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+
+  .label {
+    flex: 0 0 100%;
+  }
+
+  .bar > p:first-child {
+    width: 100%;
+  }
+}

@@ -1,0 +1,72 @@
+.board td {
+  white-space: nowrap;
+}
+
+.name {
+  font-weight: 700;
+}
+
+.name:hover,
+.extremes a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.extremes {
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.extremes a {
+  display: inline-block;
+  min-width: 48px;
+  font-weight: 600;
+}
+
+.legend {
+  max-width: 760px;
+  margin: 12px 2px 0;
+}
+
+.early {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 0 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.early a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 76px;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.early a > :last-child {
+  text-align: right;
+}
+
+.early a:hover strong {
+  text-decoration: underline;
+}
+
+@media (max-width: 720px) {
+  .board th,
+  .board td {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  .board td {
+    white-space: normal;
+  }
+
+  .board th:first-child,
+  .board td:first-child {
+    display: none;
+  }
+}

@@ -1,22 +1,16 @@
 import { ImageResponse } from 'next/og';
-import { getCompanyBySlugOrTicker } from '@/lib/repository';
-import { formatSignedPct } from '@/lib/format';
+import { getCallsForCompany, getCompanyBySlugOrTicker } from '@/lib/repository';
+import { formatDay, formatSignedPct } from '@/lib/format';
 
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
+export const alt = 'The latest call on this stock and its result against the index';
 
-export default async function StockOpenGraphImage({
-  params,
-}: {
-  params: Promise<{ ticker: string }>;
-}) {
+export default async function StockImage({ params }: { params: Promise<{ ticker: string }> }) {
   const { ticker } = await params;
-  const co = getCompanyBySlugOrTicker(ticker);
-  const sym = co?.ticker ?? ticker.toUpperCase();
-  const name = co?.name ?? 'Verified Equity Pitch';
-  const alpha = co ? formatSignedPct(co.avgAlphaPct) : '—';
-  const bench = co?.benchmarkTicker ?? 'IWM';
-  const price = co ? `$${co.currentPrice.toFixed(2)}` : '';
+  const company = getCompanyBySlugOrTicker(ticker);
+  const call = company ? getCallsForCompany(company.id)[0] : undefined;
+  const alpha = call?.status === 'scored' ? call.alphaPct : null;
 
   return new ImageResponse(
     (
@@ -27,57 +21,37 @@ export default async function StockOpenGraphImage({
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
-          background: '#0d1520',
-          color: '#f8fafc',
-          padding: '56px 64px',
-          fontFamily: 'sans-serif',
+          background: '#f7f6f2',
+          color: '#0e1726',
+          padding: '60px 68px',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div style={{ fontSize: 28, fontWeight: 700, color: '#34d399' }}>
-            StockPitches.com · Living Thesis Tracker
+        <div style={{ display: 'flex', fontSize: 28, color: '#475569' }}>StockPitches</div>
+        <div style={{ display: 'flex', flexDirection: 'column' }}>
+          <div style={{ display: 'flex', fontSize: 34, color: '#64748b' }}>{company?.ticker ?? ticker.toUpperCase()}</div>
+          <div style={{ display: 'flex', fontSize: 76, lineHeight: 1.05, letterSpacing: '-0.03em' }}>
+            {company?.name ?? 'Stock pitch'}
           </div>
-          <div
-            style={{
-              fontSize: 22,
-              padding: '8px 18px',
-              borderRadius: 999,
-              background: 'rgba(16,185,129,0.16)',
-              color: '#34d399',
-              fontWeight: 700,
-            }}
-          >
-            Verified SEC XBRL + T+1 Open Returns
-          </div>
+          {call && (
+            <div style={{ display: 'flex', marginTop: 18, fontSize: 32, color: '#475569' }}>
+              {`${call.direction === 'long' ? 'Long' : 'Short'} call by ${call.authorFirm}, ${formatDay(call.publishedAt)}`}
+            </div>
+          )}
         </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ fontSize: 82, fontWeight: 800, letterSpacing: '-0.03em' }}>{sym}</div>
-          <div style={{ fontSize: 40, color: '#cbd5e1' }}>{name}</div>
-        </div>
-
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            borderTop: '1px solid rgba(255,255,255,0.14)',
-            paddingTop: 26,
-            fontSize: 28,
-          }}
-        >
-          <div style={{ display: 'flex' }}>{`Last Close: ${price || 'N/A'}`}</div>
-          <div
-            style={{
-              display: 'flex',
-              color: (co?.avgAlphaPct ?? 0) >= 0 ? '#34d399' : '#fb7185',
-              fontWeight: 700,
-            }}
-          >
-            {`Alpha vs. ${bench}: ${alpha}`}
-          </div>
+        <div style={{ display: 'flex', alignItems: 'center', borderTop: '2px solid #d3cec1', paddingTop: 28 }}>
+          {alpha !== null && alpha !== undefined ? (
+            <>
+              <div style={{ display: 'flex', fontSize: 72, color: alpha >= 0 ? '#0e6f55' : '#be123c' }}>{formatSignedPct(alpha)}</div>
+              <div style={{ display: 'flex', marginLeft: 22, fontSize: 30, color: '#475569' }}>
+                {`against ${call!.benchmarkTicker} since the pitch`}
+              </div>
+            </>
+          ) : (
+            <div style={{ display: 'flex', fontSize: 34, color: '#475569' }}>Every stock pitch, scored</div>
+          )}
         </div>
       </div>
     ),
-    { ...size }
+    size
   );
 }

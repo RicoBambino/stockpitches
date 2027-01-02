@@ -9,9 +9,13 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: autonomous-engine
+
 jobs:
   run-engine:
     runs-on: ubuntu-latest
+    timeout-minutes: 75
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -29,16 +33,66 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY }}
+          EODHD_API_KEY: ${{ secrets.EODHD_API_KEY }}
+          # Optional. Without both, only plainly stated price targets are read from new posts.
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          POST_READER_MODEL: ${{ vars.POST_READER_MODEL }}
           SEC_USER_AGENT: "StockPitches.com Research Engine (research@stockpitches.com)"
         run: npm run engine:run
 
+      # Filings of large companies nobody has pitched. The oldest readings are refreshed first,
+      # and a failure here never holds back the main snapshot.
+      - name: Read the filings of other large companies
+        continue-on-error: true
+        env:
+          WIDER_MINUTES: '12'
+          SEC_USER_AGENT: "StockPitches.com Research Engine (research@stockpitches.com)"
+        run: npm run engine:wider
+
+      # Every purchase that insiders of US-listed companies reported since the last run.
+      - name: Read insider purchases across the market
+        continue-on-error: true
+        env:
+          MARKET_MINUTES: '8'
+          SEC_USER_AGENT: "StockPitches.com Research Engine (research@stockpitches.com)"
+        run: npm run engine:market
+
+      # Who owns more than 5%, and what changed in the risks of the annual report. The oldest readings go first.
+      - name: Read big owners and risk factors
+        continue-on-error: true
+        env:
+          DEEPER_MINUTES: '12'
+          SEC_USER_AGENT: "StockPitches.com Research Engine (research@stockpitches.com)"
+        run: npm run engine:deeper
+
+      # Once a week the screens are saved for good, so they can be scored later. Older weeks are never edited.
+      - name: Lock this week's screens
+        continue-on-error: true
+        run: npm run engine:lock
+
+      - name: Price the older calls
+        continue-on-error: true
+        run: npm run engine:older
+
       - name: Commit refreshed engine snapshot if changed
         run: |
-          if [ -n "$(git status --porcelain data/engine-store.json)" ]; then
+          if [ -n "$(git status --porcelain data/engine-store.json data/wider.json data/listed.json data/locks.json data/older.json data/insider-buys.json data/owners.json data/risks.json)" ]; then
             git config user.name "StockPitches Engine Bot"
             git config user.email "engine@stockpitches.com"
-            git add data/engine-store.json
+            git add data/engine-store.json data/wider.json data/listed.json data/locks.json data/older.json data/insider-buys.json data/owners.json data/risks.json
             git commit -m "chore(engine): autonomous stock pitches & conviction score refresh"
             git push
+          fi
+
+      # The site rebuilds from the commit above, which takes a few minutes. Skipped until both are set.
+      - name: Tell phones what changed
+        continue-on-error: true
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -n "$SITE_URL" ] && [ -n "$CRON_SECRET" ]; then
+            sleep 300
+            curl -fsS --max-time 310 -H "Authorization: Bearer $CRON_SECRET" "$SITE_URL/api/cron/push"
           fi

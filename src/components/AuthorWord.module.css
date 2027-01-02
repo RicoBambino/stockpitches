@@ -1,0 +1,22 @@
+.word {
+  display: grid;
+  gap: 14px;
+  padding: 2px 0 2px 16px;
+  border-left: 3px solid var(--accent-emerald);
+}
+
+.word p,
+.word figure,
+.word blockquote {
+  margin: 0;
+}
+
+.word figcaption {
+  margin-top: 6px;
+}
+
+.body {
+  max-width: 68ch;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}

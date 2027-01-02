@@ -1,111 +1,34 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getAllCompanies } from '@/lib/repository';
-import {
-  formatCurrency,
-  formatMarketCap,
-  formatSignedPct,
-  SITE_URL,
-  THEME_DESCRIPTIONS,
-} from '@/lib/format';
-import { Sparkline } from '@/components/Sparkline';
+import { getIdeaRows } from '@/lib/ideas';
+import { SITE_URL, THEME_DESCRIPTIONS } from '@/lib/format';
+import { CompanyCollection } from '@/components/CompanyCollection';
+
+type Props = { params: Promise<{ slug: string }> };
+
+// Every known page is built ahead of time, so there is no loading state to stream.
+export const instant = false;
 
 export function generateStaticParams() {
   return Object.keys(THEME_DESCRIPTIONS).map((slug) => ({ slug }));
 }
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}): Promise<Metadata> {
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const info = THEME_DESCRIPTIONS[slug];
-  if (!info) return { title: 'Theme Not Found' };
+  if (!info) return { title: 'Theme not found' };
   return {
-    title: `Best ${info.label} Stock Pitches & Ideas`,
-    description: `${info.description} Explore top-ranked ${info.label.toLowerCase()} stock pitches scored by alpha and fundamentals on StockPitches.com.`,
+    title: `${info.label} stock pitches`,
+    description: `${info.description} Each pitch is measured against the index.`,
     alternates: { canonical: `${SITE_URL}/themes/${slug}` },
   };
 }
 
-export default async function ThemeSeoPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
+export default async function ThemePage({ params }: Props) {
   const { slug } = await params;
   const info = THEME_DESCRIPTIONS[slug];
   if (!info) notFound();
-
-  const companies = getAllCompanies({ theme: slug, sort: 'conviction' });
-
-  return (
-    <div className="container page-shell">
-      <nav className="breadcrumb" aria-label="Breadcrumb">
-        <Link href="/">Database</Link>
-        <span>/</span>
-        <span>Themes</span>
-        <span>/</span>
-        <strong style={{ color: 'var(--text-primary)' }}>{info.label}</strong>
-      </nav>
-
-      <div style={{ marginBottom: 24 }}>
-        <div className="hero-eyebrow">Investment Style Collection</div>
-        <h1 className="dossier-title">{info.label} Stock Pitches</h1>
-        <p style={{ color: 'var(--text-secondary)', maxWidth: 700 }}>{info.description}</p>
-      </div>
-
-      <div className="table-card">
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>Company</th>
-              <th>Country · Sector</th>
-              <th>Verdict</th>
-              <th className="num">Conviction</th>
-              <th className="num">Avg Pitch α</th>
-              <th className="num">ROIC</th>
-              <th className="num">Trend</th>
-            </tr>
-          </thead>
-          <tbody>
-            {companies.map((co) => (
-              <tr key={co.id}>
-                <td>
-                  <Link href={`/stocks/${co.slug}`} style={{ fontWeight: 700, display: 'flex', gap: 8, alignItems: 'center' }}>
-                    <span className="ticker-badge">{co.ticker}</span>
-                    {co.name}
-                  </Link>
-                  <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
-                    {formatMarketCap(co.marketCapUsdM)} ·{' '}
-                    <span className="mono">{formatCurrency(co.currentPrice, co.currency)}</span>
-                  </div>
-                </td>
-                <td>
-                  {co.country} · {co.sector}
-                </td>
-                <td>
-                  <span className="pill pill-emerald">{co.verdict}</span>
-                </td>
-                <td className="num">
-                  <span className="score-pill score-high">{co.convictionScore.toFixed(1)}</span>
-                </td>
-                <td className="num mono" style={{ fontWeight: 700, color: co.avgAlphaPct >= 0 ? 'var(--accent-emerald)' : 'var(--accent-crimson)' }}>
-                  {formatSignedPct(co.avgAlphaPct)}
-                </td>
-                <td className="num mono">{co.roicPct ? `${co.roicPct.toFixed(1)}%` : '—'}</td>
-                <td className="num">
-                  <div style={{ display: 'inline-block' }}>
-                    <Sparkline data={co.sparkline} positive={co.avgAlphaPct >= 0} width={70} height={22} />
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
+  const tickers = new Set(getAllCompanies({ theme: slug }).map((c) => c.ticker));
+  return <CompanyCollection title={info.label} intro={info.description} rows={getIdeaRows().filter((r) => tickers.has(r.ticker))} />;
 }

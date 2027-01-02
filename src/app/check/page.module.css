@@ -1,0 +1,54 @@
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 10px;
+  max-width: 640px;
+}
+
+.form label {
+  grid-column: 1 / -1;
+}
+
+.result {
+  margin-top: 24px;
+}
+
+.figures {
+  margin: 18px 0;
+}
+
+.verdict {
+  margin: 14px 0;
+  font-weight: 600;
+}
+
+.name {
+  font-weight: 700;
+}
+
+.post {
+  min-width: 260px;
+}
+
+/* The columns with the result are off to the right on a phone, so the one that matters comes first. */
+.onPhone {
+  display: none;
+}
+
+.left {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 14px;
+  padding-left: 18px;
+}
+
+@media (max-width: 560px) {
+  .form {
+    grid-template-columns: 1fr;
+  }
+
+  .onPhone {
+    display: block;
+    margin-top: 4px;
+  }
+}

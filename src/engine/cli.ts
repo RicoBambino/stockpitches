@@ -13,6 +13,7 @@ async function main() {
     }
   }
   if (result.status === 'failed') {
+    console.error(`[StockPitches Engine] FAILED: ${result.errorMessage}`);
     process.exit(1);
   }
 }

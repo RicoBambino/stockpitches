@@ -1,0 +1,41 @@
+.box {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 20px 48px;
+  padding: 32px 36px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-subtle);
+}
+
+.box h2 {
+  font-size: 28px;
+  line-height: 1.15;
+}
+
+.box p {
+  margin: 8px 0 0;
+  color: var(--text-secondary);
+}
+
+.box form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.box form p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.done {
+  font-weight: 600;
+}
+
+@media (max-width: 800px) {
+  .box {
+    grid-template-columns: 1fr;
+    padding: 24px 18px;
+  }
+}

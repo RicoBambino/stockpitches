@@ -1,0 +1,33 @@
+.masthead {
+  padding-bottom: 16px;
+  border-bottom: 3px double var(--text-primary);
+  text-align: center;
+}
+
+.masthead h1 {
+  font-size: clamp(40px, 7vw, 66px);
+  line-height: 1;
+}
+
+.masthead p {
+  margin: 10px 0 0;
+  color: var(--text-secondary);
+}
+
+.lead {
+  margin: 26px 0 0;
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 24px;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.part {
+  margin-top: 40px;
+}
+
+.part h2 {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--text-primary);
+  font-size: 26px;
+}

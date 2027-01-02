@@ -1,0 +1,117 @@
+.lead {
+  margin: 0 0 4px;
+  font-size: 17px;
+}
+
+.rate {
+  margin: 0 0 18px;
+  color: var(--text-secondary);
+}
+
+.thin {
+  color: var(--accent-amber);
+}
+
+.chart {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  height: 208px;
+  margin: 0 0 16px;
+  padding-right: 58px;
+}
+
+.line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed var(--border-strong);
+  font-size: 12px;
+  line-height: 1;
+  text-align: right;
+  color: var(--text-muted);
+  padding-top: 4px;
+}
+
+.column {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  max-width: 84px;
+  min-width: 0;
+}
+
+.value,
+.when {
+  height: 24px;
+  font-size: 12px;
+  line-height: 24px;
+  white-space: nowrap;
+}
+
+.value {
+  font-weight: 600;
+}
+
+.when {
+  color: var(--text-muted);
+}
+
+.track {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  width: 100%;
+  max-width: 40px;
+}
+
+.bar {
+  width: 100%;
+  border-radius: 4px 4px 0 0;
+}
+
+.bar.covered {
+  background: var(--accent-emerald);
+}
+
+.bar.thin {
+  background: var(--accent-amber);
+}
+
+.bar.short {
+  background: var(--accent-crimson);
+}
+
+.table {
+  margin-bottom: 14px;
+}
+
+.table summary {
+  width: fit-content;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent-emerald);
+}
+
+.table > div {
+  margin-top: 12px;
+}
+
+@media (max-width: 560px) {
+  .chart {
+    gap: 4px;
+    padding-right: 0;
+  }
+
+  .line {
+    text-align: left;
+  }
+
+  .column:nth-last-child(n + 6) {
+    display: none;
+  }
+}

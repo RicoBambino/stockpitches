@@ -40,25 +40,6 @@ export async function createSupabaseServerClient() {
 }
 
 /**
- * Stateless public client using the publishable key against the isolated `stockpitches` schema
- * (enforces Row Level Security policies).
- */
-export function createSupabasePublicClient() {
-  if (!isSupabaseConfigured()) return null;
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      db: { schema: SUPABASE_SCHEMA },
-      auth: {
-        autoRefreshToken: false,
-        persistSession: false,
-      },
-    }
-  );
-}
-
-/**
  * Privileged server-only client for Stripe webhooks and autonomous engine writes.
  */
 export function createSupabaseAdminClient() {

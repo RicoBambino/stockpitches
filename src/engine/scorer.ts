@@ -9,6 +9,9 @@ function round1(val: number): number {
   return Math.round(val * 10) / 10;
 }
 
+/** Coverage takes no side, and without a verified entry the return fields are empty, not zero. */
+const isMeasured = (p: Pitch) => p.stance !== 'watch' && p.entryTradeDate !== null;
+
 export function computeCompanyScores(
   company: Company,
   publishedPitches: Pitch[],
@@ -17,6 +20,7 @@ export function computeCompanyScores(
   const longPitches = publishedPitches.filter((p) => p.stance === 'long');
   const shortPitches = publishedPitches.filter((p) => p.stance === 'short');
   const totalPitches = publishedPitches.length;
+  const measured = publishedPitches.filter(isMeasured);
 
   // 1. Pitch Consensus & Thesis Health (30%)
   let consensusScore = 50;
@@ -32,12 +36,11 @@ export function computeCompanyScores(
 
   // 2. Author Track Record & Realized Pitch Alpha (25%)
   let authorAlphaScore = 55;
-  if (totalPitches > 0) {
-    const avgPitchAlpha =
-      publishedPitches.reduce((sum, p) => sum + p.alphaPct, 0) / totalPitches;
+  if (measured.length > 0) {
+    const avgPitchAlpha = measured.reduce((sum, p) => sum + p.alphaPct, 0) / measured.length;
     const avgAuthorHit =
-      publishedPitches.reduce((sum, p) => sum + (authorById.get(p.authorId)?.hitRatePct ?? 50), 0) /
-      totalPitches;
+      measured.reduce((sum, p) => sum + (authorById.get(p.authorId)?.hitRatePct ?? 50), 0) /
+      measured.length;
     authorAlphaScore = clamp(50 + avgPitchAlpha * 1.4 + (avgAuthorHit - 50) * 0.4);
   }
 
@@ -101,8 +104,8 @@ export function computeCompanyScores(
   }
 
   const avgAlphaPct =
-    totalPitches > 0
-      ? round1(publishedPitches.reduce((acc, p) => acc + p.alphaPct, 0) / totalPitches)
+    measured.length > 0
+      ? round1(measured.reduce((acc, p) => acc + p.alphaPct, 0) / measured.length)
       : 0;
 
   const latestPitchAt =
@@ -131,6 +134,8 @@ export function computeCompanyScores(
 /**
  * Recomputes 100% honest author statistics (ZERO fabricated baselines!) and
  * company scores strictly from published pitches and real Living Thesis claim states.
+ * The site replaces these at load time (see `enrichStore` and signal-score.ts); they only feed the
+ * raw snapshot and its copy in Supabase.
  */
 export function recomputeAllMetrics(
   companies: Company[],
@@ -161,9 +166,9 @@ export function recomputeAllMetrics(
     pitchesByAuthor.set(p.authorId, arr);
   }
 
-  // Strictly honest author metrics computed ONLY from tracked published pitches
+  // Strictly honest author metrics computed ONLY from published calls with a verified entry
   const updatedAuthors = authors.map((author) => {
-    const list = pitchesByAuthor.get(author.id) ?? [];
+    const list = (pitchesByAuthor.get(author.id) ?? []).filter(isMeasured);
     if (list.length === 0) {
       return {
         ...author,

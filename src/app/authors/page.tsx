@@ -1,137 +1,132 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { AlertTriangle, Award, CheckCircle2 } from 'lucide-react';
-import { getAllAuthors } from '@/lib/repository';
-import { formatSignedPct, SITE_URL } from '@/lib/format';
+import { getAllAuthors, getTrackRecord } from '@/lib/repository';
+import { MIN_CALLS_TO_RANK } from '@/engine/track-record';
+import { describeStyles, SITE_URL } from '@/lib/format';
+import { HitRate, Pct } from '@/components/ui';
+import styles from './page.module.css';
 
 export const metadata: Metadata = {
-  title: 'Stock Pitch Authors — Transparent Next-Open Track Records',
+  title: 'Author scoreboard',
   description:
-    'Honest performance profiles for public equity research authors, measured from next trading day open against IWM/SPY with mandatory sample-size warnings.',
+    'How independent stock writers have really done: every public call measured against the index, with honest ranges for small samples.',
   alternates: { canonical: `${SITE_URL}/authors` },
 };
 
-function SampleBadge({ count }: { count: number }) {
-  if (count >= 15) {
-    return <span className="pill pill-emerald">Established (n={count})</span>;
-  }
-  if (count >= 5) {
-    return <span className="pill pill-amber">Emerging (n={count})</span>;
-  }
-  return (
-    <span className="pill pill-neutral" title="Too few tracked pitches for statistical significance">
-      <AlertTriangle size={11} /> Small sample (n={count})
-    </span>
-  );
-}
-
 export default function AuthorsPage() {
-  const authors = getAllAuthors();
+  const all = getAllAuthors().map((author) => ({ author, record: getTrackRecord(author.id) }));
+  const ranked = all
+    .filter(({ record }) => record.scoredCalls >= MIN_CALLS_TO_RANK)
+    .sort((a, b) => b.record.skillScore! - a.record.skillScore!);
+  const early = all
+    .filter(({ record }) => record.scoredCalls < MIN_CALLS_TO_RANK && record.openCalls > 0)
+    .sort((a, b) => b.record.openCalls - a.record.openCalls);
+  const commentary = all.filter(({ record }) => record.openCalls === 0 && record.coveragePosts > 0);
 
   return (
     <div className="container page-shell">
-      <div style={{ marginBottom: 24 }}>
-        <div className="hero-eyebrow">Transparent Track Records</div>
-        <h1 className="dossier-title" style={{ marginTop: 4 }}>
-          Verified Publishers &amp; Author Profiles
-        </h1>
-        <p style={{ color: 'var(--text-secondary)', maxWidth: 740, margin: '8px 0 0' }}>
-          Every author is credited strictly under their real publication name. Returns are measured
-          from the <strong>next trading day&apos;s open</strong> against IWM/SPY, losing pitches
-          remain permanently visible, and small sample sizes are explicitly flagged.
+      <header className="page-head">
+        <h1>Scoreboard</h1>
+        <p>
+          Every author is judged on their own public calls, measured against the index from the next market open. Nobody
+          pays to appear here, and losing calls are never removed.{' '}
+          <Link href="/authors/compare" className="text-link">
+            Compare two or three
+          </Link>
         </p>
-      </div>
+      </header>
 
       <div className="table-card">
-        <table className="data-table">
+        <table className={`data-table ${styles.board}`}>
           <thead>
             <tr>
-              <th>Author / Publisher</th>
-              <th>Type</th>
-              <th>Sample Confidence</th>
-              <th className="num">Hit Rate</th>
-              <th className="num">Avg Return</th>
-              <th className="num">Avg Alpha</th>
-              <th className="num">Best Tracked Call</th>
+              <th className="num">Rank</th>
+              <th>Author</th>
+              <th className="num">Average</th>
+              <th>Beat the index</th>
+              <th className="num">Scored calls</th>
+              <th className="num">Median</th>
+              <th>Best and worst</th>
             </tr>
           </thead>
           <tbody>
-            {authors.map((author) => (
+            {ranked.map(({ author, record }, i) => (
               <tr key={author.id}>
+                <td className="num mono muted">{i + 1}</td>
                 <td>
-                  <Link
-                    href={`/authors/${author.slug}`}
-                    style={{ fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 6 }}
-                  >
+                  <Link href={`/authors/${author.slug}`} className={styles.name}>
                     {author.firm}
-                    {author.verified && <CheckCircle2 size={14} color="var(--accent-emerald)" />}
                   </Link>
-                  <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{author.name}</div>
-                </td>
-                <td>
-                  <span className="pill pill-outline">{author.authorType}</span>
-                </td>
-                <td>
-                  <SampleBadge count={author.pitchCount} />
-                </td>
-                <td className="num mono" style={{ fontWeight: 700 }}>
-                  {author.pitchCount > 0 ? `${author.hitRatePct.toFixed(1)}%` : '—'}
-                </td>
-                <td
-                  className="num mono"
-                  style={{
-                    color:
-                      author.avgReturnPct >= 0
-                        ? 'var(--accent-emerald)'
-                        : 'var(--accent-crimson)',
-                  }}
-                >
-                  {author.pitchCount > 0 ? formatSignedPct(author.avgReturnPct) : '—'}
+                  <div className="muted small">{describeStyles(author.focusStyles)}</div>
                 </td>
                 <td className="num">
-                  {author.pitchCount > 0 ? (
-                    <span
-                      className={`pill mono ${
-                        author.avgAlphaPct >= 0 ? 'pill-emerald' : 'pill-crimson'
-                      }`}
-                    >
-                      {formatSignedPct(author.avgAlphaPct)} α
-                    </span>
-                  ) : (
-                    '—'
-                  )}
+                  <Pct value={record.avgAlphaPct} />
                 </td>
+                <td>
+                  <HitRate record={record} />
+                </td>
+                <td className="num mono">{record.scoredCalls}</td>
                 <td className="num">
-                  {author.bestCallTicker ? (
-                    <Link
-                      href={`/stocks/${author.bestCallTicker.toLowerCase()}`}
-                      style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
-                    >
-                      <Award size={13} color="var(--accent-amber)" />
-                      <span className="ticker-badge">{author.bestCallTicker}</span>
-                      <span
-                        className="mono"
-                        style={{
-                          fontSize: 12,
-                          fontWeight: 700,
-                          color:
-                            author.bestCallReturnPct >= 0
-                              ? 'var(--accent-emerald)'
-                              : 'var(--accent-crimson)',
-                        }}
-                      >
-                        {formatSignedPct(author.bestCallReturnPct)}
-                      </span>
-                    </Link>
-                  ) : (
-                    '—'
-                  )}
+                  <Pct value={record.medianAlphaPct} />
+                </td>
+                <td className={styles.extremes}>
+                  <Link href={`/stocks/${record.best!.slug}`}>{record.best!.ticker}</Link> <Pct value={record.best!.alphaPct} digits={0} />
+                  <br />
+                  <Link href={`/stocks/${record.worst!.slug}`}>{record.worst!.ticker}</Link> <Pct value={record.worst!.alphaPct} digits={0} />
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      <p className={`muted small ${styles.legend}`}>
+        Results are points ahead of or behind the index. The pale band is the range the true hit rate probably sits in. It
+        is wide because these are small samples. Ranks use the average pulled toward zero when there are few calls. Records go back to January 2024
+        where older posts are public.{' '}
+        <Link href="/methodology" className="text-link">
+          How scoring works
+        </Link>
+      </p>
+
+      <section className="section">
+        <div className="section-head">
+          <h2>Too early to rank</h2>
+          <p>Fewer than {MIN_CALLS_TO_RANK} scored calls. One good pick is not a track record.</p>
+        </div>
+        <ul className={styles.early}>
+          {early.map(({ author, record }) => (
+            <li key={author.id}>
+              <Link href={`/authors/${author.slug}`}>
+                <strong>{author.firm}</strong>
+                <span className="muted small">
+                  {record.openCalls} {record.openCalls === 1 ? 'call' : 'calls'}
+                </span>
+                {record.avgAlphaPct !== null ? <Pct value={record.avgAlphaPct} /> : <span className="muted small">Not scored</span>}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {commentary.length > 0 && (
+        <section className="section">
+          <div className="section-head">
+            <h2>Read, but not scored</h2>
+            <p>
+              These writers discuss stocks without taking a clear side, so a score would be unfair:{' '}
+              {commentary.map(({ author }, i) => (
+                <span key={author.id}>
+                  {i > 0 && ', '}
+                  <Link href={`/authors/${author.slug}`} className="text-link">
+                    {author.firm}
+                  </Link>
+                </span>
+              ))}
+              .
+            </p>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

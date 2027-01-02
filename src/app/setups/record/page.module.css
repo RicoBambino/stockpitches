@@ -1,0 +1,84 @@
+.scroll {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  min-width: 640px;
+  margin: 14px 0 18px;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: 12px 14px 12px 0;
+  border-bottom: 1px solid var(--border-hairline);
+  text-align: left;
+  vertical-align: baseline;
+}
+
+.table thead th {
+  color: var(--text-muted);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.table tbody a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.week {
+  margin-bottom: 14px;
+}
+
+.week summary + * {
+  margin-top: 18px;
+}
+
+.week summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+  cursor: pointer;
+}
+
+.group h3 {
+  margin: 20px 0 8px;
+  font-size: 15px;
+}
+
+.group ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 8px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.group li {
+  display: grid;
+  grid-template-columns: 74px 70px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+
+.group li > :first-child {
+  justify-self: start;
+}
+
+.code {
+  margin: 20px 0 0;
+}
+
+.code code {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+
+.check {
+  max-width: 720px;
+  color: var(--text-secondary);
+}
